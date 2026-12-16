@@ -34,6 +34,7 @@ public class ErpFixture : IAsyncLifetime
     public static bool IsSqlite => (Environment.GetEnvironmentVariable("BAGUS_TEST_DB") ?? "Sqlite") == "Sqlite";
 
     protected virtual Dictionary<string, string?> Settings => [];
+    protected virtual void Configure(IServiceCollection services) { }
 
     public static void UseDatabase(DbContextOptionsBuilder o, string name)
     {
@@ -52,6 +53,7 @@ public class ErpFixture : IAsyncLifetime
         var services = new ServiceCollection().AddSingleton<IConfiguration>(config).AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
         services.AddErpCaching(config).AddErpKernel(config, ErpModules.Discover(config, true), o => UseDatabase(o, _name)).AddSingleton<Bootstrapper>();
         if (config["Email:Host"] is not null) services.AddSmtpEmail(config);
+        Configure(services);
         Services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         await Services.GetRequiredService<Bootstrapper>().RunAsync();
         await using (var scope = Services.GetRequiredService<ErpScopeFactory>().CreateSystem())

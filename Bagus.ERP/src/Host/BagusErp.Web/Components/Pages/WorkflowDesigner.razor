@@ -1,0 +1,141 @@
+@page "/workflows"
+@page "/workflows/{Id:guid}"
+@inherits ErpPage
+@inject TypeRegistry Types
+@using BagusErp.Kernel.Email
+@using BagusErp.Kernel.Extending
+<PageTitle>@T("Workflows") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Workflows")</h1><span class="grow"></span>
+    <MudSelect T="Guid?" Value="Id" ValueChanged="@(g => Nav.NavigateTo(g is null ? "/workflows" : "/workflows/" + g))" Label="@T("Open a workflow")" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:280px" Clearable ToStringFunc="@(g => _all.Find(w => w.Id == g) is { } w ? w.Name : "")">@foreach (var w in _all) { <MudSelectItem T="Guid?" Value="w.Id">@w.Name</MudSelectItem> }</MudSelect>
+    @if (Ui.Can("platform.workflows." + (Id is null ? "create" : "update"))) { <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">@T("Save workflow")</MudButton> }</div>
+<p class="lead">@T("A workflow runs steps after an event, on a schedule or when someone starts it. It has the rights of the person who saved it last, and either all steps are saved or none.")</p>
+
+<section class="card pad">
+    <div class="form">
+        <MudTextField @bind-Value="_w.Name" Label="@T("Name")" Margin="Margin.Dense" Variant="Variant.Outlined" />
+        <MudSelect T="WorkflowTrigger" @bind-Value="_w.Trigger" Label="@T("Starts with")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(t => T(t.ToString()))">@foreach (var t in Enum.GetValues<WorkflowTrigger>()) { <MudSelectItem T="WorkflowTrigger" Value="t">@T(t.ToString())</MudSelectItem> }</MudSelect>
+        @if (_w.Trigger == WorkflowTrigger.Event)
+        {
+            <MudAutocomplete T="string" @bind-Value="_w.EventPattern" SearchFunc="EventsAsync" CoerceValue Label="@T("Event (e.g. sales-orders.posted)")" Margin="Margin.Dense" Variant="Variant.Outlined" />
+        }
+        @if (_w.Trigger == WorkflowTrigger.Schedule)
+        {
+            <MudSelect T="ScheduleFrequency" @bind-Value="_w.Frequency" Label="@T("Frequency")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(t => T(t.ToString()))">@foreach (var t in Enum.GetValues<ScheduleFrequency>()) { <MudSelectItem T="ScheduleFrequency" Value="t">@T(t.ToString())</MudSelectItem> }</MudSelect>
+            @if (_w.Frequency != ScheduleFrequency.Daily) { <MudNumericField @bind-Value="_w.Day" Label="@T("Day (week: 1 = Monday, month: date)")" Min="1" Max="28" Margin="Margin.Dense" Variant="Variant.Outlined" /> }
+            <MudNumericField @bind-Value="_w.Hour" Label="@T("Hour (0-23)")" Min="0" Max="23" Margin="Margin.Dense" Variant="Variant.Outlined" />
+        }
+        @if (_w.Trigger != WorkflowTrigger.Event)
+        {
+            <MudSelect T="string" @bind-Value="_w.Source" Label="@T("For each record of type")" Clearable Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(k => Types.Find(k ?? "") is { } t ? T(t.Meta.Title) : "")">@foreach (var t in Readable) { <MudSelectItem T="string" Value="t.Key">@T(t.Meta.Title)</MudSelectItem> }</MudSelect>
+            @if (!string.IsNullOrEmpty(_w.Source)) { <MudTextField @bind-Value="_w.Filter" Label="@T("Record filter (field=value; ...)")" Placeholder="status=Posted; total=>1000000" Margin="Margin.Dense" Variant="Variant.Outlined" /> }
+        }
+        <MudTextField @bind-Value="_w.Condition" Label="@T("Only when (expression)")" Placeholder="total > 10000000" Margin="Margin.Dense" Variant="Variant.Outlined" />
+        <MudSwitch T="bool" @bind-Value="_w.Active" Label="@T("Active")" Color="Color.Primary" />
+    </div>
+    @if (Subject is { } type) { <p class="quiet">@T("Fields you can use:") @foreach (var f in type.Fields) { <code>@f.Name</code>@(" ") }</p> }
+</section>
+
+@foreach (var (s, i) in _steps.Select((s, i) => (s, i)))
+{
+    <section class="card pad step" @key="s">
+        <div class="inline step-head"><b>@(i + 1)</b>
+            <select class="cell fit" @bind="s.Kind" aria-label="@T("Step")">@foreach (var k in Enum.GetValues<WorkflowStepKind>()) { <option value="@k">@T(Label(k))</option> }</select>
+            <input class="cell" list="@($"targets-{i}")" @bind="s.Target" placeholder="@T(TargetHint(s.Kind))" aria-label="@T(TargetHint(s.Kind))" />
+            <datalist id="@($"targets-{i}")">@foreach (var (v, t) in Targets(s.Kind)) { <option value="@v">@t</option> }</datalist>
+            <input class="cell" @bind="s.When" placeholder="@T("Only when (expression)")" aria-label="@T("Only when (expression)")" />
+            <input class="cell short-cell" @bind="s.Name" placeholder="@T("Result name")" aria-label="@T("Result name")" />
+            <button class="icon-btn small" disabled="@(i == 0)" @onclick="() => Move(i, -1)" aria-label="@T("Move up")">↑</button><button class="icon-btn small" disabled="@(i == _steps.Count - 1)" @onclick="() => Move(i, 1)" aria-label="@T("Move down")">↓</button><button class="icon-btn small" @onclick="() => _steps.Remove(s)" aria-label="@T("Remove")">×</button>
+        </div>
+        <datalist id="@($"fields-{i}")">@foreach (var f in Inputs(s)) { <option value="@f" /> }</datalist>
+        @foreach (var v in s.Values) { <div class="inline step-value" @key="v"><input class="cell short-cell" list="@($"fields-{i}")" @bind="v.Field" placeholder="@T("Field")" aria-label="@T("Field")" /><input class="cell" @bind="v.Text" placeholder="{docNo} · =total * 2" aria-label="@T("Value")" /><button class="icon-btn small" @onclick="() => s.Values.Remove(v)" aria-label="@T("Remove")">×</button></div> }
+        <button class="link" @onclick="() => s.Values.Add(new())">@T("Add value")</button>
+    </section>
+}
+<MudButton StartIcon="@Icons.Material.Outlined.Add" Color="Color.Primary" OnClick="@(() => _steps.Add(new()))">@T("Add step")</MudButton>
+
+@if (Id is not null)
+{
+    <section class="card pad"><h2>@T("Try it")</h2>
+        <p class="quiet">@T("Runs the saved workflow and rolls everything back. Functions that change data are not called.")</p>
+        <div class="inline try">@if (Subject is { } subject) { <MudTextField @bind-Value="_record" Label="@T("Id of a record: {0}", T(subject.Meta.Title))" Margin="Margin.Dense" Variant="Variant.Outlined" Style="flex:0 1 380px" /> }
+            <MudButton Variant="Variant.Outlined" OnClick="() => RunAsync(false)">@T("Try")</MudButton>
+            @if (_w.Trigger == WorkflowTrigger.Manual && Ui.Can("platform.workflows.run")) { <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => RunAsync(true)">@T("Start now")</MudButton> }</div>
+        @if (_result is { } r) { <p class="@(r.Ran ? "form-ok" : "quiet")">@(r.Ran ? T("The condition was met.") : T("The condition was not met, so no step ran."))</p><ol>@foreach (var l in r.Log) { <li><b>@l.Step</b>: @l.Result</li> }</ol> }
+    </section>
+    <section class="card"><header><h2>@T("Latest runs")</h2></header><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Time")</th><th>@T("Started by")</th><th>@T("Status")</th><th>@T("Steps")</th></tr></thead><tbody>
+        @foreach (var x in _runs) { <tr><td>@Ui.Time(x.At)</td><td>@x.TriggerType</td><td>@T(x.Status.ToString())</td><td>@if (x.Error is { } error) { <span class="error-text">@T(error)</span> } else { <details><summary>@T("Show")</summary>@foreach (var l in System.Text.Json.JsonSerializer.Deserialize<StepLog[]>(x.Log, RecordBinder.Json)!) { <div><b>@l.Step</b>: @l.Result</div> }</details> }</td></tr> }</tbody></table></div>
+        @if (_runs.Count == 0) { <p class="quiet pad">@T("It has not run yet.")</p> }</section>
+}
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private sealed class Value { public string Field { get; set; } = ""; public string Text { get; set; } = ""; }
+    private sealed class Step { public WorkflowStepKind Kind { get; set; } = WorkflowStepKind.Notify; public string Target { get; set; } = ""; public string? Name { get; set; } public string? When { get; set; } public List<Value> Values { get; set; } = [new() { Field = "title" }]; }
+    private List<WorkflowDefinition> _all = []; private WorkflowDefinition _w = new(); private List<Step> _steps = [new()]; private List<WorkflowRun> _runs = []; private WorkflowResult? _result;
+    private FunctionInfo[] _functions = []; private string[] _events = []; private string _record = ""; private Guid? _loaded; private bool _ready;
+    private IEnumerable<ErpTypeDescriptor> Readable => Types.All.Where(t => Ui.Can(t.Permission("read"))).OrderBy(t => T(t.Meta.Title));
+    private ErpTypeDescriptor? Subject => Types.Find(_w.Trigger == WorkflowTrigger.Event ? (_w.EventPattern ?? "") is var e && e.LastIndexOf('.') is > 0 and var dot ? e[..dot] : "" : _w.Source ?? "");
+
+    protected override Task OnParametersSetAsync() { if (_ready && _loaded == Id) return Task.CompletedTask; (_ready, _loaded) = (true, Id); return Ui.Try(LoadAsync); }
+
+    private async Task LoadAsync(IServiceProvider sp)
+    {
+        Ui.Ctx.Require("platform.workflows.read");
+        _all = await sp.GetRequiredService<ErpDbContext>().Set<WorkflowDefinition>().AsNoTracking().OrderBy(w => w.Name).ToListAsync();
+        (_functions, _events, _result) = (sp.GetRequiredService<FunctionService>().List(), [.. sp.GetRequiredService<DevelopmentService>().EventNames()], null);
+        (_w, _steps, _runs) = (new(), [new()], []);
+        if (_all.Find(w => w.Id == Id) is { } w) (_w, _steps, _runs) = (w, [.. w.GetSteps().Select(s => new Step { Kind = s.Kind, Target = s.Target, Name = s.Name, When = s.When, Values = [.. (s.Input ?? []).Select(v => new Value { Field = v.Key, Text = v.Value is JsonValue x ? x.ToString() : v.Value?.ToJsonString(RecordBinder.Json) ?? "" })] })], await sp.GetRequiredService<WorkflowService>().RunsAsync(w.Id, 20));
+    }
+
+    private Task<IEnumerable<string>> EventsAsync(string? text, CancellationToken ct) => Task.FromResult(_events.Where(e => e.Contains(text ?? "", StringComparison.OrdinalIgnoreCase)).Take(30));
+    private static string Label(WorkflowStepKind k) => k switch { WorkflowStepKind.Function => "Call a function", WorkflowStepKind.Create => "Create a record", WorkflowStepKind.Update => "Change the record", WorkflowStepKind.Act => "Submit, post or cancel", WorkflowStepKind.Notify => "Notify people", _ => "Publish an event" };
+    private static string TargetHint(WorkflowStepKind k) => k switch { WorkflowStepKind.Function => "Function", WorkflowStepKind.Notify => "User names or role:Name", WorkflowStepKind.Event => "Event name", WorkflowStepKind.Create => "Type", _ => "Type (empty: this record)" };
+    private IEnumerable<(string, string)> Targets(WorkflowStepKind k) => k switch
+    {
+        WorkflowStepKind.Function => _functions.Select(f => (f.Key, T(f.Title))),
+        WorkflowStepKind.Act => Readable.Where(t => t.IsDocument).Select(t => (t.Key, T(t.Meta.Title))),
+        WorkflowStepKind.Create or WorkflowStepKind.Update => Readable.Where(t => !t.Meta.ReadOnly).Select(t => (t.Key, T(t.Meta.Title))),
+        _ => []
+    };
+    private IEnumerable<string> Inputs(Step s) => s.Kind switch
+    {
+        WorkflowStepKind.Function => _functions.FirstOrDefault(f => f.Key == s.Target)?.Input["properties"]?.AsObject().Select(p => p.Key) ?? [],
+        WorkflowStepKind.Notify => ["title", "href"],
+        WorkflowStepKind.Act => ["action", "reason", "id"],
+        WorkflowStepKind.Create or WorkflowStepKind.Update => ((s.Target.Length > 0 ? Types.Find(s.Target) : Subject)?.Fields.Where(f => !f.Meta.ReadOnly).Select(f => f.Name) ?? []).Append("lines"),
+        _ => []
+    };
+    private void Move(int i, int by) => (_steps[i], _steps[i + by]) = (_steps[i + by], _steps[i]);
+
+    private static JsonNode? Parse(string text)
+    {
+        if (text is "true" or "false") return JsonValue.Create(text == "true");
+        if (text is not (['[', ..] or ['{', '"', ..])) return JsonValue.Create(text);
+        try { return JsonNode.Parse(text); } catch (System.Text.Json.JsonException) { return JsonValue.Create(text); }
+    }
+
+    private async Task SaveAsync()
+    {
+        var id = Guid.Empty;
+        if (!await Ui.Try(async sp =>
+        {
+            var steps = _steps.Select(s => new WorkflowStep(s.Kind, s.Target.Trim(), string.IsNullOrWhiteSpace(s.Name) ? null : s.Name.Trim(), string.IsNullOrWhiteSpace(s.When) ? null : s.When, new JsonObject(s.Values.Where(v => v.Field.Trim().Length > 0).DistinctBy(v => v.Field.Trim()).Select(v => KeyValuePair.Create(v.Field.Trim(), Parse(v.Text))))));
+            var o = new JsonObject
+            {
+                ["name"] = _w.Name, ["active"] = _w.Active, ["trigger"] = _w.Trigger.ToString(), ["eventPattern"] = _w.EventPattern, ["frequency"] = _w.Frequency.ToString(), ["day"] = _w.Day, ["hour"] = _w.Hour,
+                ["source"] = _w.Source, ["filter"] = _w.Filter, ["condition"] = _w.Condition, ["steps"] = System.Text.Json.JsonSerializer.Serialize(steps, RecordBinder.Json)
+            };
+            if (Id is not null) o["code"] = _w.Code;
+            id = (Guid)(await sp.GetRequiredService<EntityService>().SaveAsync("workflows", Id, o, Id is null ? null : _w.Version))["id"]!;
+            if (Id is not null) await LoadAsync(sp);
+        }, "Workflow saved")) return;
+        if (Id is null) Nav.NavigateTo("/workflows/" + id);
+    }
+
+    private Task RunAsync(bool real) => Ui.Try(async sp =>
+    {
+        var s = sp.GetRequiredService<WorkflowService>();
+        var record = string.IsNullOrWhiteSpace(_record) ? (Guid?)null : Guid.TryParse(_record, out var g) ? g : throw new ValidationException("The id is not valid.");
+        _result = real ? await s.StartAsync(Id!.Value, record, null) : await s.TryAsync(Id!.Value, record, null);
+        _runs = await s.RunsAsync(Id, 20);
+    });
+}

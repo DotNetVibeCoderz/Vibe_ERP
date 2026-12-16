@@ -155,6 +155,8 @@ public sealed class OutboxMessage : TenantEntity
     public OutboxStatus Status { get; set; }
     public int Attempts { get; set; }
     public DateTime AvailableAt { get; set; }
+    /// <summary>Number of workflows that led to this event.</summary>
+    public int Depth { get; set; }
     public string? Error { get; set; }
 }
 

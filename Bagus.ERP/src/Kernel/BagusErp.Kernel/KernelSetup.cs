@@ -4,6 +4,7 @@ using BagusErp.Kernel.Api;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Documents;
 using BagusErp.Kernel.Email;
+using BagusErp.Kernel.Extending;
 using BagusErp.Kernel.Localization;
 using BagusErp.Kernel.Messaging;
 using BagusErp.Kernel.Metadata;
@@ -28,6 +29,10 @@ public sealed class UiRegistry : IUiRegistry
     public IReadOnlyList<MenuItem> Menu => _menu;
     public void AddMenu(MenuItem item) => _menu.Add(item);
     public void AddSlot(SlotItem item) => _slots.Add(item);
+    private readonly List<WebPart> _parts = [];
+    public void AddWebPart(WebPart part) => _parts.Add(_parts.Any(p => p.Key == part.Key) ? throw new InvalidOperationException($"Web part '{part.Key}' is registered twice.") : part);
+    public IEnumerable<WebPart> Parts(ErpContext ctx) => _parts.Where(p => p.Permission is null || ctx.Can(p.Permission)).OrderBy(p => p.Title);
+    public IReadOnlyList<SlotItem> Slots => _slots;
     public IEnumerable<SlotItem> Slot(string name, ErpContext ctx) => _slots.Where(s => s.Slot == name && (s.Permission is null || ctx.Can(s.Permission))).OrderBy(s => s.Order);
 }
 
@@ -55,6 +60,8 @@ public static class KernelSetup
         services.AddScoped<ReportEngine>().AddScoped<DashboardService>().AddScoped<ReportRunner>().AddScoped<Exporter>();
         services.AddSingleton<LiveFeed>().AddSingleton<OutboxDispatcher>().AddSingleton<ReportScheduler>();
         services.AddScoped<IEventHandler, NotificationEmail>().AddScoped<IEventHandler, ReportEmail>();
+        services.AddScoped<FunctionService>().AddScoped<WorkflowService>().AddScoped<DevelopmentService>().AddScoped<Plugins.PluginStore>();
+        services.AddScoped<IEventHandler, WorkflowTriggers>().AddScoped<IEventHandler, WorkflowRunner>().AddRecordRule<WorkflowDefinition, WorkflowRule>();
         services.AddRecordRule<Company, CompanyRule>().AddRecordRule<ReportSchedule, ReportScheduleRule>();
         if (config["Antivirus:Host"] is { Length: > 0 }) services.AddSingleton<IFileScanner, ClamAvScanner>();
         services.AddSingleton<TranslationStore>().AddScoped<Localizer>().AddScoped<IStringLocalizer>(sp => sp.GetRequiredService<Localizer>());
@@ -71,6 +78,9 @@ public static class KernelSetup
 
     public static IServiceCollection AddDocumentHandler<TDocument, THandler>(this IServiceCollection services) where TDocument : Document where THandler : DocumentHandler<TDocument> =>
         services.AddKeyedScoped<IDocumentHandler, THandler>(typeof(TDocument));
+
+    /// <summary>Makes a function available over REST, in workflows and, when it is read-only, to the assistant.</summary>
+    public static IServiceCollection AddFunction<TFunction>(this IServiceCollection services) where TFunction : class, IErpFunction => services.AddScoped<IErpFunction, TFunction>();
 
     public static IServiceCollection AddRecordRule<TRecord, TRule>(this IServiceCollection services) where TRecord : AuditableEntity where TRule : class, IRecordRule =>
         services.AddKeyedScoped<IRecordRule, TRule>(typeof(TRecord));

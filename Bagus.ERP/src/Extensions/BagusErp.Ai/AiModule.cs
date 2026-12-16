@@ -9,6 +9,7 @@ using BagusErp.Finance.Contracts;
 using BagusErp.Inventory.Contracts;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Documents;
+using BagusErp.Kernel.Extending;
 using BagusErp.Kernel.Reporting;
 using BagusErp.Sales.Contracts;
 using Microsoft.AspNetCore.Builder;
@@ -54,7 +55,7 @@ public static partial class Masking
 /// Chat assistant with a fixed set of tools. The tools call the normal services in the user's own context, so it can never see or do
 /// more than the user. It has no SQL access, and changes are only proposed.
 /// </summary>
-public sealed class AssistantService(IServiceProvider sp, ErpDbContext db, ErpContext ctx, EntityService entities, TypeRegistry types, IFinanceQueries finance, ISalesQueries sales, IStockQueries stock, DocumentService documents, IConfiguration config)
+public sealed class AssistantService(IServiceProvider sp, ErpDbContext db, ErpContext ctx, EntityService entities, TypeRegistry types, IFinanceQueries finance, ISalesQueries sales, IStockQueries stock, DocumentService documents, FunctionService functions, IConfiguration config)
 {
     private static readonly string[] Creatable = ["quotations", "sales-orders", "purchase-requisitions", "purchase-orders"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = false, IncludeFields = true, TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver(), Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -100,6 +101,7 @@ public sealed class AssistantService(IServiceProvider sp, ErpDbContext db, ErpCo
 
     private IList<AITool> Tools() =>
     [
+        .. functions.Available.Where(f => f.ReadOnly).Select(f => new Logged(new FunctionTool(f, functions), _used)),
         Tool("sales_summary", "Net sales, invoice count, monthly totals, top customers and top items for a period.", async ([Description("yyyy-MM-dd")] string from, [Description("yyyy-MM-dd")] string to) =>
             { ctx.Require("sales.reports.read"); return await sales.SummaryAsync(Date(from), Date(to)); }),
         Tool("profit_and_cash", "Revenue, expense, net profit for a period and cash balance at its end.", async ([Description("yyyy-MM-dd")] string from, [Description("yyyy-MM-dd")] string to) =>
@@ -144,6 +146,16 @@ public sealed class AssistantService(IServiceProvider sp, ErpDbContext db, ErpCo
     /// <summary>Called when the user presses Confirm. Goes through the normal permission checks.</summary>
     public Task<JsonObject> ConfirmAsync(Proposal p, CancellationToken ct = default) =>
         Creatable.Contains(p.Type) ? documents.CreateAsync(p.Type, p.Data, ct) : throw new ValidationException($"'{p.Type}' cannot be created by the assistant.");
+
+    /// <summary>A function of a module or plugin that only reads. Functions that change data are not offered to the model.</summary>
+    private sealed class FunctionTool(IErpFunction f, FunctionService service) : AIFunction
+    {
+        public override string Name { get; } = f.Key.Replace('-', '_').Replace('.', '_');
+        public override string Description => f.Description;
+        public override JsonElement JsonSchema { get; } = JsonSerializer.SerializeToElement(FunctionService.Schema(f.InputType));
+        protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments a, CancellationToken ct) =>
+            FunctionService.ToJson(await service.InvokeAsync(f.Key, JsonSerializer.SerializeToNode(a.ToDictionary(x => x.Key, x => x.Value), Json)!.AsObject(), ct));
+    }
 
     private sealed class Logged(AIFunction inner, List<string> used) : DelegatingAIFunction(inner)
     {
@@ -200,7 +212,7 @@ public sealed record AskRequest(ChatTurn[] Turns);
 
 public sealed class AiModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("ai", "Artificial intelligence", "0.2.0", "finance", "inventory", "sales") { Icon = "AutoAwesome", Order = 90 };
+    public ModuleManifest Manifest { get; } = new("ai", "Artificial intelligence", "0.3.0", "finance", "inventory", "sales") { Icon = "AutoAwesome", Order = 90 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {

@@ -5,6 +5,7 @@ using System.Text.Json;
 using BagusErp.Abstractions;
 using BagusErp.Kernel.Api;
 using BagusErp.Kernel.Data;
+using BagusErp.Kernel.Extending;
 using BagusErp.Kernel.Localization;
 using BagusErp.Kernel.Platform;
 using BagusErp.Kernel.Reporting;
@@ -40,13 +41,15 @@ public sealed class ReportSchedule : MasterEntity, ICompanyOwned
     public Guid OwnerId { get; set; }
 
     /// <summary>First moment after <paramref name="utc"/> that matches the schedule, in the company's time zone.</summary>
-    public DateTime Next(DateTime utc, string zone)
+    public DateTime Next(DateTime utc, string zone) => Next(Frequency, Day, Hour, utc, zone);
+
+    public static DateTime Next(ScheduleFrequency frequency, int on, int hour, DateTime utc, string zone)
     {
         var day = DateOnly.FromDateTime(ErpClock.ToLocal(utc, zone));
         for (; ; day = day.AddDays(1))
         {
-            var hit = Frequency switch { ScheduleFrequency.Daily => true, ScheduleFrequency.Weekly => ((int)day.DayOfWeek + 6) % 7 + 1 == Day, _ => day.Day == Day };
-            if (hit && ErpClock.ToUtc(day.ToDateTime(new TimeOnly(Hour, 0)), zone) is var at && at > utc) return at;
+            var hit = frequency switch { ScheduleFrequency.Daily => true, ScheduleFrequency.Weekly => ((int)day.DayOfWeek + 6) % 7 + 1 == on, _ => day.Day == on };
+            if (hit && ErpClock.ToUtc(day.ToDateTime(new TimeOnly(hour, 0)), zone) is var at && at > utc) return at;
         }
     }
 
@@ -66,13 +69,18 @@ public sealed class ReportSchedule : MasterEntity, ICompanyOwned
 
 public sealed class ReportScheduleRule(ErpContext ctx, IEnumerable<IReportProvider> built, ReportEngine engine, IConfiguration config) : IRecordRule
 {
+    public static void CheckTime(ScheduleFrequency frequency, int day, int hour)
+    {
+        if (hour is < 0 or > 23) throw new ValidationException("The hour must be between 0 and 23.");
+        if (frequency == ScheduleFrequency.Weekly && day is < 1 or > 7 || frequency == ScheduleFrequency.Monthly && day is < 1 or > 28) throw new ValidationException("The day must be 1 to 7 for a week and 1 to 28 for a month.");
+    }
+
     public async Task CheckAsync(AuditableEntity record, CancellationToken ct)
     {
         var s = (ReportSchedule)record;
         if (built.FirstOrDefault(r => r.Key == s.ReportKey) is { } r) ctx.Require(r.Permission);
         else if (!Guid.TryParse(s.ReportKey, out var id) || (await engine.SavedAsync(ct)).All(x => x.Id != id)) throw new NotFoundException("Report was not found.");
-        if (s.Hour is < 0 or > 23) throw new ValidationException("The hour must be between 0 and 23.");
-        if (s.Frequency == ScheduleFrequency.Weekly && s.Day is < 1 or > 7 || s.Frequency == ScheduleFrequency.Monthly && s.Day is < 1 or > 28) throw new ValidationException("The day must be 1 to 7 for a week and 1 to 28 for a month.");
+        CheckTime(s.Frequency, s.Day, s.Hour);
         if (s.Addresses.Length is 0 or > 20) throw new ValidationException("Enter 1 to 20 recipients.");
         var allowed = config.GetSection("Email:AllowedDomains").Get<string[]>() ?? [];
         foreach (var a in s.Addresses)
@@ -118,6 +126,28 @@ public sealed class ReportScheduler(ErpScopeFactory scopes, ILogger<ReportSchedu
                 if (await db.Set<ReportSchedule>().Where(x => x.Id == s.Id && x.NextRunAt == s.NextRunAt).ExecuteUpdateAsync(u => u.SetProperty(x => x.NextRunAt, next).SetProperty(x => x.LastRunAt, now), ct) == 0) return 0;
                 db.Publish(InternalEvents.Report, new ReportRun(s.Id, from, to));
                 await db.SaveChangesAsync(ct);
+                return 1;
+            }, ct);
+        }
+        return queued + await QueueWorkflowsAsync(now, ct);
+    }
+
+    private async Task<int> QueueWorkflowsAsync(DateTime now, CancellationToken ct)
+    {
+        List<WorkflowDefinition> due;
+        await using (var scope = scopes.CreateSystem())
+            due = await scope.ServiceProvider.GetRequiredService<ErpDbContext>().Set<WorkflowDefinition>().IgnoreQueryFilters().AsNoTracking().Where(w => w.Active && w.Trigger == WorkflowTrigger.Schedule && w.NextRunAt <= now).OrderBy(w => w.Id).Take(100).ToListAsync(ct);
+        var queued = 0;
+        foreach (var w in due)
+        {
+            await using var scope = scopes.CreateSystem(w.TenantId, w.CompanyId);
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var zone = await db.Set<Company>().Where(c => c.Id == w.CompanyId).Select(c => c.TimeZone).FirstOrDefaultAsync(ct) ?? ErpClock.DefaultTimeZone;
+            var next = ReportSchedule.Next(w.Frequency, w.Day, w.Hour, now, zone);
+            queued += await db.InTransactionAsync(async () =>
+            {
+                if (await db.Set<WorkflowDefinition>().Where(x => x.Id == w.Id && x.NextRunAt == w.NextRunAt).ExecuteUpdateAsync(u => u.SetProperty(x => x.NextRunAt, next), ct) == 0) return 0;
+                await WorkflowTriggers.QueueAsync(db, w, SequentialId.Next(), "schedule", [], 0, ct);
                 return 1;
             }, ct);
         }

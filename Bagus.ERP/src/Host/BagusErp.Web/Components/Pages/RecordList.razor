@@ -16,6 +16,7 @@
     }
     @if (CanCreate) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Href="@($"{Base}/new")">@T("New")</MudButton> }
 </div>
+<Slot Name="list.top" Type="@Key" @key="@("slot" + Key)" />
 <div class="card">
     <div class="filters">
         <MudTextField T="string" Value="_search" ValueChanged="v => { _search = v; return ReloadAsync(); }" DebounceInterval="300" Immediate Placeholder="@T("Search")" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Margin="Margin.Dense" Variant="Variant.Outlined" Clearable aria-label="@T("Search")" />

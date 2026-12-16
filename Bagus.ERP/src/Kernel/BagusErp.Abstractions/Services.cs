@@ -43,7 +43,7 @@ public interface IEmailSender
 }
 
 /// <summary>Event written to the outbox in the same transaction as the change that caused it.</summary>
-public sealed record ErpEvent(Guid Id, Guid TenantId, Guid CompanyId, string Type, string Payload, DateTime OccurredAt);
+public sealed record ErpEvent(Guid Id, Guid TenantId, Guid CompanyId, string Type, string Payload, DateTime OccurredAt, int Depth = 0);
 
 public interface IEventHandler
 {
@@ -53,6 +53,9 @@ public interface IEventHandler
 }
 
 public sealed record DocumentEvent(string DocumentType, Guid Id, string DocNo, DateOnly Date, string Status, decimal Amount, string By);
+
+/// <summary>Published when master data is created, updated or deactivated on its own. An import does not publish one event per row.</summary>
+public sealed record RecordEvent(string RecordType, Guid Id, string Code, string Name, string By);
 
 /// <summary>Business rules of one document type. Runs inside the transition's transaction.</summary>
 public interface IDocumentHandler
@@ -94,7 +97,12 @@ public sealed record ChartSeries(string Name, decimal[] Values);
 public sealed record ChartModel(string Title, ChartKind Kind, string[] Categories, ChartSeries[] Series, string? Href = null);
 public sealed record TableColumn(string Name, string Label, bool Numeric = false);
 public sealed record TableModel(string Title, TableColumn[] Columns, IReadOnlyList<object?[]> Rows);
-public sealed record DashboardModel(string Title, DateOnly From, DateOnly To, Kpi[] Kpis, ChartModel[] Charts, TableModel[] Tables);
+public sealed record DashboardModel(string Title, DateOnly From, DateOnly To, Kpi[] Kpis, ChartModel[] Charts, TableModel[] Tables)
+{
+    /// <summary>Web parts of a designed dashboard. They are drawn on screen only, not in exports.</summary>
+    public DashboardPart[] Parts { get; init; } = [];
+}
+public sealed record DashboardPart(string Key, string Title);
 
 /// <summary>Built-in dashboard. Rendering and PDF/Excel export are shared by all dashboards.</summary>
 public interface IDashboardProvider

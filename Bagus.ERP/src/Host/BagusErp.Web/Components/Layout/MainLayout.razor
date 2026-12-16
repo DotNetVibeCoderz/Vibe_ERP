@@ -1,3 +1,4 @@
+@using System.Globalization
 @using BagusErp.Kernel
 @using BagusErp.Kernel.Messaging
 @inherits LayoutComponentBase
@@ -130,6 +131,7 @@
             await LoadBadgesAsync(sp);
             return true;
         });
+        _culture = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         Feed.Received += OnEvent;
         Nav.LocationChanged += OnLocation;
     }
@@ -151,7 +153,7 @@
             items.AddRange(types.Where(t => t.IsDocument).Select(t => new MenuItem(m.Id, t.Meta.Title, "/d/" + t.Key, "")));
             items.AddRange(types.Where(t => !t.IsDocument).Select(t => new MenuItem(m.Id, t.Meta.Title, "/m/" + t.Key, "")));
             if (m.Id == "platform")
-                foreach (var (title, href, permission) in new[] { ("Users and roles", "/users", "platform.users.read"), ("Report designer", "/report-designer", "platform.reports.update"), ("Dashboard designer", "/dashboard-designer", "platform.reports.update"), ("Entity designer", "/designer", "platform.designer.update"), ("Audit trail", "/audit", "platform.audit.read"), ("Settings", "/settings", "") })
+                foreach (var (title, href, permission) in new[] { ("Users and roles", "/users", "platform.users.read"), ("Report designer", "/report-designer", "platform.reports.update"), ("Dashboard designer", "/dashboard-designer", "platform.reports.update"), ("Entity designer", "/designer", "platform.designer.update"), ("Workflows", "/workflows", "platform.workflows.read"), ("Development", "/development", "platform.development.read"), ("Audit trail", "/audit", "platform.audit.read"), ("Settings", "/settings", "") })
                     if (permission == "" || Ui.Can(permission)) items.Add(new(m.Id, title, href, ""));
             if (items.Count > 0) groups.Add(new(m.Name, m.Icon, m.Order, items));
         }
@@ -170,9 +172,17 @@
 
     private void EnrollFirst() { if (Ui.Ctx.MustEnrollMfa && !Nav.ToBaseRelativePath(Nav.Uri).StartsWith("settings")) Nav.NavigateTo("/settings"); }
 
+    private (CultureInfo, CultureInfo) _culture;
+
     private void OnEvent(ErpEvent e)
     {
-        if (e.TenantId == Ui.Ctx.TenantId && e.CompanyId == Ui.Ctx.CompanyId) _ = InvokeAsync(async () => { await Ui.Try(LoadBadgesAsync); StateHasChanged(); });
+        if (e.TenantId == Ui.Ctx.TenantId && e.CompanyId == Ui.Ctx.CompanyId) _ = InvokeAsync(async () =>
+        {
+            // The event comes from a background thread, which has the culture of the server and not of this user.
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = _culture;
+            await Ui.Try(LoadBadgesAsync);
+            StateHasChanged();
+        });
     }
 
     private async Task ReadAsync(Notification n)

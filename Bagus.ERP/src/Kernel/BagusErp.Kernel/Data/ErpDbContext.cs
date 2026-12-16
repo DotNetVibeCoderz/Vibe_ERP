@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Text.Json;
 using BagusErp.Abstractions;
+using BagusErp.Kernel.Extending;
 using BagusErp.Kernel.Platform;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -45,6 +46,7 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options, ModuleC
         m.Entity<NumberSequence>(b => { b.ToTable("number_sequences"); b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Key, x.Period }).IsUnique(); });
         m.Entity<AuditEntry>(b => { b.ToTable("audit_entries"); b.HasIndex(x => new { x.TenantId, x.EntityId }); b.HasIndex(x => new { x.TenantId, x.Sequence }); });
         m.Entity<OutboxMessage>(b => { b.ToTable("outbox"); b.HasIndex(x => new { x.Status, x.AvailableAt }); });
+        m.Entity<WorkflowRun>(b => { b.ToTable("workflow_runs"); b.HasIndex(x => new { x.TenantId, x.WorkflowId, x.TriggerId }).IsUnique(); });
         m.Entity<Notification>(b => { b.ToTable("notifications"); b.HasIndex(x => new { x.TenantId, x.UserId, x.Read }); });
         m.Entity<Comment>(b => { b.ToTable("comments"); b.HasIndex(x => new { x.TenantId, x.RecordId }); });
         m.Entity<Attachment>(b => { b.ToTable("attachments"); b.HasIndex(x => new { x.TenantId, x.RecordId }); });
@@ -123,10 +125,10 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options, ModuleC
     }
 
     /// <summary>Adds an event to the outbox. It is committed or rolled back with the current change.</summary>
-    public void Publish(string type, object payload) => Add(new OutboxMessage
+    public void Publish(string type, object payload, int? depth = null) => Add(new OutboxMessage
     {
         TenantId = ctx.TenantId, CompanyId = ctx.CompanyId, Type = type, Payload = JsonSerializer.Serialize(payload, JsonSerializerOptions.Web),
-        OccurredAt = DateTime.UtcNow, AvailableAt = DateTime.UtcNow
+        OccurredAt = DateTime.UtcNow, AvailableAt = DateTime.UtcNow, Depth = depth ?? ctx.EventDepth
     });
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)

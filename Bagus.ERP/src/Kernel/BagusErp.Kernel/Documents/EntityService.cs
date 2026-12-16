@@ -224,10 +224,14 @@ public sealed class EntityService(ErpDbContext db, ErpContext ctx, TypeRegistry 
             if (id is null && type.Meta.Prefix != "DOC" && string.IsNullOrWhiteSpace(input["code"]?.ToString()))
                 input["code"] = await numbers.NextAsync(type.Key, type.Meta.Prefix, ctx.Today, ct);
             await WriteAsync(type, entity, input, id is null, ct);
+            Publish(type, entity, id is null ? "created" : "updated");
             await SaveUniqueAsync(ct);
         }, ct);
         return binder.ToJson(type, entity);
     }
+
+    private void Publish(ErpTypeDescriptor type, AuditableEntity e, string verb) =>
+        db.Publish($"{type.Key}.{verb}", new RecordEvent(type.Key, e.Id, (e as MasterEntity)?.Code ?? "", (e as MasterEntity)?.Name ?? "", ctx.UserName));
 
     /// <summary>Binds and validates a record without saving it.</summary>
     internal async Task WriteAsync(ErpTypeDescriptor type, AuditableEntity entity, JsonObject input, bool isNew, CancellationToken ct)
@@ -258,7 +262,9 @@ public sealed class EntityService(ErpDbContext db, ErpContext ctx, TypeRegistry 
         var type = types.Get(key);
         if (type.IsDocument || type.Meta.ReadOnly) throw new BusinessRuleException("Documents cannot be deleted. Cancel them instead.");
         ctx.Require(type.Permission("delete"));
-        ((MasterEntity)await LoadAsync(type, id, ct)).Active = false;
+        var entity = (MasterEntity)await LoadAsync(type, id, ct);
+        entity.Active = false;
+        Publish(type, entity, "deactivated");
         await db.SaveChangesAsync(ct);
     }
 

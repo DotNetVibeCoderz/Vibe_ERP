@@ -16,7 +16,7 @@ public sealed record ReportFormula(string Name, string Expression);
 /// <param name="Source">Type key, or "key.lines" for one row per line.</param>
 public sealed record ReportSpec(string Source, string[] Columns, ReportFilter[] Filters, string[] GroupBy, ReportMeasure[] Measures, ReportFormula[] Formulas, string? Sort = null, bool Desc = false);
 
-public sealed record WidgetSpec(Guid ReportId, string Title, ChartKind Chart);
+public sealed record WidgetSpec(Guid ReportId, string Title, ChartKind Chart, string? Part = null);
 
 /// <summary>Runs user-designed reports over the registered types, with the same permissions as the screens.</summary>
 public sealed class ReportEngine(ErpDbContext db, ErpContext ctx, TypeRegistry types, EntityService entities)
@@ -163,7 +163,7 @@ public sealed class ReportEngine(ErpDbContext db, ErpContext ctx, TypeRegistry t
 }
 
 /// <summary>Built-in and user-built dashboards behind one model.</summary>
-public sealed class DashboardService(ErpDbContext db, ErpContext ctx, IEnumerable<IDashboardProvider> providers, ReportEngine reports, ErpCache cache)
+public sealed class DashboardService(ErpDbContext db, ErpContext ctx, IEnumerable<IDashboardProvider> providers, ReportEngine reports, ErpCache cache, UiRegistry ui)
 {
     public async Task<List<(string Key, string Title)>> ListAsync(CancellationToken ct = default)
     {
@@ -172,7 +172,8 @@ public sealed class DashboardService(ErpDbContext db, ErpContext ctx, IEnumerabl
         if (saved.Count == 0) return list;
         // A saved dashboard is listed when the caller may read the data of at least one widget.
         var readable = await reports.ReadableAsync(ct);
-        list.AddRange(saved.Where(d => Widgets(d).Any(w => readable.Contains(w.ReportId))).Select(d => (d.Id.ToString(), d.Name)));
+        var parts = ui.Parts(ctx).Select(p => p.Key).ToHashSet();
+        list.AddRange(saved.Where(d => Widgets(d).Any(w => w.Part is { } part ? parts.Contains(part) : readable.Contains(w.ReportId))).Select(d => (d.Id.ToString(), d.Name)));
         return list;
     }
 
@@ -190,7 +191,8 @@ public sealed class DashboardService(ErpDbContext db, ErpContext ctx, IEnumerabl
         if (d is null) throw new NotFoundException("Dashboard was not found.");
         var kpis = new List<Kpi>(); var charts = new List<ChartModel>(); var tables = new List<TableModel>();
         var readable = await reports.ReadableAsync(ct);
-        foreach (var w in Widgets(d).Where(w => readable.Contains(w.ReportId)))
+        var parts = ui.Parts(ctx).Select(p => p.Key).ToHashSet();
+        foreach (var w in Widgets(d).Where(w => w.Part is null && readable.Contains(w.ReportId)))
         {
             var t = await reports.RunSavedAsync(w.ReportId, from, to, ct);
             t = t with { Title = w.Title };
@@ -200,13 +202,14 @@ public sealed class DashboardService(ErpDbContext db, ErpContext ctx, IEnumerabl
             var top = t.Rows.Take(12).ToArray();
             charts.Add(new ChartModel(w.Title, w.Chart, [.. top.Select(r => r[0]?.ToString() ?? "–")], [.. measures.Select(m => new ChartSeries(m.c.Label, [.. top.Select(r => Expressions.ToNumber(r[m.i]))]))]));
         }
-        return new DashboardModel(d.Name, from, to, [.. kpis], [.. charts], [.. tables]);
+        return new DashboardModel(d.Name, from, to, [.. kpis], [.. charts], [.. tables]) { Parts = [.. Widgets(d).Where(w => w.Part is not null && parts.Contains(w.Part)).Select(w => new DashboardPart(w.Part!, w.Title))] };
     }
 
     public async Task<Guid> SaveAsync(Guid? id, string name, WidgetSpec[] widgets, CancellationToken ct = default)
     {
         ctx.Require("platform.reports.update");
         if (string.IsNullOrWhiteSpace(name) || widgets.Length == 0) throw new ValidationException("Give a name and at least one widget.");
+        foreach (var w in widgets) if (w.Part is { } part && ui.Parts(ctx).All(p => p.Key != part)) throw new ValidationException($"Unknown web part '{part}'.");
         var d = id is null ? null : await db.Set<DashboardDefinition>().FirstOrDefaultAsync(x => x.Id == id, ct);
         if (d is null) db.Add(d = new DashboardDefinition());
         (d.Name, d.Widgets) = (name.Trim(), JsonSerializer.Serialize(widgets, RecordBinder.Json));

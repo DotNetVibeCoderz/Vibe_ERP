@@ -21,6 +21,17 @@ public static class Expressions
         return v;
     }
 
+    /// <summary>Checks the syntax and the function names without values. <paramref name="known"/> limits the names that may be used.</summary>
+    public static void Check(string expression, Func<string, bool>? known = null)
+    {
+        if (expression.Length > MaxLength) throw new ValidationException("Expression is too long.");
+        var p = new Parser(expression, Empty, known ?? (_ => true));
+        p.Or(0);
+        p.ExpectEnd();
+    }
+
+    private static readonly Dictionary<string, object?> Empty = [];
+
     public static bool EvaluateBool(string expression, IReadOnlyDictionary<string, object?> variables) => Truthy(Evaluate(expression, variables));
 
     public static decimal ToNumber(object? v) => v switch
@@ -42,7 +53,7 @@ public static class Expressions
 
     private static string Text(object? v) => Convert.ToString(v, CultureInfo.InvariantCulture) ?? "";
 
-    private sealed class Parser(string text, IReadOnlyDictionary<string, object?> vars)
+    private sealed class Parser(string text, IReadOnlyDictionary<string, object?> vars, Func<string, bool>? check = null)
     {
         private static readonly string[] Comparisons = ["==", "!=", ">=", "<=", ">", "<", "="];
         private int _i;
@@ -77,6 +88,7 @@ public static class Expressions
             {
                 if (!Symbol(op)) continue;
                 var b = Sum(depth);
+                if (check is not null) return null;
                 if (op is "==" or "=") return Same(a, b);
                 if (op == "!=") return !Same(a, b);
                 var c = a is string x && b is string y ? string.CompareOrdinal(x, y) : ToNumber(a).CompareTo(ToNumber(b));
@@ -90,8 +102,8 @@ public static class Expressions
             var v = Product(depth);
             while (true)
             {
-                if (Symbol("+")) { var r = Product(depth); v = v is string || r is string ? Text(v) + Text(r) : ToNumber(v) + ToNumber(r); }
-                else if (Symbol("-")) v = ToNumber(v) - ToNumber(Product(depth));
+                if (Symbol("+")) { var r = Product(depth); v = check is not null ? null : v is string || r is string ? Text(v) + Text(r) : ToNumber(v) + ToNumber(r); }
+                else if (Symbol("-")) { var r = Product(depth); v = check is not null ? null : ToNumber(v) - ToNumber(r); }
                 else return v;
             }
         }
@@ -101,16 +113,18 @@ public static class Expressions
             var v = Unary(depth);
             while (true)
             {
-                if (Symbol("*")) v = ToNumber(v) * ToNumber(Unary(depth));
-                else if (Symbol("/")) v = ToNumber(v) / Divisor(depth);
-                else if (Symbol("%")) v = ToNumber(v) % Divisor(depth);
+                if (Symbol("*")) { var r = Unary(depth); v = check is not null ? null : ToNumber(v) * ToNumber(r); }
+                else if (Symbol("/")) { var r = Divisor(depth); v = check is not null ? null : ToNumber(v) / r; }
+                else if (Symbol("%")) { var r = Divisor(depth); v = check is not null ? null : ToNumber(v) % r; }
                 else return v;
             }
         }
 
         private decimal Divisor(int depth)
         {
-            var d = ToNumber(Unary(depth));
+            var u = Unary(depth);
+            if (check is not null) return 1;
+            var d = ToNumber(u);
             return d == 0 ? throw new ValidationException("Division by zero.") : d;
         }
 
@@ -119,7 +133,7 @@ public static class Expressions
             var negate = false;
             while (Symbol("-")) negate = !negate;
             var v = Atom(depth);
-            return negate ? -ToNumber(v) : v;
+            return negate && check is null ? -ToNumber(v) : v;
         }
 
         private object? Atom(int depth)
@@ -149,6 +163,7 @@ public static class Expressions
                 "true" => true,
                 "false" => false,
                 "null" => null,
+                _ when check is not null => check(name) ? null : throw new ValidationException($"Unknown name '{name}'."),
                 _ => vars.TryGetValue(name, out var v) ? v : throw new ValidationException($"Unknown name '{name}'.")
             };
         }
@@ -174,10 +189,15 @@ public static class Expressions
                 "upper" => Text(A(0)).ToUpperInvariant(),
                 "contains" => Text(A(0)).Contains(Text(A(1)), StringComparison.OrdinalIgnoreCase),
                 "empty" => A(0) is null or "",
-                "today" => DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                "today" => vars.GetValueOrDefault("today") ?? DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                "adddays" => Date(A(0)) is { } start ? start.AddDays((int)ToNumber(A(1))).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null,
+                "days" => Date(A(1)) is { } last && Date(A(0)) is { } first ? (decimal)(last.DayNumber - first.DayNumber) : null,
                 _ => throw new ValidationException($"Unknown function '{name}'.")
             };
         }
+
+        private DateOnly? Date(object? v) => Text(v) is not { Length: > 0 } t || check is not null ? null
+            : DateTime.TryParse(t, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? DateOnly.FromDateTime(d) : throw new ValidationException($"'{t}' is not a date.");
 
         private void Space() { while (_i < text.Length && char.IsWhiteSpace(text[_i])) _i++; }
 

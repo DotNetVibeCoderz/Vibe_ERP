@@ -14,7 +14,7 @@ namespace BagusErp.Finance;
 
 public sealed class FinanceModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("finance", "Finance", "0.2.0") { Icon = "AccountBalance", Order = 10 };
+    public ModuleManifest Manifest { get; } = new("finance", "Finance", "0.3.0") { Icon = "AccountBalance", Order = 10 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
@@ -24,6 +24,7 @@ public sealed class FinanceModule : IErpModule
         s.AddDocumentHandler<JournalEntry, JournalHandler>().AddDocumentHandler<Payment, PaymentHandler>().AddDocumentHandler<BankStatement, BankStatementHandler>();
         s.AddRecordRule<FixedAsset, AssetRule>().AddRecordRule<TaxRule, TaxRuleRule>();
         const string read = "finance.reports.read";
+        s.AddFunction<PartnerBalanceFunction>();
         s.AddReport<FinanceReports>("profit-loss", "Profit and loss", read, (r, f, t, c) => r.ProfitLossAsync(f, t, c));
         s.AddReport<FinanceReports>("balance-sheet", "Balance sheet", read, (r, f, t, c) => r.BalanceSheetAsync(f, t, c));
         s.AddReport<FinanceReports>("cash-flow", "Cash flow", read, (r, f, t, c) => r.CashFlowAsync(f, t, c));

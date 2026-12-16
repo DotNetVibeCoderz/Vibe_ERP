@@ -19,6 +19,7 @@
     }
     @if (!_type.IsDocument && !IsNew && J.Bool(_data["active"]) && Ui.Can(_type.Permission("delete"))) { <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="DeactivateAsync">@T("Deactivate")</MudButton> }
 </div>
+@if (!IsNew) { <Slot Name="record.top" Type="@Key" Id="Guid.Parse(Id)" @key="@("top" + Id)" /> }
 <div class="@(IsNew ? "" : "split")">
     <div>
         <section class="card pad">

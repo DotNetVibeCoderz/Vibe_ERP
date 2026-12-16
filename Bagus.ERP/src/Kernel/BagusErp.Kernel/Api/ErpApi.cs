@@ -6,6 +6,7 @@ using BagusErp.Abstractions;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Documents;
 using BagusErp.Kernel.Email;
+using BagusErp.Kernel.Extending;
 using BagusErp.Kernel.Metadata;
 using BagusErp.Kernel.Platform;
 using BagusErp.Kernel.Reporting;
@@ -35,6 +36,7 @@ public static class ErpApi
         foreach (var t in types.All) MapType(api, t);
         MapPlatform(api);
         api.MapReportSchedules();
+        api.MapExtending();
         foreach (var m in modules.Modules) m.MapEndpoints(api);
         return api;
     }

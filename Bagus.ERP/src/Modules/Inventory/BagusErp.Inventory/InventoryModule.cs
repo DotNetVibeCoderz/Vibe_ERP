@@ -14,13 +14,14 @@ namespace BagusErp.Inventory;
 
 public sealed class InventoryModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("inventory", "Inventory", "0.2.0", "finance") { Icon = "Inventory2", Order = 40 };
+    public ModuleManifest Manifest { get; } = new("inventory", "Inventory", "0.3.0", "finance") { Icon = "Inventory2", Order = 40 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddScoped<IStockLedger, StockLedger>().AddScoped<InventoryQueries>().AddScoped<IItemCatalog>(sp => sp.GetRequiredService<InventoryQueries>()).AddScoped<IStockQueries>(sp => sp.GetRequiredService<InventoryQueries>());
         s.AddDocumentHandler<StockTransfer, StockTransferHandler>().AddDocumentHandler<StockCount, StockCountHandler>().AddRecordRule<Item, ItemRule>();
         const string read = "inventory.reports.read";
+        s.AddFunction<StockOnHandFunction>();
         s.AddReport<InventoryQueries>("stock-valuation", "Stock valuation", read, (r, f, t, c) => r.ValuationAsync(f, t, c));
         s.AddReport<InventoryQueries>("stock-card", "Stock card", read, (r, f, t, c) => r.StockCardAsync(f, t, c));
         s.AddReport<InventoryQueries>("reorder", "Items to reorder", read, (r, _, _, c) => r.ReorderAsync(c));

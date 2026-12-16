@@ -1,6 +1,7 @@
 @page "/"
 @page "/dashboards/{Key}"
 @inherits ErpPage
+@inject BagusErp.Kernel.UiRegistry Registry
 <PageTitle>@(_model is null ? "Bagus ERP" : T(_model.Title) + " · Bagus ERP")</PageTitle>
 <div class="head"><h1>@(_model is null ? T("Dashboard") : T(_model.Title))</h1><span class="grow"></span>
     <PeriodPicker From="_from" To="_to" Changed="SetAsync" />
@@ -18,6 +19,8 @@
         <a class="kpi" href="@(k.Href ?? "#")"><span>@T(k.Label)</span><strong title="@k.Value.ToString(k.Format)">@(k.Format == "N0" ? Services.Ui.Short(k.Value) : k.Value.ToString(k.Format))</strong>@if (k.Change is { } c) { <small class="@(c >= 0 ? "up" : "down")">@(c >= 0 ? "▲" : "▼") @Math.Abs(c).ToString("P1") <i>@T("vs previous period")</i></small> }</a> }</div>
     <div class="charts">@foreach (var (c, i) in m.Charts.Select((c, i) => (c, i))) { <ChartCard @key="(Key, i)" Model="c" Class="@(c.Kind is ChartKind.Area or ChartKind.Line && i == 0 ? "wide" : "")" /> }</div>
     @foreach (var t in m.Tables) { <section class="card"><header><h2>@T(t.Title)</h2></header><DataTable Model="t" Max="50" /></section> }
+    @foreach (var (p, i) in m.Parts.Select((p, i) => (p, i))) { if (Registry.Parts(Ui.Ctx).FirstOrDefault(x => x.Key == p.Key) is { } part) { <section class="card pad" @key="(Key, p.Key, i)"><h2>@T(p.Title)</h2><PartView Component="part.Component" Values="@(new() { ["From"] = m.From, ["To"] = m.To })" /></section> } }
+    <Slot Name="dashboard" Key="@_key" From="m.From" To="m.To" />
 }
 @code {
     [Parameter] public string? Key { get; set; }

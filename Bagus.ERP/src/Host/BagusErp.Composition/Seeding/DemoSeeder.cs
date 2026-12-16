@@ -361,6 +361,17 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
     private async Task PlatformAsync(DateOnly today, CancellationToken ct)
     {
         As("admin");
+        await MasterAsync("workflows", new
+        {
+            name = "Beri tahu penjualan tentang pesanan besar", trigger = "Event", eventPattern = "sales-orders.approved", condition = "total > 100000000",
+            steps = """[{"kind":"Function","name":"saldo","target":"finance-partner-balance","input":{"partnerId":"{partnerId}"}},{"kind":"Notify","target":"role:Sales Manager","input":{"title":"Pesanan {docNo} senilai {total}. Piutang lewat jatuh tempo: {saldo_receivableOverdue}"}}]"""
+        }, ct);
+        await MasterAsync("workflows", new
+        {
+            name = "Ingatkan pesanan yang belum dikirim", trigger = "Schedule", frequency = "Daily", hour = 8, source = "sales-orders", filter = "status=Approved", condition = "days(date, today()) > 14",
+            steps = """[{"kind":"Notify","target":"role:Warehouse","input":{"title":"Pesanan {docNo} sudah disetujui lebih dari 14 hari"}}]"""
+        }, ct);
+        As("admin");
         foreach (var (code, name, location, rule, baseline, unit) in new[] { ("DRY-01", "Oven pengering kayu", "Pabrik", "temperature > 75 or humidity > 60", 62.0, "t"), ("HUM-01", "Kelembapan gudang bahan", "WH-JKT", "humidity > 70", 55.0, "h"), ("CNC-01", "Getaran mesin CNC", "Pabrik", "vibration > 8", 4.2, "v") })
         {
             var id = await MasterAsync("devices", new { code, name, location, alarmRule = rule }, ct);

@@ -12,7 +12,7 @@ namespace BagusErp.Kernel.Email;
 /// <summary>Events whose names start with "internal." are work for this application and are never sent to webhooks.</summary>
 public static class InternalEvents
 {
-    public const string Prefix = "internal.", Notification = Prefix + "notification", Report = Prefix + "report-schedule";
+    public const string Prefix = "internal.", Notification = Prefix + "notification", Report = Prefix + "report-schedule", Workflow = Prefix + "workflow";
 }
 
 /// <summary>Sends a copy of a notification by email. The outbox gives retries with growing pauses.</summary>

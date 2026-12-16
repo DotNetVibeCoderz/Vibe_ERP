@@ -1,0 +1,15 @@
+@inherits ErpPage
+@using System.Reflection
+@inject ILogger<PartView> Log
+@* A component of a plugin. An error in it shows here and leaves the rest of the page alone. *@
+<ErrorBoundary>
+    <ChildContent><DynamicComponent Type="Component" Parameters="_parameters" /></ChildContent>
+    <ErrorContent Context="e">@{ Log.LogError(e, "Web part {Component} failed", Component); }<p class="form-error">@T("This part could not be shown.")</p></ErrorContent>
+</ErrorBoundary>
+@code {
+    [Parameter, EditorRequired] public Type Component { get; set; } = null!;
+    [Parameter] public Dictionary<string, object?> Values { get; set; } = [];
+    private Dictionary<string, object> _parameters = [];
+    // A component fails on a parameter it does not declare, so only declared ones are passed.
+    protected override void OnParametersSet() => _parameters = Values.Where(v => v.Value is not null && Component.GetProperty(v.Key)?.GetCustomAttribute<ParameterAttribute>() is not null).ToDictionary(v => v.Key, v => v.Value!);
+}

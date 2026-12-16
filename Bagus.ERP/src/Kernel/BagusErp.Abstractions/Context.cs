@@ -20,6 +20,8 @@ public sealed class ErpContext
     public string Channel { get; set; } = "system";
     /// <summary>The installation requires a second factor and this user has not set one up: no permissions until then.</summary>
     public bool MustEnrollMfa { get; set; }
+    /// <summary>How many workflows led to this operation. Stops workflows that trigger each other for ever.</summary>
+    public int EventDepth { get; set; }
     /// <summary>IANA time zone of the company.</summary>
     public string TimeZone { get; set; } = ErpClock.DefaultTimeZone;
     /// <summary>The date where the company is. At 06:00 in Jakarta it is still yesterday in UTC.</summary>
@@ -36,7 +38,7 @@ public sealed class ErpContext
     {
         TenantId = o.TenantId; CompanyId = o.CompanyId; BranchId = o.BranchId; UserId = o.UserId; UserName = o.UserName;
         DisplayName = o.DisplayName; Permissions = o.Permissions; RoleIds = o.RoleIds; ApprovalLimit = o.ApprovalLimit;
-        IsSystem = o.IsSystem; Channel = o.Channel; TimeZone = o.TimeZone; MustEnrollMfa = o.MustEnrollMfa;
+        IsSystem = o.IsSystem; Channel = o.Channel; TimeZone = o.TimeZone; MustEnrollMfa = o.MustEnrollMfa; EventDepth = o.EventDepth;
     }
 
     /// <summary>Segment-wise wildcard match. A trailing "*" matches everything that remains.</summary>

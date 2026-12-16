@@ -1,0 +1,27 @@
+@page "/development"
+@inherits ErpPage
+@using BagusErp.Kernel.Extending
+@using BagusErp.Kernel.Plugins
+<PageTitle>@T("Development") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Development")</h1><span class="grow"></span><MudButton Variant="Variant.Outlined" Href="/api-docs" Target="_blank">@T("API reference")</MudButton><MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="() => Ui.Try(LoadAsync)">@T("Refresh")</MudButton></div>
+@if (_site is { } s)
+{
+    <div class="kpis"><div class="kpi"><span>@T("Version")</span><strong>@s.Version</strong><small>@s.Environment · @s.Database</small></div><div class="kpi"><span>@T("Events waiting")</span><strong>@s.Health.Pending</strong></div><div class="kpi"><span>@T("Failed events")</span><strong>@s.Health.DeadLetters</strong></div><div class="kpi"><span>@T("Failed workflows today")</span><strong>@s.Health.FailedWorkflows</strong></div><div class="kpi"><span>@T("Record types")</span><strong>@s.RecordTypes</strong></div></div>
+    <section class="card"><header><h2>@T("Events")</h2><select class="cell fit" @bind="_status" @bind:after="() => Ui.Try(EventsAsync)" aria-label="@T("Status")"><option value="">@T("All")</option>@foreach (var x in Enum.GetValues<OutboxStatus>()) { <option value="@x">@T(x.ToString())</option> }</select></header>
+        <div class="table-wrap short"><table class="grid"><thead><tr><th>@T("Time")</th><th>@T("Event")</th><th>@T("Status")</th><th>@T("Data")</th><th></th></tr></thead><tbody>@foreach (var e in _events) { <tr @key="e.Id"><td>@Ui.Time(e.OccurredAt)</td><td>@e.Type</td><td>@T(e.Status.ToString())@if (e.Error is { } error) { <br /><small class="error-text">@error</small> }</td><td><details><summary>@T("Show")</summary><pre>@e.Payload</pre></details></td><td>@if (e.Status == OutboxStatus.DeadLetter && Ui.Can(DevelopmentService.Update)) { <MudButton Size="Size.Small" OnClick="() => RetryAsync(e.Id)">@T("Try again")</MudButton> }</td></tr> }</tbody></table></div></section>
+    <section class="card"><header><h2>@T("Functions")</h2></header><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Key")</th><th>@T("Description")</th><th>@T("Permission")</th><th>@T("Input")</th></tr></thead><tbody>@foreach (var f in _functions) { <tr><td><code>@f.Key</code></td><td>@T(f.Description)</td><td><code>@f.Permission</code></td><td>@string.Join(", ", f.Input["properties"]?.AsObject().Select(p => p.Key) ?? [])</td></tr> }</tbody></table></div></section>
+    <section class="card"><header><h2>@T("Modules and plugins")</h2></header><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Name")</th><th>@T("Version")</th><th>@T("Kind")</th></tr></thead><tbody>@foreach (var m in s.Modules) { <tr><td>@T(m.Name) <small class="quiet">@m.Id</small></td><td>@m.Version</td><td>@T(m.Plugin ? "Plugin" : "Built in")</td></tr> }
+        @foreach (var p in _plugins.Where(p => p.Staged || p.Removing)) { <tr><td>@p.Name</td><td></td><td>@T(p.Removing ? "Removed at the next start" : "Installed at the next start")</td></tr> }</tbody></table></div></section>
+}
+@code {
+    private SiteInfo? _site; private List<EventRow> _events = []; private FunctionInfo[] _functions = []; private List<PluginInfo> _plugins = []; private string _status = "";
+    protected override Task OnInitializedAsync() => Ui.Try(LoadAsync);
+    private async Task LoadAsync(IServiceProvider sp)
+    {
+        _site = await sp.GetRequiredService<DevelopmentService>().SiteAsync();
+        (_functions, _plugins) = (sp.GetRequiredService<FunctionService>().List(), sp.GetRequiredService<PluginStore>().List());
+        await EventsAsync(sp);
+    }
+    private async Task EventsAsync(IServiceProvider sp) => _events = await sp.GetRequiredService<DevelopmentService>().EventsAsync(Enum.TryParse<OutboxStatus>(_status, out var x) ? x : null, null, 50);
+    private Task RetryAsync(Guid id) => Ui.Try(async sp => { await sp.GetRequiredService<DevelopmentService>().RetryAsync(id); await EventsAsync(sp); }, "The event will be delivered again");
+}

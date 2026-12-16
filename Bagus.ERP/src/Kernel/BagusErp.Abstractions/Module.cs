@@ -31,11 +31,18 @@ public interface IDataSeeder
 
 public sealed record MenuItem(string Module, string Title, string Href, string Icon, string? Permission = null, int Order = 100);
 
-/// <summary>A component rendered inside a named slot, e.g. "document.tabs" or "dashboard".</summary>
+/// <summary>
+/// A component rendered in a fixed place. Slots and their parameters: "dashboard" (Key, From, To), "list.top" (Type), "record.top" and
+/// "record.side" (Type, Id), "home" (none). Parameters the component does not declare are left out.
+/// </summary>
 public sealed record SlotItem(string Slot, string Title, Type Component, string? Permission = null, int Order = 100);
+
+/// <summary>A component that people can place on their own dashboards. It may declare the parameters From and To (DateOnly).</summary>
+public sealed record WebPart(string Key, string Title, Type Component, string? Permission = null, string Description = "");
 
 public interface IUiRegistry
 {
     void AddMenu(MenuItem item);
     void AddSlot(SlotItem item);
+    void AddWebPart(WebPart part);
 }

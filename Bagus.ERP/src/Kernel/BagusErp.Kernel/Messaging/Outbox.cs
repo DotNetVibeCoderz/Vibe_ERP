@@ -4,6 +4,7 @@ using System.Text;
 using BagusErp.Abstractions;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Email;
+using BagusErp.Kernel.Extending;
 using BagusErp.Kernel.Platform;
 using BagusErp.Kernel.Security;
 using Microsoft.EntityFrameworkCore;
@@ -50,7 +51,7 @@ public sealed class LiveTail(ErpScopeFactory scopes, LiveFeed feed, ILogger<Live
         _seen = [.. window];
         if (fresh.Count == 0) return;
         foreach (var m in await outbox.Where(m => fresh.Contains(m.Id)).OrderBy(m => m.Id).ToListAsync(ct))
-            feed.Raise(new ErpEvent(m.Id, m.TenantId, m.CompanyId, m.Type, m.Payload, m.OccurredAt));
+            feed.Raise(new ErpEvent(m.Id, m.TenantId, m.CompanyId, m.Type, m.Payload, m.OccurredAt, m.Depth));
     }
 }
 
@@ -85,7 +86,7 @@ public sealed class OutboxDispatcher(ErpScopeFactory scopes, IHttpClientFactory 
             if (claimed == 0) continue;
             try
             {
-                await DeliverAsync(new ErpEvent(m.Id, m.TenantId, m.CompanyId, m.Type, m.Payload, m.OccurredAt), ct);
+                await DeliverAsync(new ErpEvent(m.Id, m.TenantId, m.CompanyId, m.Type, m.Payload, m.OccurredAt, m.Depth), ct);
                 await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, OutboxStatus.Done).SetProperty(x => x.Error, (string?)null), ct);
             }
             catch (Exception e) when (e is not OperationCanceledException)
@@ -149,6 +150,8 @@ public sealed class HousekeepingService(ErpScopeFactory scopes, ILogger<Housekee
                     var old = DateTime.UtcNow.AddDays(-7);
                     await db.Set<IdempotencyRecord>().IgnoreQueryFilters().Where(r => r.At < old).ExecuteDeleteAsync(ct);
                     await db.Set<OutboxMessage>().IgnoreQueryFilters().Where(r => r.Status == OutboxStatus.Done && r.OccurredAt < old).ExecuteDeleteAsync(ct);
+                    var oldRuns = DateTime.UtcNow.AddDays(-90);
+                    await db.Set<WorkflowRun>().IgnoreQueryFilters().Where(r => r.At < oldRuns).ExecuteDeleteAsync(ct);
                 }
                 foreach (var t in tenants)
                 {

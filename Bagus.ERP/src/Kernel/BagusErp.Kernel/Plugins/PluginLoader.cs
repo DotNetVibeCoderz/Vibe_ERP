@@ -22,9 +22,10 @@ public static class PluginLoader
     {
         var root = Path.GetFullPath(config["Plugins:Path"] ?? "plugins");
         if (!Directory.Exists(root)) return [];
+        PluginStore.ApplyStaged(root);
         var trusted = config.GetSection("Plugins:Trusted").Get<string[]>() ?? [];
         var result = new List<IErpModule>();
-        foreach (var dir in Directory.GetDirectories(root))
+        foreach (var dir in Directory.GetDirectories(root).Where(d => Path.GetFileName(d)[0] != '.'))
         {
             var file = Path.Combine(dir, Path.GetFileName(dir) + ".dll");
             if (!File.Exists(file)) continue;

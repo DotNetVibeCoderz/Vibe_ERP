@@ -79,3 +79,5 @@ button, input, select { font: inherit; color: inherit; } pre { white-space: pre-
 .print-btn { display: block; margin: 0 0 24px auto; padding: 9px 16px; border-radius: 8px; background: #2B59C3; color: #fff; font-weight: 600; cursor: pointer; }
 .print-btn:hover { background: #234aa4; }
 .print-btn:focus-visible { outline: 3px solid #C9772B; outline-offset: 2px; }
+/* workflow designer */
+.inline.try { justify-content: flex-start; align-items: center; } .inline.try > button { flex: none; } .step { display: grid; gap: 8px; } .step-head { align-items: center; flex-wrap: wrap; } .step-head > b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink-2) 14%, transparent); } .step-head .cell:not(.fit) { flex: 1 1 170px; width: auto; } .step-value { padding-left: 38px; } .step-value .cell { flex: 1; } .step-value .short-cell { flex: 0 1 180px; } .step > .link { justify-self: start; margin-left: 38px; } .error-text { color: var(--mud-palette-error); }
