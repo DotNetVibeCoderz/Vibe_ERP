@@ -27,10 +27,10 @@ app.MapPost("/api/token", async (AuthService auth, TokenRequest r, CancellationT
 {
     var user = r.ClientId is not null
         ? await auth.SignInClientAsync(r.ClientId, r.ClientSecret ?? "", BearerTokenDefaults.AuthenticationScheme, ct)
-        : await auth.SignInAsync(r.UserName ?? "", r.Password ?? "", BearerTokenDefaults.AuthenticationScheme, ct);
+        : (await auth.SignInAsync(r.UserName ?? "", r.Password ?? "", BearerTokenDefaults.AuthenticationScheme, r.Otp, ct)).Principal;
     return user is null ? Results.Unauthorized() : Results.SignIn(user, authenticationScheme: BearerTokenDefaults.AuthenticationScheme);
 });
 app.MapErpApi(modules, app.Services.GetRequiredService<TypeRegistry>());
 app.Run();
 
-internal sealed record TokenRequest(string? ClientId, string? ClientSecret, string? UserName, string? Password);
+internal sealed record TokenRequest(string? ClientId, string? ClientSecret, string? UserName, string? Password, string? Otp);

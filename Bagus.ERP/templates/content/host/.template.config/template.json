@@ -1,12 +1,19 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "Gravicode Studios",
-  "classifications": ["ERP", "Bagus"],
+  "classifications": [
+    "ERP",
+    "Bagus",
+    "host"
+  ],
   "identity": "BagusErp.Templates.Host",
-  "name": "Bagus ERP API host",
-  "description": "A complete headless ERP: REST API, background workers and demo data",
+  "name": "Bagus ERP host",
+  "description": "Your own headless ERP host with the REST API",
   "shortName": "bagus-host",
   "sourceName": "BagusHost",
   "preferNameDirectory": true,
-  "tags": { "language": "C#", "type": "project" }
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  }
 }

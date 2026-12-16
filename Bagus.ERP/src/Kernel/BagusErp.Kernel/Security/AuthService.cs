@@ -290,6 +290,24 @@ public sealed class UserService(ErpDbContext db, ErpContext ctx, AuthService aut
         return u.EmailNotifications;
     }
 
+    /// <summary>Creates a machine client for a role by name, and the role too when permissions are given.</summary>
+    public async Task<(string ClientId, string Secret)> CreateClientAsync(string name, string role, IReadOnlyList<string>? permissions, CancellationToken ct = default)
+    {
+        ctx.Require("platform.users.update");
+        if (string.IsNullOrWhiteSpace(name)) throw new ValidationException("Name is required.");
+        return await db.InTransactionAsync(async () =>
+        {
+            var found = await db.Set<Role>().AsNoTracking().FirstOrDefaultAsync(r => r.Name == role, ct);
+            if (permissions is { Count: > 0 })
+            {
+                if (found is not null) throw new ConflictException($"The role '{role}' already exists.");
+                await SaveRoleAsync(new Role { Name = role, Description = "API client", Permissions = [.. permissions], ApprovalLimit = 0 }, ct);
+                found = await db.Set<Role>().AsNoTracking().FirstAsync(r => r.Name == role.Trim(), ct);
+            }
+            return await CreateClientAsync(name, (found ?? throw new NotFoundException("Role was not found.")).Id, ct);
+        }, ct);
+    }
+
     /// <summary>Creates a machine client. The secret is returned once and stored only as a hash.</summary>
     public async Task<(string ClientId, string Secret)> CreateClientAsync(string name, Guid roleId, CancellationToken ct = default)
     {

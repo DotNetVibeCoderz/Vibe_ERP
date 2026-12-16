@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using BagusErp.Client;
+using BagusErp.DevKit;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 var indented = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -29,14 +30,19 @@ BagusClient Connect(ParseResult p)
     return new BagusClient(options);
 }
 
-Command Add(Command parent, string name, string text, IEnumerable<Symbol> symbols, Func<ParseResult, BagusClient, CancellationToken, Task> run)
+Command Add(Command parent, string name, string text, IEnumerable<Symbol> symbols, Func<ParseResult, BagusClient, CancellationToken, Task> run) =>
+    Local(parent, name, text, symbols, async (p, ct) => { using var client = Connect(p); await run(p, client, ct); return 0; });
+
+// A command that works without a server.
+Command Local(Command parent, string name, string text, IEnumerable<Symbol> symbols, Func<ParseResult, CancellationToken, Task<int>> run)
 {
     var c = new Command(name, text);
     foreach (var s in symbols) { if (s is Argument a) c.Add(a); else c.Add((Option)s); }
     c.SetAction(async (p, ct) =>
     {
-        try { using var client = Connect(p); await run(p, client, ct); return 0; }
-        catch (Exception e) when (e is BagusException or HttpRequestException or InvalidOperationException or IOException or JsonException or UriFormatException)
+        try { return await run(p, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return 130; }
+        catch (Exception e) when (e is BagusException or HttpRequestException or InvalidOperationException or IOException or UnauthorizedAccessException or JsonException or UriFormatException)
         {
             await Console.Error.WriteLineAsync(e is BagusException b ? $"{b.Status} {b.Code}: {b.Message}" : e.Message);
             return 1;
@@ -149,6 +155,136 @@ Add(root, "ask", "Ask the assistant", [question], async (p, c, ct) =>
     if (p.GetValue(json)) { Print(r); return; }
     Console.WriteLine(r["text"]);
     if (r["proposal"] is JsonObject proposal) Console.WriteLine($"\nProposed draft (not saved): {proposal["summary"]}");
+});
+
+// Development
+var template = Arg("template", "Short name, for example web, job, plugin or type. Without it, the templates are listed");
+template.Arity = ArgumentArity.ZeroOrOne;
+var newName = Arg("name", "Name of the project or class");
+newName.Arity = ArgumentArity.ZeroOrOne;
+var language = Opt<string?>("--language", "C# (default), TypeScript, Python, Go or Java");
+language.Aliases.Add("-l");
+var module = Opt<string?>("--module", "For files in a plugin: its namespace. Default: the plugin in this folder");
+Local(root, "new", "Create a project, or add a file to a plugin", [template, newName, language, module, output], (p, ct) =>
+{
+    if (p.GetValue(template) is not { } k)
+    {
+        Table(["template", "language", "description"], Templates.All.OrderBy(t => t.Item).ThenBy(t => t.Key).Select(t => new[] { t.Key["bagus-".Length..], t.Language, t.Description }));
+        return Task.FromResult(0);
+    }
+    var t = Templates.Get(k, p.GetValue(language));
+    var n = p.GetValue(newName) ?? throw new InvalidOperationException("Add a name, for example: bagus new " + k + " MyApp");
+    var folder = p.GetValue(output);
+    string? ns = null;
+    if (t.Item)
+    {
+        ns = p.GetValue(module);
+        if (ns is null || folder is null) { var project = ErpProject.Find("."); ns ??= project.Plugin; folder ??= project.Plugin is { } plugin && Directory.Exists(Path.Combine(project.Folder, plugin)) ? Path.Combine(project.Folder, plugin) : "."; }
+    }
+    folder ??= n;
+    foreach (var f in Templates.Create(t, n, folder, ns)) Console.WriteLine(Path.Combine(folder, f));
+    if (!t.Item) Console.WriteLine($"\nNext: cd {folder}, then read README.md");
+    return Task.FromResult(0);
+});
+
+foreach (var (command, text, line) in new (string, string, Func<ErpProject, string?>)[] { ("build", "Build the project in this folder", x => x.Build), ("test", "Test the project in this folder", x => x.Test), ("run", "Run the project in this folder", x => x.Run) })
+    Local(root, command, text, [], async (_, ct) =>
+    {
+        var project = ErpProject.Find(".");
+        var c = line(project) ?? throw new InvalidOperationException($"bagus.json has no \"{command}\" command.");
+        if (c == "bagus dev") return await DevAsync(project, "http://localhost:5080", true, ct);
+        if (command == "build" && project.Setup is { } setup && await Shell.RunAsync(setup, project.Folder, Console.WriteLine, ct: ct) is not 0 and var code) return code;
+        return await Shell.RunAsync(c, project.Folder, Console.WriteLine, ct: ct);
+    });
+
+async Task<int> DevAsync(ErpProject? project, string address, bool sample, CancellationToken ct)
+{
+    var folder = project?.Folder ?? Directory.GetCurrentDirectory();
+    if (project?.Plugin is not null) await Plugins.PublishAsync(project, Path.Combine(folder, ".bagus", "plugins"), Console.WriteLine, "Debug", ct);
+    Console.WriteLine($"Bagus ERP at {address}, user admin, password Demo12345! (Ctrl+C to stop)");
+    return await DevHost.RunAsync(folder, address, Console.WriteLine, sample, ct);
+}
+var empty = Opt<bool>("--empty", "Start without sample data");
+Local(root, "dev", "Run a local ERP with sample data and the plugin in this folder", [empty], (p, ct) =>
+{
+    ErpProject? project = null;
+    try { project = ErpProject.Find("."); } catch (InvalidOperationException) { /* an ERP without a plugin is fine too */ }
+    return DevAsync(project, p.GetValue(url) ?? "http://localhost:5080", !p.GetValue(empty), ct);
+});
+
+var plugin = new Command("plugin", "Install plugins on a server");
+root.Add(plugin);
+var restart = Opt<bool>("--restart", "Restart the server afterwards, so that the plugin becomes active");
+Add(plugin, "deploy", "Build the plugin in this folder and send it to the server", [restart], (p, c, ct) => Plugins.DeployAsync(ErpProject.Find("."), c, p.GetValue(restart), Console.WriteLine, ct));
+Add(plugin, "list", "Installed and staged plugins", [], async (p, c, ct) =>
+{
+    var all = (await c.JsonAsync(HttpMethod.Get, "plugins", null, ct)).AsArray();
+    if (p.GetValue(json)) Print(all);
+    else Table(["name", "active", "staged", "previous", "sha256"], all.Select(x => new[] { x!["name"]!.ToString(), x["live"]!.ToString(), (bool)x["removing"]! ? "remove" : x["staged"]!.ToString(), x["hasPrevious"]!.ToString(), x["sha256"]?.ToString()[..12] ?? "" }));
+});
+var pluginName = Arg("name", "Name of the plugin or client");
+Add(plugin, "rollback", "Put the previous version back at the next start", [pluginName], (p, c, ct) => c.JsonAsync(HttpMethod.Post, $"plugins/{p.GetValue(pluginName)}/rollback", null, ct));
+Add(plugin, "remove", "Take a plugin out at the next start. Its tables stay", [pluginName], (p, c, ct) => c.JsonAsync(HttpMethod.Delete, $"plugins/{p.GetValue(pluginName)}", null, ct));
+Add(plugin, "restart", "Restart the server", [], (_, c, ct) => c.JsonAsync(HttpMethod.Post, "plugins/restart", null, ct));
+
+var workflow = new Command("workflow", "Keep workflows as files");
+root.Add(workflow);
+var files = new Argument<FileInfo[]>("files") { Description = "Workflow files", Arity = ArgumentArity.OneOrMore };
+Add(workflow, "push", "Create or update workflows from files", [files], async (p, c, ct) =>
+{
+    foreach (var f in p.GetValue(files)!) { var (r, created) = await WorkflowFiles.PushAsync(c, await File.ReadAllTextAsync(f.FullName, ct), ct); Console.WriteLine($"{r["code"]}: {(created ? "created" : "updated")}"); }
+});
+Add(workflow, "pull", "Save the workflows of the server as files", [output], async (p, c, ct) =>
+{
+    var folder = Directory.CreateDirectory(p.GetValue(output) ?? "workflows").FullName;
+    await foreach (var w in c.AllAsync("workflows", ct: ct))
+    {
+        var path = Path.Combine(folder, string.Concat(w["code"]!.ToString().Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch)) + ".json");
+        await File.WriteAllTextAsync(path, WorkflowFiles.ToFile(await c.GetAsync("workflows", w["id"]!.ToString(), ct)), ct);
+        Console.WriteLine(path);
+    }
+});
+var record = Opt<string?>("--record", "Id of the record to run it for");
+var workflowCode = Arg("code", "Code of the workflow");
+Add(workflow, "try", "Run a workflow and roll everything back", [workflowCode, record, data], async (p, c, ct) =>
+{
+    var found = (await c.ListAsync("workflows", new() { Filters = new Dictionary<string, string> { ["code"] = "=" + p.GetValue(workflowCode) } }, ct)).Items.FirstOrDefault() ?? throw new InvalidOperationException("There is no workflow with this code.");
+    Print(await c.JsonAsync(HttpMethod.Post, $"workflows/{found["id"]}/try", new { recordId = p.GetValue(record), input = p.GetValue(data) is { } d ? JsonNode.Parse(d) : null }, ct));
+});
+
+var roleName = Opt<string?>("--role", "Role of the client. Default: its name");
+var permission = Opt<string[]>("--permission", "Creates the role with this permission, for example sales.sales-orders.read. May be repeated");
+Add(root, "client", "Create an API client and print its settings. The secret is shown once", [pluginName, roleName, permission], async (p, c, ct) =>
+{
+    var n = p.GetValue(pluginName)!;
+    var r = await c.JsonAsync(HttpMethod.Post, "api-clients", new { name = n, role = p.GetValue(roleName) ?? n, permissions = p.GetValue(permission) }, ct);
+    if (p.GetValue(json)) Print(r); else Console.WriteLine($"BAGUS_URL={p.GetValue(url) ?? Env("BAGUS_URL") ?? "http://localhost:5080"}\nBAGUS_CLIENT_ID={r["clientId"]}\nBAGUS_CLIENT_SECRET={r["clientSecret"]}");
+});
+
+var function = Arg("key", "Function key. Without it, the functions are listed");
+function.Arity = ArgumentArity.ZeroOrOne;
+Add(root, "call", "Call a function", [function, data, input], async (p, c, ct) =>
+{
+    if (p.GetValue(function) is { } k) { Print(await c.CallAsync(k, p.GetValue(data) is null && p.GetValue(input) is null ? new JsonObject() : Body(p.GetValue(data), p.GetValue(input)), ct)); return; }
+    var all = (await c.JsonAsync(HttpMethod.Get, "functions", null, ct)).AsArray();
+    if (p.GetValue(json)) Print(all); else Table(["key", "title", "description"], all.Select(x => new[] { x!["key"]!.ToString(), x["title"]!.ToString(), x["description"]?.ToString() ?? "" }));
+});
+Add(root, "status", "Version, modules and health of the server", [], async (p, c, ct) =>
+{
+    var s = await c.JsonAsync(HttpMethod.Get, "development/site", null, ct);
+    if (p.GetValue(json)) { Print(s); return; }
+    var h = s["health"]!;
+    Console.WriteLine($"{s["product"]} {s["version"]}, {s["company"]} ({s["environment"]}, {s["database"]})");
+    Console.WriteLine($"Events waiting: {h["pending"]}, failed: {h["deadLetters"]}; failed workflows today: {h["failedWorkflows"]}");
+    Table(["module", "version", "plugin"], s["modules"]!.AsArray().Select(m => new[] { m!["id"]!.ToString(), m["version"]!.ToString(), (bool)m["plugin"]! ? "yes" : "" }));
+});
+var status = Opt<string?>("--status", "pending, done or deadletter");
+var retry = Opt<string?>("--retry", "Id of a failed event to deliver again");
+Add(root, "events", "Latest events, for webhooks and handlers", [status, take, retry], async (p, c, ct) =>
+{
+    if (p.GetValue(retry) is { } one) { await c.JsonAsync(HttpMethod.Post, $"development/events/{one}/retry", null, ct); Console.WriteLine("Queued again."); return; }
+    var all = (await c.JsonAsync(HttpMethod.Get, $"development/events?take={p.GetValue(take)}&status={Uri.EscapeDataString(p.GetValue(status) ?? "")}", null, ct)).AsArray();
+    if (p.GetValue(json)) Print(all); else Table(["id", "type", "at", "status", "error"], all.Select(x => new[] { x!["id"]!.ToString(), x["type"]!.ToString(), x["occurredAt"]!.ToString(), x["status"]!.ToString(), x["error"]?.ToString() ?? "" }));
 });
 
 return await root.Parse(args).InvokeAsync();

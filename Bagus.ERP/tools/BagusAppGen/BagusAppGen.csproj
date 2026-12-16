@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyTitle>Bagus App Generator</AssemblyTitle>
+    <Description>Code editor for Bagus ERP extensions with the assistant Jack, the Code Bender.</Description>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>Assets/app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+    <EmbeddedResource Include="i18n/*.json" LogicalName="i18n.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../docs/en/*.md" LogicalName="guide:%(Filename)" />
+    <EmbeddedResource Include="../../sdk/*/README.md" LogicalName="guide:sdk-%(RecursiveDir)" />
+    <EmbeddedResource Include="Ai/prompt.md" LogicalName="prompt.md" />
+    <ProjectReference Include="../BagusErp.DevKit/BagusErp.DevKit.csproj" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" />
+    <PackageReference Include="AvaloniaEdit.TextMate" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <InternalsVisibleTo Include="BagusAppGen.Tests" />
+  </ItemGroup>
+</Project>

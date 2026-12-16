@@ -37,7 +37,8 @@ export class BagusClient {
   exportDashboard(key, format = "pdf", { from, to } = {}) { return this.#file(`dashboards/${key}/export${query({ format, from, to })}`); }
 
   /** Any other endpoint under /api/v1. */
-  async request(method, path, body, options) { const r = await this.#send(method, path, body, options); return r.status === 204 ? undefined : r.json(); }
+  async request(method, path, body, options) { const r = await this.#send(method, path, body, options); const text = await r.text(); return text ? JSON.parse(text) : undefined; }
+  call(name, input = {}) { return this.request("POST", `functions/${encodeURIComponent(name)}`, input); }
 
   async #file(path) {
     const r = await this.#send("GET", path), d = r.headers.get("content-disposition") ?? "";

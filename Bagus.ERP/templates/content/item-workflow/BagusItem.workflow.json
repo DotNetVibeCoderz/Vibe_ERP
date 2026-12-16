@@ -1,0 +1,25 @@
+{
+  "code": "bagusitem",
+  "name": "BagusItem",
+  "trigger": "Event",
+  "eventPattern": "sales-orders.approved",
+  "condition": "total > 10000000",
+  "steps": [
+    {
+      "kind": "Function",
+      "name": "balance",
+      "target": "finance-partner-balance",
+      "input": {
+        "partnerId": "{partnerId}"
+      }
+    },
+    {
+      "kind": "Notify",
+      "target": "role:Sales Manager",
+      "when": "balance_receivableOverdue > 0",
+      "input": {
+        "title": "{docNo}: this customer still owes {balance_receivableOverdue}"
+      }
+    }
+  ]
+}

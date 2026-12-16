@@ -1,0 +1,19 @@
+@* Register it in ContributeUi, for dashboards: ui.AddWebPart(new("bagusmodule-bagusitem", "BagusItem", typeof(BagusItem)))
+   or in a fixed place: ui.AddSlot(new("record.side", "BagusItem", typeof(BagusItem))) and declare the parameters Type and Id. *@
+@namespace BagusModule
+@using BagusErp.Abstractions
+@using BagusErp.Kernel.Documents
+@using BagusErp.Kernel.Security
+@using Microsoft.Extensions.DependencyInjection
+@inject ErpScopeFactory Scopes
+<p>@_count</p>
+@code {
+    [CascadingParameter] public ErpContext Erp { get; set; } = null!;
+    private int _count;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var scope = Scopes.Create(Erp);
+        _count = (await scope.ServiceProvider.GetRequiredService<EntityService>().ListAsync("partners", new() { Take = 1, WithTotal = true })).Total ?? 0;
+    }
+}

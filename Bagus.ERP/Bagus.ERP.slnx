@@ -19,6 +19,7 @@
   <Folder Name="/src/Host/">
     <Project Path="src/Host/BagusErp.Composition/BagusErp.Composition.csproj" />
     <Project Path="src/Host/BagusErp.Hosting/BagusErp.Hosting.csproj" />
+    <Project Path="src/Host/BagusErp.Testing/BagusErp.Testing.csproj" />
     <Project Path="src/Host/BagusErp.Web/BagusErp.Web.csproj" />
     <Project Path="src/Host/BagusErp.Worker/BagusErp.Worker.csproj" />
   </Folder>
@@ -58,10 +59,13 @@
     <Project Path="templates/BagusErp.Templates.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BagusAppGen.Tests/BagusAppGen.Tests.csproj" />
     <Project Path="tests/BagusErp.Perf/BagusErp.Perf.csproj" />
     <Project Path="tests/BagusErp.Tests/BagusErp.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/BagusAppGen/BagusAppGen.csproj" />
     <Project Path="tools/BagusErp.Cli/BagusErp.Cli.csproj" />
+    <Project Path="tools/BagusErp.DevKit/BagusErp.DevKit.csproj" />
   </Folder>
 </Solution>

@@ -37,5 +37,7 @@ export declare class BagusClient {
   exportReport(key: string, format?: "xlsx" | "pdf" | "csv", period?: Period): Promise<BagusFile>;
   dashboard(key: string, period?: Period): Promise<DashboardModel>;
   exportDashboard(key: string, format?: "pdf" | "xlsx", period?: Period): Promise<BagusFile>;
+  /** Calls a function of the ERP or of a plugin. */
+  call<T = any>(name: string, input?: object): Promise<T>;
   request<T = any>(method: string, path: string, body?: object, options?: { idempotencyKey?: string }): Promise<T>;
 }

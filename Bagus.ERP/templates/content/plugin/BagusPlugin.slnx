@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="BagusPlugin/BagusPlugin.csproj" />
+  <Project Path="BagusPlugin.Tests/BagusPlugin.Tests.csproj" />
+</Solution>

@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Gravicode Studios",
+  "classifications": [
+    "ERP",
+    "Bagus",
+    "item"
+  ],
+  "identity": "BagusErp.Templates.Item.item-page",
+  "name": "Bagus ERP page",
+  "description": "A page in the menu of the ERP",
+  "shortName": "bagus-page",
+  "sourceName": "BagusItem",
+  "tags": {
+    "language": "C#",
+    "type": "item"
+  },
+  "symbols": {
+    "module": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "MyPlugin",
+      "replaces": "BagusModule",
+      "description": "Namespace of your plugin"
+    },
+    "moduleKey": {
+      "type": "derived",
+      "valueSource": "module",
+      "valueTransform": "key",
+      "replaces": "bagusmodule"
+    },
+    "itemKey": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "key",
+      "replaces": "bagusitem"
+    }
+  },
+  "forms": {
+    "key": {
+      "identifier": "chain",
+      "steps": [
+        "lower",
+        "strip"
+      ]
+    },
+    "lower": {
+      "identifier": "lowerCaseInvariant"
+    },
+    "strip": {
+      "identifier": "replace",
+      "pattern": "[^a-z0-9]",
+      "replacement": ""
+    }
+  }
+}

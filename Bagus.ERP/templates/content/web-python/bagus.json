@@ -1,0 +1,8 @@
+{
+  "language": "Python",
+  "kind": "web",
+  "setup": "python -m pip install -r requirements.txt",
+  "build": "python -m compileall -q .",
+  "run": "python main.py",
+  "url": "http://localhost:5090"
+}

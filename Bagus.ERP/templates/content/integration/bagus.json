@@ -1,0 +1,6 @@
+{
+  "language": "C#",
+  "kind": "job",
+  "build": "dotnet build",
+  "run": "dotnet run"
+}

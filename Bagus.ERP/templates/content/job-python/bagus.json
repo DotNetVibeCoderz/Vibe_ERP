@@ -1,0 +1,7 @@
+{
+  "language": "Python",
+  "kind": "job",
+  "setup": "python -m pip install -r requirements.txt",
+  "build": "python -m compileall -q .",
+  "run": "python main.py"
+}

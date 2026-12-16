@@ -1,12 +1,44 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "Gravicode Studios",
-  "classifications": ["ERP", "Bagus"],
+  "classifications": [
+    "ERP",
+    "Bagus",
+    "plugin"
+  ],
   "identity": "BagusErp.Templates.Plugin",
   "name": "Bagus ERP plugin",
-  "description": "A plugin with its own record type, rule, event handler, endpoint and translations",
+  "description": "A module on Bagus ERP with a record type, rule, event handler, function, web part, page, workflow and tests",
   "shortName": "bagus-plugin",
   "sourceName": "BagusPlugin",
   "preferNameDirectory": true,
-  "tags": { "language": "C#", "type": "project" }
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "key": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "key",
+      "replaces": "bagusplugin"
+    }
+  },
+  "forms": {
+    "key": {
+      "identifier": "chain",
+      "steps": [
+        "lower",
+        "strip"
+      ]
+    },
+    "lower": {
+      "identifier": "lowerCaseInvariant"
+    },
+    "strip": {
+      "identifier": "replace",
+      "pattern": "[^a-z0-9]",
+      "replacement": ""
+    }
+  }
 }

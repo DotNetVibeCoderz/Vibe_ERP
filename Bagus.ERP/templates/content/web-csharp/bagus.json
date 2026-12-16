@@ -1,0 +1,7 @@
+{
+  "language": "C#",
+  "kind": "web",
+  "build": "dotnet build",
+  "run": "dotnet run",
+  "url": "http://localhost:5090"
+}

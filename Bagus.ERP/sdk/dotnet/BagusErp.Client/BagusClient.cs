@@ -109,11 +109,22 @@ public sealed class BagusClient : IDisposable
     public async Task<JsonObject> DashboardAsync(string key, DateOnly? from = null, DateOnly? to = null, CancellationToken ct = default) => (JsonObject)await JsonAsync(HttpMethod.Get, $"dashboards/{key}{Query([("from", Date(from)), ("to", Date(to))])}", null, ct);
     public Task<BagusFile> ExportDashboardAsync(string key, string format = "pdf", DateOnly? from = null, DateOnly? to = null, CancellationToken ct = default) => FileAsync($"dashboards/{key}/export{Query([("format", format), ("from", Date(from)), ("to", Date(to))])}", ct);
 
+    // Functions and plugins
+    /// <summary>Calls a function of the ERP or of a plugin. The result is null when the function returns nothing.</summary>
+    public async Task<JsonNode?> CallAsync(string function, object? input = null, CancellationToken ct = default) => await JsonAsync(HttpMethod.Post, "functions/" + Uri.EscapeDataString(function), input ?? new { }, ct);
+    /// <summary>Stages a plugin (zip of its publish folder) for the next start. The server must allow it with Plugins:AllowUpload.</summary>
+    public async Task<JsonObject> StagePluginAsync(string name, byte[] zip, CancellationToken ct = default)
+    {
+        using var r = await SendAsync(HttpMethod.Post, "plugins/" + Uri.EscapeDataString(name), () => new MultipartFormDataContent { { new ByteArrayContent(zip), "file", name + ".zip" } }, null, ct);
+        return (await r.Content.ReadFromJsonAsync<JsonObject>(ct))!;
+    }
+
     /// <summary>Any other endpoint under /api/v1.</summary>
     public async Task<JsonNode> JsonAsync(HttpMethod method, string path, object? body, CancellationToken ct = default, string? idempotencyKey = null)
     {
         using var r = await SendAsync(method, path, body is null ? null : () => JsonContent.Create(body), idempotencyKey, ct);
-        return (await r.Content.ReadFromJsonAsync<JsonNode>(ct))!;
+        var data = await r.Content.ReadAsByteArrayAsync(ct);
+        return data.Length == 0 ? null! : JsonNode.Parse(data)!;
     }
 
     private async Task<BagusFile> FileAsync(string path, CancellationToken ct)

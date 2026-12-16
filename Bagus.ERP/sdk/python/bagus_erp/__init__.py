@@ -120,6 +120,10 @@ class BagusClient:
     def export_dashboard(self, key: str, format: str = "pdf", *, from_: DateLike = None, to: DateLike = None) -> File:
         return self._file(f"dashboards/{key}/export{_query({'format': format, 'from': from_, 'to': to})}")
 
+    def call(self, function: str, input: Optional[Mapping[str, Any]] = None) -> Any:
+        """Calls a function of the ERP or of a plugin."""
+        return self.request("POST", "functions/" + urllib.parse.quote(function, safe=""), input or {})
+
     def request(self, method: str, path: str, body: Any = None, *, idempotency_key: Optional[str] = None) -> Any:
         """Any other endpoint under /api/v1."""
         data = None if body is None else json.dumps(body, default=str).encode()

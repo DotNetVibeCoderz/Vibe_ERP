@@ -1,0 +1,22 @@
+@page "/bagusmodule/bagusitem"
+@* Add it to the menu in ContributeUi: ui.AddMenu(new("bagusmodule", "BagusItem", "/bagusmodule/bagusitem", "Article", "platform.partners.read")) *@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@namespace BagusModule
+@using BagusErp.Abstractions
+@using BagusErp.Kernel.Documents
+@using BagusErp.Kernel.Security
+@using Microsoft.Extensions.DependencyInjection
+@inject ErpScopeFactory Scopes
+<div class="head"><h1>BagusItem</h1></div>
+<section class="card pad"><ul>@foreach (var p in _partners) { <li>@p["name"]</li> }</ul></section>
+@code {
+    [CascadingParameter] public ErpContext Erp { get; set; } = null!;
+    private IReadOnlyList<Dictionary<string, object?>> _partners = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var scope = Scopes.Create(Erp);
+        // The service checks the permission of the person who is looking.
+        _partners = [.. (await scope.ServiceProvider.GetRequiredService<EntityService>().ListAsync("partners", new() { Take = 20 })).Items];
+    }
+}

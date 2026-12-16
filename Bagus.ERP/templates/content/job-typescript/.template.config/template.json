@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Gravicode Studios",
+  "classifications": [
+    "ERP",
+    "Bagus",
+    "job"
+  ],
+  "identity": "BagusErp.Templates.job-typescript",
+  "name": "Bagus ERP job",
+  "description": "Reads and writes ERP data on its own, through the SDK",
+  "shortName": "bagus-job",
+  "sourceName": "BagusApp",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "TypeScript",
+    "type": "project"
+  },
+  "groupIdentity": "BagusErp.Job"
+}

@@ -73,6 +73,11 @@ func TestRoundTrip(t *testing.T) {
 	if !bytes.HasPrefix(f.Data, []byte("%PDF")) {
 		t.Fatal(f.Name)
 	}
+	var stock struct{ Qty *float64 }
+	must(c.Call(ctx, "inventory-stock-on-hand", Record{"itemCode": "TG-001"}, &stock))
+	if stock.Qty == nil {
+		t.Fatal("no stock")
+	}
 	_, err = c.Report(ctx, "trial-balance", Period{})
 	must(err)
 	must(c.Deactivate(ctx, "partners", p.ID()))

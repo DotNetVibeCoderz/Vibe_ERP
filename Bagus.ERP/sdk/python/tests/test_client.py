@@ -22,6 +22,7 @@ class Live(unittest.TestCase):
         self.assertFalse(c.import_("partners", "p.csv", f"code,name\n{code}-2,Impor\n".encode(), dry_run=True)["applied"])
         self.assertTrue(c.import_("partners", "p.csv", b"code,name\n,Tanpa kode\n")["errors"])
         self.assertTrue(c.export_dashboard("executive").data.startswith(b"%PDF"))
+        self.assertGreaterEqual(c.call("inventory-stock-on-hand", {"itemCode": "TG-001"})["qty"], 0)
         self.assertGreater(len(c.report("trial-balance")["rows"]), 5)
         c.deactivate("partners", p["id"])
 

@@ -67,6 +67,7 @@ Nothing of this exists yet, except four C# templates. Details in [PLAN.md](PLAN.
 | Extension points for widgets, page zones, functions and workflow steps | ⬜ |
 | Custom Development Gallery, web (Blazor) and desktop (Avalonia) | ⬜ |
 | Bagus App Generator (BagusAppGen) with *Jack - The Code Bender* | ⬜ |
+| Visual workflow designer (like Nintex, K2, n8n) for web, VS Code and Visual Studio | ⬜ An engine with steps in a row and a form-based editor exist; no canvas, branches, waiting or human tasks yet |
 | VS Code extension | ⬜ |
 | Visual Studio extension | ⬜ |
 

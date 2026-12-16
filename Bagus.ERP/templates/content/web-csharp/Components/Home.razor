@@ -1,0 +1,22 @@
+@page "/"
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@inject OrderTracking Tracking
+<h1>Track your order</h1>
+<EditForm Model="Input" FormName="track" OnValidSubmit="FindAsync">
+    <label>Order number <InputText @bind-Value="Input!.Number" required maxlength="40" /></label>
+    <label>Customer code <InputText @bind-Value="Input!.Customer" required maxlength="40" /></label>
+    <button>Show status</button>
+</EditForm>
+@if (_searched)
+{
+    <p class="result">@if (_order is { } o) { <text>Order <b>@o.Number</b> of @o.Date: <b>@o.Status</b></text> } else { <text>No order matches this number and customer code.</text> }</p>
+}
+@code {
+    public sealed class Question { public string Number { get; set; } = ""; public string Customer { get; set; } = ""; }
+    [SupplyParameterFromForm] private Question? Input { get; set; }
+    private OrderStatus? _order;
+    private bool _searched;
+    protected override void OnInitialized() => Input ??= new();
+    private async Task FindAsync() { _order = await Tracking.FindAsync(Input!.Number, Input.Customer); _searched = true; }
+}

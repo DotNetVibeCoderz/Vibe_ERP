@@ -222,6 +222,14 @@ func (c *Client) ExportDashboard(ctx context.Context, key, format string, p Peri
 	return c.file(ctx, "dashboards/"+key+"/export?"+v.Encode())
 }
 
+// Call runs a function of the ERP or of a plugin and decodes its result into out, which may be nil.
+func (c *Client) Call(ctx context.Context, function string, input, out any) error {
+	if input == nil {
+		input = struct{}{}
+	}
+	return c.Do(ctx, http.MethodPost, "functions/"+url.PathEscape(function), input, out)
+}
+
 // Do calls any endpoint under /api/v1 and decodes the JSON answer into out.
 func (c *Client) Do(ctx context.Context, method, path string, body, out any) error {
 	var data []byte

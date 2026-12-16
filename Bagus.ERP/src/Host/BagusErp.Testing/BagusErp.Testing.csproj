@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Runs Bagus ERP in a test with a throwaway SQLite database, to test plugins without a server.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../BagusErp.Composition/BagusErp.Composition.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />
+  </ItemGroup>
+</Project>

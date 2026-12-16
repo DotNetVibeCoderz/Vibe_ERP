@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Templates, builds, deployment and the local ERP for the Bagus developer tools. Shared by the command line, Bagus App Generator and the gallery.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../sdk/dotnet/BagusErp.Client/BagusErp.Client.csproj" />
+    <EmbeddedResource Include="../../templates/content/**/*" Exclude="../../templates/content/**/bin/**;../../templates/content/**/obj/**;../../templates/content/**/node_modules/**" LogicalName="template:%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

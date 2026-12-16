@@ -1,0 +1,15 @@
+{
+  "code": "bagusplugin-new-vehicle",
+  "name": "Tell the warehouse about a new vehicle",
+  "trigger": "Event",
+  "eventPattern": "bagusplugin-vehicles.created",
+  "steps": [
+    {
+      "kind": "Notify",
+      "target": "role:Warehouse",
+      "input": {
+        "title": "New vehicle {plateNumber}, {capacityKg} kg"
+      }
+    }
+  ]
+}

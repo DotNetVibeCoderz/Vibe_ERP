@@ -1,0 +1,12 @@
+{
+  "Vehicles": "Kendaraan",
+  "Plate number": "Nomor polisi",
+  "Capacity (kg)": "Kapasitas (kg)",
+  "Capacity must be greater than zero.": "Kapasitas harus lebih dari nol.",
+  "Fleet": "Armada",
+  "Fleet capacity": "Kapasitas armada",
+  "Total capacity of the active vehicles": "Total kapasitas kendaraan aktif",
+  "{0} kg in total": "Total {0} kg",
+  "Pick a vehicle": "Pilih kendaraan",
+  "The smallest active vehicle that can carry a weight in kilograms.": "Kendaraan aktif terkecil yang mampu membawa berat tertentu (kg)."
+}

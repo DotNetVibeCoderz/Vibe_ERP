@@ -1,0 +1,8 @@
+{
+  "language": "TypeScript",
+  "kind": "web",
+  "setup": "npm install",
+  "build": "npm run check",
+  "run": "npm start",
+  "url": "http://localhost:5090"
+}

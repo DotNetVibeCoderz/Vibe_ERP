@@ -1,0 +1,7 @@
+{
+  "language": "TypeScript",
+  "kind": "job",
+  "setup": "npm install",
+  "build": "npm run check",
+  "run": "npm start"
+}

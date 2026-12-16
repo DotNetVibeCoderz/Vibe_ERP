@@ -121,6 +121,12 @@ public final class BagusClient {
     public Map<String, Object> dashboard(String key, LocalDate from, LocalDate to) { return request("GET", "dashboards/" + key + query(map("from", from, "to", to)), null); }
     public File exportDashboard(String key, String format, LocalDate from, LocalDate to) { return file("dashboards/" + key + "/export" + query(map("format", format, "from", from, "to", to))); }
 
+    /** Calls a function of the ERP or of a plugin. The result is a map, a list, a simple value or null. */
+    public Object call(String function, Map<String, ?> input) {
+        HttpResponse<byte[]> r = send("POST", "functions/" + URLEncoder.encode(function, StandardCharsets.UTF_8), Json.write(input).getBytes(StandardCharsets.UTF_8), "application/json", false);
+        return r.body().length == 0 ? null : Json.parse(text(r));
+    }
+
     /** Any other endpoint under /api/v1 that answers with an object. */
     public Map<String, Object> request(String method, String path, Map<String, ?> body) {
         HttpResponse<byte[]> r = send(method, path, body == null ? null : Json.write(body).getBytes(StandardCharsets.UTF_8), "application/json", false);

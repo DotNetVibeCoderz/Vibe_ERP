@@ -1,0 +1,8 @@
+{
+  "language": "Go",
+  "kind": "web",
+  "setup": "go mod tidy",
+  "build": "go vet ./...",
+  "run": "go run .",
+  "url": "http://localhost:5090"
+}

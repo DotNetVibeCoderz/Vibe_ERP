@@ -18,6 +18,7 @@ test("round trip against a server", { skip: !url && "set BAGUS_URL" }, async () 
   assert.equal((await c.import("partners", "p.csv", `code,name\n${code}-2,Impor\n`, { dryRun: true })).applied, false);
   assert.ok((await c.import("partners", "p.csv", "code,name\n,Tanpa kode\n")).errors.length > 0);
   assert.equal(new TextDecoder().decode((await c.exportDashboard("executive")).data.slice(0, 4)), "%PDF");
+  assert.ok((await c.call("inventory-stock-on-hand", { itemCode: "TG-001" })).qty >= 0);
   assert.ok((await c.report("trial-balance")).rows.length > 5);
   await c.deactivate("partners", p.id);
 });

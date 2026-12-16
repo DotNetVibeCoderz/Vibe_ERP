@@ -1,0 +1,19 @@
+@page "/bagusplugin/fleet"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@inject ErpScopeFactory Scopes
+<PageTitle>@_title</PageTitle>
+<div class="head"><h1>@_title</h1></div>
+<section class="card"><div class="table-wrap"><table class="grid"><tbody>@foreach (var v in _vehicles) { <tr><td><a href="/m/bagusplugin-vehicles/@v.Id">@v.PlateNumber</a></td><td>@v.Name</td><td class="n">@v.CapacityKg.ToString("N0") kg</td></tr> }</tbody></table></div></section>
+@code {
+    [CascadingParameter] public ErpContext Erp { get; set; } = null!;
+    private List<Vehicle> _vehicles = [];
+    private string _title = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Erp.Require("bagusplugin.bagusplugin-vehicles.read");
+        await using var scope = Scopes.Create(Erp);
+        _title = scope.ServiceProvider.GetRequiredService<Localizer>()["Fleet"];
+        _vehicles = await scope.ServiceProvider.GetRequiredService<ErpDbContext>().Set<Vehicle>().AsNoTracking().Where(v => v.Active).OrderBy(v => v.PlateNumber).Take(200).ToListAsync();
+    }
+}

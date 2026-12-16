@@ -1,0 +1,6 @@
+{
+  "language": "C#",
+  "kind": "host",
+  "build": "dotnet build",
+  "run": "dotnet run"
+}

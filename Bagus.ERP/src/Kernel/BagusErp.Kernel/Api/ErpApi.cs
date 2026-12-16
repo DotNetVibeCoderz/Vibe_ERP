@@ -22,6 +22,10 @@ namespace BagusErp.Kernel.Api;
 
 public sealed record ActionRequest(string? Reason = null);
 public sealed record CommentRequest(string Text);
+/// <param name="Role">Name of a role. With <paramref name="Permissions"/>, a role of this name is created and must not exist yet.</param>
+public sealed record ClientRequest(string Name, string Role, string[]? Permissions = null);
+/// <summary>Marks an endpoint whose answer holds a secret: the answer is not kept for replays.</summary>
+public sealed class SecretAnswer;
 public sealed record FieldSchema(string Name, string Label, string Type, bool Required, bool ReadOnly, string? Ref, string[] Choices);
 public sealed record TypeSchema(string Key, string Title, string Module, bool Document, FieldSchema[] Fields, FieldSchema[] Lines);
 
@@ -125,6 +129,8 @@ public static class ErpApi
         m.MapPut("/{id:guid}", (DynamicEntityService s, string key, Guid id, JsonObject body, CancellationToken ct) => s.SaveAsync(key, id, body, ct));
         m.MapDelete("/{id:guid}", async (DynamicEntityService s, string key, Guid id, CancellationToken ct) => { await s.DeleteAsync(key, id, ct); return Results.NoContent(); });
 
+        api.MapPost("/api-clients", async (UserService s, ClientRequest q, CancellationToken ct) => { var (id, secret) = await s.CreateClientAsync(q.Name, q.Role, q.Permissions, ct); return Results.Json(new { ClientId = id, ClientSecret = secret }, RecordBinder.Json, statusCode: 201); })
+            .WithTags("Platform").WithSummary("Create an API client. The secret is shown once").WithMetadata(new SecretAnswer());
         api.MapGet("/audit/verify", (AuditService s, CancellationToken ct) => s.VerifyAsync(ct)).WithTags("Audit").WithSummary("Check the audit hash chain");
     }
 
@@ -194,11 +200,11 @@ public sealed class IdempotencyFilter : IEndpointFilter
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext c, EndpointFilterDelegate next)
     {
         var http = c.HttpContext;
-        if (!HttpMethods.IsPost(http.Request.Method) || http.Request.Headers["Idempotency-Key"].ToString() is not { Length: > 0 } header) return await next(c);
+        if (!HttpMethods.IsPost(http.Request.Method) || http.Request.Headers["Idempotency-Key"].ToString() is not { Length: > 0 } header || http.GetEndpoint()?.Metadata.GetMetadata<SecretAnswer>() is not null) return await next(c);
         if (header.Length > 100) throw new ValidationException("Idempotency-Key is too long.");
         var ctx = http.RequestServices.GetRequiredService<ErpContext>();
         var key = $"{ctx.UserId:N}:{header}";
-        var body = c.Arguments.OfType<JsonObject>().FirstOrDefault()?.ToJsonString() ?? JsonSerializer.Serialize(c.Arguments.FirstOrDefault(a => a is ActionRequest or CommentRequest));
+        var body = c.Arguments.OfType<JsonObject>().FirstOrDefault()?.ToJsonString() ?? JsonSerializer.Serialize(c.Arguments.FirstOrDefault(a => a is ActionRequest or CommentRequest or Extending.WorkflowRequest));
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{http.Request.Path}\n{body}")));
 
         // Own scope: the record must survive a rollback of the business transaction.

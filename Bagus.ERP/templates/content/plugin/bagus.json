@@ -1,0 +1,9 @@
+{
+  "language": "C#",
+  "kind": "plugin",
+  "plugin": "BagusPlugin",
+  "build": "dotnet build",
+  "test": "dotnet run --project BagusPlugin.Tests",
+  "run": "bagus dev",
+  "deploy": "bagus plugin deploy"
+}

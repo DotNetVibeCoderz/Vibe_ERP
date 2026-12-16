@@ -59,6 +59,7 @@ public final class ClientCheck {
         check(Boolean.FALSE.equals(c.importFile("partners", "p.csv", ("code,name\n" + code + "-2,Impor\n").getBytes(StandardCharsets.UTF_8), true).get("applied")), "import dry run");
         check(!((List<?>) c.importFile("partners", "p.csv", "code,name\n,Tanpa kode\n".getBytes(StandardCharsets.UTF_8), false).get("errors")).isEmpty(), "import errors");
         check(new String(c.exportDashboard("executive", "pdf", null, null).data(), 0, 4, StandardCharsets.ISO_8859_1).equals("%PDF"), "dashboard pdf");
+        check(((Map<?, ?>) c.call("inventory-stock-on-hand", map("itemCode", "TG-001"))).get("qty") instanceof Number, "function");
         check(!((List<?>) c.report("trial-balance", null, null).get("rows")).isEmpty(), "report");
         c.deactivate("partners", id);
     }

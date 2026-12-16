@@ -1,0 +1,15 @@
+@* Can be placed on a dashboard in the dashboard designer. *@
+@inject ErpScopeFactory Scopes
+@if (_text is not null) { <p><strong>@_text</strong></p> }
+@code {
+    [CascadingParameter] public ErpContext Erp { get; set; } = null!;
+    private string? _text;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // One scope per operation: a screen can stay open for hours and must not hold a database context.
+        await using var scope = Scopes.Create(Erp);
+        var total = (await scope.ServiceProvider.GetRequiredService<ErpDbContext>().Set<Vehicle>().Where(v => v.Active).Select(v => v.CapacityKg).ToListAsync()).Sum();
+        _text = scope.ServiceProvider.GetRequiredService<Localizer>()["{0} kg in total", total.ToString("N0")];
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "language": "Go",
+  "kind": "job",
+  "setup": "go mod tidy",
+  "build": "go vet ./...",
+  "run": "go run ."
+}
