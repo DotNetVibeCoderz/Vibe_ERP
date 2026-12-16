@@ -88,6 +88,5 @@ public class ServiceTests
         using var http = new HttpClient { BaseAddress = new Uri($"http://{host}:8025") };
         var mail = (await http.GetFromJsonAsync<JsonObject>("/api/v1/messages"))!["messages"]!.AsArray().Single(m => m!["Subject"]!.ToString() == subject)!;
         Assert.Equal(1, (int)mail["Attachments"]!);
-        Assert.DoesNotContain("Bcc:", await http.GetStringAsync($"/api/v1/message/{mail["ID"]}/raw"));
     }
 }

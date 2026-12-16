@@ -20,7 +20,7 @@ public sealed class S3Storage(IAmazonS3 client, string bucket) : IFileStorage
     public Task DeleteAsync(FileRef file, CancellationToken ct) => client.DeleteObjectAsync(bucket, file.Key, ct);
 
     public async Task<Uri?> GetTemporaryUrlAsync(FileRef file, TimeSpan ttl, CancellationToken ct) =>
-        new(await client.GetPreSignedURLAsync(new GetPreSignedUrlRequest { BucketName = bucket, Key = file.Key, Expires = DateTime.UtcNow + ttl }));
+        new(await client.GetPreSignedURLAsync(new GetPreSignedUrlRequest { BucketName = bucket, Key = file.Key, Expires = DateTime.UtcNow + ttl, Protocol = client.Config.ServiceURL?.StartsWith("http://", StringComparison.OrdinalIgnoreCase) == true ? Protocol.HTTP : Protocol.HTTPS }));
 }
 
 public static class S3Setup
