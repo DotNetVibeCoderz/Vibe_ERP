@@ -1,0 +1,25 @@
+@page "/login/verify"
+@layout PlainLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@inject BagusErp.Kernel.Localization.Localizer L
+<PageTitle>@L["Enter the code"] · Bagus ERP</PageTitle>
+<section class="login-form" style="min-height:100vh">
+    <div class="login-box">
+        <div class="brand dark"><img src="favicon.png" alt="" width="40" height="40" /><span>Bagus <b>ERP</b></span></div>
+        <h1>@L["Enter the code"]</h1>
+        <p>@L["Open your authenticator app and type the six digits. A recovery code works too."]</p>
+        @if (Failed is not null) { <p class="form-error" role="alert">@L["The code is not correct, was already used, or the sign-in took longer than five minutes."]</p> }
+        <form method="post" action="/account/verify">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+            <label>@L["Code"]<input name="code" id="code" autocomplete="one-time-code" required autofocus maxlength="24" /></label>
+            <button type="submit">@L["Verify"]</button>
+        </form>
+        <p class="login-foot"><a href="/login">@L["Start again"]</a></p>
+    </div>
+</section>
+@code {
+    [SupplyParameterFromQuery(Name = "failed")] private string? Failed { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")] private string? ReturnUrl { get; set; }
+}

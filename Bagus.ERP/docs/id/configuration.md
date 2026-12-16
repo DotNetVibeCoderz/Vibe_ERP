@@ -13,7 +13,10 @@ Pengaturan dibaca berurutan dari `appsettings.json`, `appsettings.{Environment}.
 | `Cache:Redis` | | Alamat Redis atau Valkey, misalnya `localhost:6379` |
 | `Storage:Provider` | `File` | `File`, `S3`, atau `Azure` |
 | `Storage:Path` | `App_Data/files` | Folder untuk `File` |
-| `DataProtection:Path` | `App_Data/keys` | Kunci cookie masuk. Semua node harus memakai folder yang sama |
+| `DataProtection:Path` | `App_Data/keys` | Kunci cookie masuk dan rahasia verifikasi dua langkah. Semua node harus memakai folder yang sama; sertakan dalam cadangan |
+| `App:BaseUrl` | | Alamat publik, untuk tautan di email |
+| `Security:RequireMfa` | `false` | Semua orang wajib memasang verifikasi dua langkah |
+| `Oidc:*`, `Email:*`, `Antivirus:*` | | Lihat di bawah |
 | `Workers:Enabled` | `true` | Menjalankan pekerjaan latar di dalam web |
 | `Plugins:Path`, `Plugins:Trusted` | `plugins` | Lihat [Plugin](plugins.md) |
 | `Modules:Disabled` | `[]` | Modul opsional yang tidak dipakai, misalnya `["iot"]` |
@@ -34,7 +37,7 @@ dotnet tool restore
 dotnet ef migrations script --idempotent --project src/Providers/BagusErp.Data.PostgreSql -o upgrade.sql
 ```
 
-Waktu disimpan dalam UTC dan ditampilkan dalam WIB (UTC+7). Zona waktu lain belum bisa diatur.
+Waktu disimpan dalam UTC dan ditampilkan dalam zona waktu perusahaan, yaitu `Asia/Jakarta` kecuali Anda mengubahnya di **Administrasi > Perusahaan**. "Hari ini" pada dokumen baru dan laporan adalah tanggal di zona tersebut.
 
 ## Cache
 
@@ -69,7 +72,41 @@ Storage__Azure__ConnectionString=...
 Storage__Azure__Container=bagus
 ```
 
-Adapter S3 dan Azure sudah bisa dikompilasi, tetapi belum pernah dijalankan terhadap layanan sungguhan. Cobalah dengan bucket Anda sebelum mengandalkannya.
+Sudah diuji terhadap Azure Blob Storage, MinIO, dan server Ceph. AWS S3 sendiri belum dicoba. Untuk server yang kompatibel, `ServiceUrl` adalah alamat tanpa nama bucket.
+
+## Single sign-on
+
+Semua penyedia OpenID Connect bisa dipakai, misalnya Entra ID, Google Workspace, atau Keycloak. Daftarkan alamat `https://erp.example.com/signin-oidc` di sana.
+
+```bash
+Oidc__Authority=https://login.microsoftonline.com/{tenant}/v2.0
+Oidc__ClientId=...
+Oidc__ClientSecret=...
+Oidc__Name="Akun perusahaan"    # teks pada tombol
+Oidc__AutoCreateRole=           # kode peran untuk orang yang belum dikenal; kosong berarti ditolak
+Oidc__TrustEmail=false          # true hanya bila penyedia memeriksa alamat tetapi tidak mengirim email_verified
+```
+
+Saat pertama kali masuk, akun dihubungkan ke pengguna dengan alamat email terverifikasi yang sama. Peran tetap diatur di Bagus ERP. Verifikasi dua langkah Bagus ERP tidak ditanyakan setelah single sign-on, jadi wajibkan di penyedianya.
+
+## Email
+
+```bash
+Email__Host=smtp.example.com
+Email__Port=587
+Email__Security=StartTls        # StartTls, SslOnConnect, atau None
+Email__UserName=...
+Email__Password=...
+Email__From=erp@example.com
+Email__AllowedDomains__0=example.com   # opsional: laporan terjadwal hanya dikirim ke domain ini
+App__BaseUrl=https://erp.example.com
+```
+
+Tanpa `Email:Host` tidak ada yang dikirim. Notifikasi dikirim ke orang yang membiarkan email aktif di pengaturannya. Isi `Email:AllowedDomains` di produksi supaya jadwal laporan tidak bisa mengirim angka ke luar perusahaan.
+
+## Antivirus
+
+Isi `Antivirus:Host` dan `Antivirus:Port` (3310) dengan alamat daemon ClamAV untuk memeriksa setiap lampiran sebelum disimpan. Bila pemindai tidak menjawab, unggahan ditolak.
 
 ## AI
 

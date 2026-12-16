@@ -18,6 +18,8 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options, ModuleC
     private int _savepoints;
 
     public ErpContext Context => ctx;
+    /// <summary>Today in the company's time zone.</summary>
+    public DateOnly Today => ctx.Today;
     internal string ModelKey => modules.ModelKey;
     private Guid CurrentTenant => ctx.TenantId;
     private Guid CurrentCompany => ctx.CompanyId;
@@ -36,7 +38,7 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options, ModuleC
     protected override void OnModelCreating(ModelBuilder m)
     {
         m.Entity<Tenant>(b => { b.ToTable("tenants"); b.HasIndex(x => x.Code).IsUnique(); });
-        m.Entity<User>(b => { b.ToTable("users"); b.HasIndex(x => x.UserName).IsUnique(); });
+        m.Entity<User>(b => { b.ToTable("users"); b.HasIndex(x => x.UserName).IsUnique(); b.HasIndex(x => x.ExternalId).IsUnique(); });
         m.Entity<Role>(b => { b.ToTable("roles"); b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique(); });
         m.Entity<ApiClient>(b => { b.ToTable("api_clients"); b.HasIndex(x => x.ClientId).IsUnique(); });
         m.Entity<Parameter>(b => { b.ToTable("parameters"); b.HasIndex(x => new { x.TenantId, x.Key }); });
@@ -175,7 +177,7 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options, ModuleC
     }
 
     private static readonly HashSet<string> NotAudited =
-        [nameof(User.PasswordHash), nameof(User.SecurityStamp), nameof(ApiClient.SecretHash), nameof(WebhookSubscription.Secret),
+        [nameof(User.PasswordHash), nameof(User.SecurityStamp), nameof(User.MfaSecret), nameof(User.MfaLastStep), nameof(User.MfaRecovery), nameof(ApiClient.SecretHash), nameof(WebhookSubscription.Secret),
          nameof(AuditableEntity.Version), nameof(AuditableEntity.UpdatedAt), nameof(AuditableEntity.UpdatedBy), nameof(AuditableEntity.CreatedAt), nameof(AuditableEntity.CreatedBy), nameof(ITenantOwned.TenantId)];
 
     private AuditEntry Audit(EntityEntry e, AuditableEntity a, bool linesChanged, DateTime now)

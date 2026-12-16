@@ -8,7 +8,7 @@ A modular, open source ERP for .NET 10 and Blazor, with Indonesian accounting an
 
 ![Executive dashboard](docs/images/dashboard-en.png)
 
-> Version 0.1.0 is a first release. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
+> Version 0.2 is young and has no production users yet. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
 
 ## Try it
 
@@ -61,7 +61,7 @@ The demo company sells office furniture and has twelve months of linked transact
 | --- | --- | --- |
 | [Getting started](docs/en/getting-started.md) | [Administration](docs/en/administration.md) | [Architecture](docs/en/architecture.md) |
 | [User guide](docs/en/user-guide.md) | [Configuration](docs/en/configuration.md) | [API and SDKs](docs/en/api-and-sdks.md) |
-| [Accounting and tax](docs/en/accounting-and-tax.md) | [Deployment](docs/en/deployment.md) | [Plugins](docs/en/plugins.md) |
+| [Accounting and tax](docs/en/accounting-and-tax.md), [comparison with Odoo and ERPNext](docs/en/comparison.md) | [Deployment](docs/en/deployment.md) | [Plugins](docs/en/plugins.md) |
 
 [Roadmap](PLAN.md) · [Progress](Progress.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -76,7 +76,7 @@ dotnet new bagus-webhook -n Receiver
 dotnet tool install -g BagusErp.Cli       # the bagus command
 ```
 
-The packages are not on nuget.org yet. Until they are, run `dotnet pack Bagus.ERP.slnx -c Release -o artifacts` and add `--add-source ./artifacts`.
+The packages are on [nuget.org](https://www.nuget.org/packages?q=BagusErp).
 
 ## Measured performance
 
@@ -90,7 +90,20 @@ One laptop running the web host, the PostgreSQL server and the load generator to
 | Balance sheet | 7 ms | 24 ms |
 | Executive dashboard, no cache / FusionCache | 39 ms / 1.4 ms | 53 ms / 11 ms |
 
-About 60 posted documents per second, 290 MB of memory. Documents had one line each, so this is not yet the 50-line target of the design. Repeat it with `dotnet run -c Release --project tests/BagusErp.Perf -- http://127.0.0.1:5080 8 25`.
+About 60 posted documents per second, 290 MB of memory. Documents had one line each.
+
+The same laptop with **300 simulated people**, who each act every 2 to 12 seconds. Documents have 50 lines from the same 200 items, so they compete for the same stock. Three minutes after a one-minute start, 85 calls per second, no errors:
+
+| Step | p50 | p95 | Target p95 |
+| --- | --- | --- | --- |
+| Create an order | 25 ms | 57 ms | |
+| Post a delivery | 58 ms | 164 ms | 500 ms |
+| Post an invoice | 51 ms | 88 ms | 500 ms |
+| Read an order | 4 ms | 10 ms | 200 ms |
+| List 50 orders | 2 ms | 6 ms | 200 ms |
+| Balance sheet | 15 ms | 29 ms | |
+
+This goes over REST; it does not include 300 open browser screens. Repeat it with `dotnet run -c Release --project tests/BagusErp.Perf -- http://127.0.0.1:5080 office 300 240`, or `8 25` for the first table. Raise `RateLimit:ApiPerMinute` first.
 
 ## Licence and credit
 

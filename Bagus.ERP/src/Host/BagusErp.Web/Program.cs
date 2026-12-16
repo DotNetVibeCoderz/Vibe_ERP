@@ -45,7 +45,8 @@ services.AddAuthentication("smart")
         o.Cookie.SecurePolicy = builder.Environment.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
         o.Events.OnRedirectToLogin = c => { if (c.Request.Path.StartsWithSegments("/api")) c.Response.StatusCode = 401; else c.Response.Redirect(c.RedirectUri); return Task.CompletedTask; };
     })
-    .AddBearerToken(o => o.Events = new BearerTokenEvents { OnMessageReceived = c => { if (c.HttpContext.Request.Path.StartsWithSegments("/hubs")) c.Token = c.Request.Query["access_token"]; return Task.CompletedTask; } });
+    .AddBearerToken(o => o.Events = new BearerTokenEvents { OnMessageReceived = c => { if (c.HttpContext.Request.Path.StartsWithSegments("/hubs")) c.Token = c.Request.Query["access_token"]; return Task.CompletedTask; } })
+    .AddSso(config);
 services.AddAuthorization();
 services.AddDataProtection().SetApplicationName("BagusErp").PersistKeysToFileSystem(new DirectoryInfo(config["DataProtection:Path"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")));
 services.Configure<ForwardedHeadersOptions>(o => o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);

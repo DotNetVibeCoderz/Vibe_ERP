@@ -14,7 +14,11 @@ namespace BagusErp.Kernel.Documents;
 public sealed record ListQuery
 {
     public string? Search { get; init; }
-    /// <summary>Field name → value. Text matches on "contains", everything else on equality.</summary>
+    /// <summary>
+    /// Field name → condition. Text matches on "contains"; "=x" is exact and "=" alone means empty. Numbers and dates also take "&gt;5", "&gt;=5",
+    /// "&lt;5", "&lt;=5" and ranges such as "1..5", "5.." or "..5". A reference takes an id or part of a code or name.
+    /// Join conditions on one field with " &amp;&amp; ".
+    /// </summary>
     public IReadOnlyDictionary<string, string>? Filters { get; init; }
     public DateOnly? From { get; init; }
     public DateOnly? To { get; init; }
@@ -28,12 +32,15 @@ public sealed record ListQuery
 }
 
 public sealed record ListResult(List<Dictionary<string, object?>> Items, int? Total, Guid? NextCursor);
+/// <summary>One group of a list. <paramref name="Filter"/> is the condition that selects exactly its rows.</summary>
+public sealed record ListGroup(object? Value, string Filter, int Count);
 public sealed record LookupItem(Guid Id, string Code, string Name);
 
 /// <summary>Generic list, read and write for every registered type.</summary>
 public sealed class EntityService(ErpDbContext db, ErpContext ctx, TypeRegistry types, RecordBinder binder, NumberingService numbers, IServiceProvider sp)
 {
     private static readonly MethodInfo ProjectMethod = typeof(EntityService).GetMethod(nameof(ProjectCoreAsync), BindingFlags.NonPublic | BindingFlags.Instance)!;
+    private static readonly MethodInfo GroupMethod = typeof(EntityService).GetMethod(nameof(GroupCoreAsync), BindingFlags.NonPublic | BindingFlags.Instance)!;
     private static readonly MethodInfo LookupAllMethod = typeof(EntityService).GetMethod(nameof(LookupAllCoreAsync), BindingFlags.NonPublic | BindingFlags.Instance)!;
     private static readonly MethodInfo LookupMethod = typeof(EntityService).GetMethod(nameof(LookupCoreAsync), BindingFlags.NonPublic | BindingFlags.Instance)!;
 
@@ -53,32 +60,13 @@ public sealed class EntityService(ErpDbContext db, ErpContext ctx, TypeRegistry 
     private async Task<ListResult> ProjectCoreAsync<T>(ErpTypeDescriptor type, FieldDescriptor[] fields, ListQuery q, CancellationToken ct) where T : AuditableEntity
     {
         var e = Expression.Parameter(typeof(T), "e");
-        IQueryable<T> query = db.Set<T>().AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q.Search))
-        {
-            var term = Expression.Constant(q.Search.Trim().ToLowerInvariant());
-            var any = type.Fields.Where(f => f.Kind == FieldKind.Text && (f.Meta.List || f.Meta.Order < 0) && f.Meta.Permission is null)
-                .Select(f => Contains(Expression.Property(e, f.Property), term)).Aggregate((Expression?)null, (a, b) => a is null ? b : Expression.OrElse(a, b));
-            if (any is not null) query = query.Where(Expression.Lambda<Func<T, bool>>(any, e));
-        }
-        foreach (var (name, value) in q.Filters ?? new Dictionary<string, string>())
-        {
-            var f = Array.Find(type.Fields, x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? throw new ValidationException($"Unknown field '{name}'.");
-            if (f.Meta.Permission is { } p) ctx.Require(p);
-            query = query.Where(Expression.Lambda<Func<T, bool>>(Match(Expression.Property(e, f.Property), f, value), e));
-        }
-        if (type.IsDocument && (q.From ?? q.To) is not null)
-        {
-            var date = Expression.Property(e, nameof(Document.Date));
-            if (q.From is { } from) query = query.Where(Expression.Lambda<Func<T, bool>>(Expression.GreaterThanOrEqual(date, Expression.Constant(from)), e));
-            if (q.To is { } to) query = query.Where(Expression.Lambda<Func<T, bool>>(Expression.LessThanOrEqual(date, Expression.Constant(to)), e));
-        }
+        var query = await FilterAsync<T>(type, q, e, ct);
         int? total = q.WithTotal ? await query.CountAsync(ct) : null;
 
         if (q.Cursor is { } cursor) query = query.Where(x => x.Id < cursor).OrderByDescending(x => x.Id);
         else if (q.Sort is { } sort)
         {
-            var f = Array.Find(type.Fields, x => x.Name.Equals(sort, StringComparison.OrdinalIgnoreCase)) ?? throw new ValidationException($"Unknown field '{sort}'.");
+            var f = Column(type, sort);
             var selector = Expression.Lambda(Expression.Property(e, f.Property), e);
             query = query.Provider.CreateQuery<T>(Expression.Call(typeof(Queryable), q.Desc ? "OrderByDescending" : "OrderBy", [typeof(T), f.Property.PropertyType], query.Expression, Expression.Quote(selector)));
             query = ((IOrderedQueryable<T>)query).ThenByDescending(x => x.Id);
@@ -100,26 +88,117 @@ public sealed class EntityService(ErpDbContext db, ErpContext ctx, TypeRegistry 
         return new ListResult(items, total, q.Sort is null && type.IsDocument && rows.Count == q.Take ? (Guid)rows[^1][0]! : null);
     }
 
+    /// <summary>A field the caller may see. Sorting or grouping by a hidden field would reveal its values.</summary>
+    private FieldDescriptor Column(ErpTypeDescriptor type, string name)
+    {
+        var f = Array.Find(type.Fields, x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? throw new ValidationException($"Unknown field '{name}'.");
+        if (f.Meta.Permission is { } p) ctx.Require(p);
+        return f;
+    }
+
+    private async Task<IQueryable<T>> FilterAsync<T>(ErpTypeDescriptor type, ListQuery q, ParameterExpression e, CancellationToken ct) where T : AuditableEntity
+    {
+        IQueryable<T> query = db.Set<T>().AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(q.Search))
+        {
+            var term = Expression.Constant(q.Search.Trim().ToLowerInvariant());
+            var any = type.Fields.Where(f => f.Kind == FieldKind.Text && (f.Meta.List || f.Meta.Order < 0) && f.Meta.Permission is null)
+                .Select(f => Contains(Expression.Property(e, f.Property), term)).Aggregate((Expression?)null, (a, b) => a is null ? b : Expression.OrElse(a, b));
+            if (any is not null) query = query.Where(Expression.Lambda<Func<T, bool>>(any, e));
+        }
+        foreach (var (name, value) in q.Filters ?? new Dictionary<string, string>())
+        {
+            if (string.IsNullOrWhiteSpace(value)) continue;
+            var f = Column(type, name);
+            foreach (var part in value.Split(" && ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                query = query.Where(Expression.Lambda<Func<T, bool>>(await MatchAsync(Expression.Property(e, f.Property), f, part, ct), e));
+        }
+        if (type.IsDocument && (q.From ?? q.To) is not null)
+        {
+            var date = Expression.Property(e, nameof(Document.Date));
+            if (q.From is { } from) query = query.Where(Expression.Lambda<Func<T, bool>>(Expression.GreaterThanOrEqual(date, Expression.Constant(from)), e));
+            if (q.To is { } to) query = query.Where(Expression.Lambda<Func<T, bool>>(Expression.LessThanOrEqual(date, Expression.Constant(to)), e));
+        }
+        return query;
+    }
+
     private static Expression Box(Expression x) => Expression.Convert(x, typeof(object));
 
     private static Expression Contains(Expression text, Expression term) =>
         Expression.AndAlso(Expression.NotEqual(text, Expression.Constant(null, typeof(string))),
             Expression.Call(Expression.Call(text, nameof(string.ToLower), null), nameof(string.Contains), null, term));
 
-    private static Expression Match(Expression member, FieldDescriptor f, string value)
+    private async Task<Expression> MatchAsync(Expression member, FieldDescriptor f, string value, CancellationToken ct)
     {
-        if (f.Kind == FieldKind.Text) return Contains(member, Expression.Constant(value.ToLowerInvariant()));
         var t = Nullable.GetUnderlyingType(member.Type) ?? member.Type;
+        var nullable = !member.Type.IsValueType || t != member.Type;
+        var none = Expression.Constant(null, nullable ? member.Type : typeof(object));
+        if (value == "=") return !nullable ? Expression.Constant(false) : t == typeof(string) ? Expression.OrElse(Expression.Equal(member, none), Expression.Equal(member, Expression.Constant(""))) : Expression.Equal(member, none);
+        if (t == typeof(string)) return value[0] == '=' ? Expression.Equal(member, Expression.Constant(value[1..])) : Contains(member, Expression.Constant(value.ToLowerInvariant()));
+        if (f.Kind == FieldKind.Reference && !Guid.TryParse(value.TrimStart('='), out _))
+        {
+            var ids = (await LookupAsync(f.Meta.Ref!, value, 500, ct)).Select(x => x.Id).ToArray();
+            var inside = Expression.Call(typeof(Enumerable), nameof(Enumerable.Contains), [typeof(Guid)], Expression.Constant(ids), nullable ? Expression.Property(member, "Value") : member);
+            return nullable ? Expression.AndAlso(Expression.NotEqual(member, none), inside) : inside;
+        }
+
+        object Parse(string text, bool end = false) =>
+            t.IsEnum ? Enum.Parse(t, text, true)
+            : t == typeof(Guid) ? Guid.Parse(text)
+            : t == typeof(DateOnly) ? DateOnly.Parse(text, CultureInfo.InvariantCulture)
+            : t == typeof(DateTime) ? ErpClock.ToUtc(DateOnly.Parse(text, CultureInfo.InvariantCulture).AddDays(end ? 1 : 0).ToDateTime(default), ctx.TimeZone) // whole days of the company
+            : Convert.ChangeType(text, t, CultureInfo.InvariantCulture);
+        Expression Compare(ExpressionType op, object v) => Expression.MakeBinary(op, member, Expression.Constant(v, member.Type));
         try
         {
-            object v = t == typeof(string) ? value
-                : t.IsEnum ? Enum.Parse(t, value, true)
-                : t == typeof(Guid) ? Guid.Parse(value)
-                : t == typeof(DateOnly) ? DateOnly.Parse(value, CultureInfo.InvariantCulture)
-                : Convert.ChangeType(value, t, CultureInfo.InvariantCulture);
-            return Expression.Equal(member, Expression.Constant(v, member.Type));
+            var day = t == typeof(DateTime);
+            Expression From(string x) => Compare(ExpressionType.GreaterThanOrEqual, Parse(x));
+            Expression To(string x) => Compare(day ? ExpressionType.LessThan : ExpressionType.LessThanOrEqual, Parse(x, true));
+            if (f.Kind is FieldKind.Integer or FieldKind.Decimal or FieldKind.Date or FieldKind.DateTime)
+            {
+                if (value.Split("..") is [var low, var high] && (low.Length | high.Length) > 0) return low.Length == 0 ? To(high) : high.Length == 0 ? From(low) : Expression.AndAlso(From(low), To(high));
+                if (value.StartsWith(">=")) return From(value[2..]);
+                if (value.StartsWith("<=")) return To(value[2..]);
+                if (value[0] == '>') return Compare(day ? ExpressionType.GreaterThanOrEqual : ExpressionType.GreaterThan, Parse(value[1..], true));
+                if (value[0] == '<') return Compare(ExpressionType.LessThan, Parse(value[1..]));
+            }
+            value = value.TrimStart('=');
+            return day ? Expression.AndAlso(From(value), To(value)) : Compare(ExpressionType.Equal, Parse(value));
         }
         catch (Exception e) when (e is FormatException or ArgumentException or InvalidCastException or OverflowException) { throw new ValidationException($"Filter value '{value}' is not valid for '{f.Meta.Label}'."); }
+    }
+
+    /// <summary>Counts the rows per value of one field; dates are grouped per month. At most 500 groups, in order of value.</summary>
+    public Task<List<ListGroup>> GroupAsync(string key, string by, ListQuery q, CancellationToken ct = default)
+    {
+        var type = types.Get(key);
+        ctx.Require(type.Permission("read"));
+        var f = Column(type, by);
+        if (f.Kind == FieldKind.DateTime) throw new ValidationException($"A list cannot be grouped by '{f.Meta.Label}'.");
+        var value = f.Kind == FieldKind.Date ? typeof(int?) : f.Property.PropertyType;
+        return (Task<List<ListGroup>>)GroupMethod.MakeGenericMethod(type.ClrType, value).Invoke(this, [type, f, q, ct])!;
+    }
+
+    private async Task<List<ListGroup>> GroupCoreAsync<T, TValue>(ErpTypeDescriptor type, FieldDescriptor f, ListQuery q, CancellationToken ct) where T : AuditableEntity
+    {
+        var e = Expression.Parameter(typeof(T), "e");
+        var query = await FilterAsync<T>(type, q, e, ct);
+        Expression member = Expression.Property(e, f.Property);
+        if (f.Kind == FieldKind.Date)
+        {
+            var optional = member.Type != typeof(DateOnly);
+            var date = optional ? Expression.Property(member, "Value") : member;
+            Expression month = Expression.Convert(Expression.Add(Expression.Multiply(Expression.Property(date, "Year"), Expression.Constant(100)), Expression.Property(date, "Month")), typeof(int?));
+            member = optional ? Expression.Condition(Expression.Equal(member, Expression.Constant(null, member.Type)), Expression.Constant(null, typeof(int?)), month) : month;
+        }
+        var rows = await query.GroupBy(Expression.Lambda<Func<T, TValue>>(member, e)).Select(g => new { g.Key, Count = g.Count() }).OrderBy(g => g.Key).Take(500).ToListAsync(ct);
+        return [.. rows.Select(r =>
+        {
+            if (r.Key is null or "") return new ListGroup(null, "=", r.Count);
+            if (f.Kind != FieldKind.Date) return new ListGroup(r.Key, "=" + Convert.ToString(r.Key, CultureInfo.InvariantCulture), r.Count);
+            var first = new DateOnly((int)(object)r.Key / 100, (int)(object)r.Key % 100, 1);
+            return new ListGroup(first, $"{first:yyyy-MM-dd}..{first.AddMonths(1).AddDays(-1):yyyy-MM-dd}", r.Count);
+        }).GroupBy(g => g.Filter).Select(g => g.First() with { Count = g.Sum(x => x.Count) })]; // null and "" are one group
     }
 
     public async Task<AuditableEntity> LoadAsync(ErpTypeDescriptor type, Guid id, CancellationToken ct = default) =>
@@ -143,7 +222,7 @@ public sealed class EntityService(ErpDbContext db, ErpContext ctx, TypeRegistry 
         await db.InTransactionAsync(async () =>
         {
             if (id is null && type.Meta.Prefix != "DOC" && string.IsNullOrWhiteSpace(input["code"]?.ToString()))
-                input["code"] = await numbers.NextAsync(type.Key, type.Meta.Prefix, DateOnly.FromDateTime(DateTime.UtcNow), ct);
+                input["code"] = await numbers.NextAsync(type.Key, type.Meta.Prefix, ctx.Today, ct);
             await WriteAsync(type, entity, input, id is null, ct);
             await SaveUniqueAsync(ct);
         }, ct);

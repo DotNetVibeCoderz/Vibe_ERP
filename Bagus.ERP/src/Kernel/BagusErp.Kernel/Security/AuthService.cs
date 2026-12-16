@@ -6,12 +6,13 @@ using BagusErp.Kernel.Platform;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 
 namespace BagusErp.Kernel.Security;
 
 public static class ErpClaims
 {
-    public const string UserId = "sub", Company = "company", Stamp = "stamp", Client = "client";
+    public const string UserId = "sub", Company = "company", Stamp = "stamp", Client = "client", Method = "amr";
 }
 
 /// <summary>Creates DI scopes that act as a given user. Blazor circuits and background jobs use one scope per operation.</summary>
@@ -28,9 +29,18 @@ public sealed class ErpScopeFactory(IServiceScopeFactory scopes)
         Create(new ErpContext { TenantId = tenantId, CompanyId = companyId, UserName = "system", DisplayName = "System", IsSystem = true, ApprovalLimit = null });
 }
 
-/// <summary>Sign-in and resolution of the acting context. Runs in its own system scope because the tenant is not known yet.</summary>
-public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache)
+/// <summary>Either a principal, or a ticket that asks for the second factor, or neither when the credentials are wrong.</summary>
+public sealed record SignInOutcome(ClaimsPrincipal? Principal, string? MfaTicket = null)
 {
+    public static readonly SignInOutcome Refused = new((ClaimsPrincipal?)null);
+}
+
+/// <summary>Sign-in and resolution of the acting context. Runs in its own system scope because the tenant is not known yet.</summary>
+public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache, MfaProtector mfa, IConfiguration config)
+{
+    public const string SingleSignOn = "sso";
+    public bool RequireMfa => config.GetValue("Security:RequireMfa", false);
+
     private const int MaxFailures = 5;
     private static readonly TimeSpan Lockout = TimeSpan.FromMinutes(15), CacheTime = TimeSpan.FromSeconds(30);
     private static readonly PasswordHasher<User> Hasher = new();
@@ -45,8 +55,14 @@ public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache)
         if (password.Length < 10) throw new ValidationException("The password needs at least 10 characters.");
     }
 
-    /// <summary>Returns null when the credentials are wrong or the account is locked.</summary>
-    public async Task<ClaimsPrincipal?> SignInAsync(string userName, string password, string scheme, CancellationToken ct = default)
+    internal static void Failed(User u)
+    {
+        if (++u.FailedLogins < MaxFailures) return;
+        (u.LockedUntil, u.FailedLogins) = (DateTime.UtcNow + Lockout, 0);
+    }
+
+    /// <summary>Refused when the credentials are wrong or the account is locked. A user with a second factor needs a code as well.</summary>
+    public async Task<SignInOutcome> SignInAsync(string userName, string password, string scheme, string? code = null, CancellationToken ct = default)
     {
         await using var scope = scopes.CreateSystem();
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
@@ -55,21 +71,74 @@ public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache)
         if (user is null || !user.Active || user.LockedUntil > DateTime.UtcNow)
         {
             Verify(DummyHash, password); // same cost, so response time does not reveal which names exist
-            return null;
+            return SignInOutcome.Refused;
         }
         scope.ServiceProvider.GetRequiredService<ErpContext>().TenantId = user.TenantId;
         if (!Verify(user.PasswordHash, password))
         {
-            if (++user.FailedLogins >= MaxFailures) { user.LockedUntil = DateTime.UtcNow + Lockout; user.FailedLogins = 0; }
+            Failed(user);
             await db.SaveChangesAsync(ct);
-            return null;
+            return SignInOutcome.Refused;
         }
-        if (user.FailedLogins > 0 || user.LockedUntil is not null)
+        // A right password alone does not clear the failure count, otherwise codes could be guessed without end.
+        if (user.MfaSecret is not null && string.IsNullOrWhiteSpace(code)) return new(null, mfa.Ticket(user.Id, user.SecurityStamp));
+        return new(await FinishAsync(db, user, code, scheme, ct));
+    }
+
+    /// <summary>Second step of the browser sign-in.</summary>
+    public async Task<ClaimsPrincipal?> VerifyAsync(string? ticket, string? code, string scheme, CancellationToken ct = default)
+    {
+        if (mfa.Open(ticket) is not { } t) return null;
+        await using var scope = scopes.CreateSystem();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var user = await db.Set<User>().IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == t.User, ct);
+        if (user is null || !user.Active || user.SecurityStamp != t.Stamp || user.LockedUntil > DateTime.UtcNow) return null;
+        scope.ServiceProvider.GetRequiredService<ErpContext>().TenantId = user.TenantId;
+        return await FinishAsync(db, user, code, scheme, ct);
+    }
+
+    private async Task<ClaimsPrincipal?> FinishAsync(ErpDbContext db, User user, string? code, string scheme, CancellationToken ct)
+    {
+        var ok = user.MfaSecret is null || mfa.Use(user, code);
+        if (!ok) Failed(user);
+        else if (user.FailedLogins > 0 || user.LockedUntil is not null) (user.FailedLogins, user.LockedUntil) = (0, null);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { return null; } // the same code in two requests at once: only one may win
+        return ok ? Principal(user.Id, user.UserName, user.DefaultCompanyId, user.SecurityStamp, scheme) : null;
+    }
+
+    /// <summary>
+    /// Finds the user of an identity provider: by its stable subject, or on the first visit by a verified email address that exactly one
+    /// account has. Creates the user when Oidc:AutoCreateRole names a role. The provider is responsible for a second factor.
+    /// </summary>
+    public async Task<ClaimsPrincipal?> SignInExternalAsync(string issuer, string subject, string? email, bool emailVerified, string? displayName, string scheme, CancellationToken ct = default)
+    {
+        await using var scope = scopes.CreateSystem();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var id = $"{issuer}|{subject}";
+        if (subject.Length == 0 || id.Length > 400) return null;
+        var user = await db.Set<User>().IgnoreQueryFilters().FirstOrDefaultAsync(u => u.ExternalId == id, ct);
+        if (user is null && emailVerified && !string.IsNullOrWhiteSpace(email))
         {
-            user.FailedLogins = 0; user.LockedUntil = null;
-            await db.SaveChangesAsync(ct);
+            var mail = email.Trim().ToLowerInvariant();
+            var same = await db.Set<User>().IgnoreQueryFilters().Where(u => u.Email.ToLower() == mail).OrderBy(u => u.Id).Take(2).ToListAsync(ct);
+            if (same.Count == 1 && same[0].ExternalId is null) user = same[0];
+            else if (same.Count == 0 && config["Oidc:AutoCreateRole"] is { Length: > 0 } roleName)
+            {
+                var roles = await db.Set<Role>().IgnoreQueryFilters().AsNoTracking().Where(r => r.Name == roleName).OrderBy(r => r.Id).Take(2).ToListAsync(ct);
+                if (roles.Count != 1 || await db.Set<User>().IgnoreQueryFilters().AnyAsync(u => u.UserName == mail, ct)) return null;
+                var tenant = roles[0].TenantId;
+                var company = await db.Set<Company>().IgnoreQueryFilters().Where(c => c.TenantId == tenant && c.Active).OrderBy(c => c.Id).Select(c => c.Id).FirstAsync(ct);
+                user = new User { TenantId = tenant, UserName = mail, Email = mail, DisplayName = displayName is { Length: > 0 } ? displayName : mail, DefaultCompanyId = company, RoleIds = [roles[0].Id] };
+                db.Add(user);
+            }
         }
-        return Principal(user.Id, user.UserName, user.DefaultCompanyId, user.SecurityStamp, scheme);
+        if (user is null || !user.Active) return null;
+        scope.ServiceProvider.GetRequiredService<ErpContext>().TenantId = user.TenantId;
+        if (user.ExternalId is null) { user.ExternalId = id; await db.SaveChangesAsync(ct); }
+        var p = Principal(user.Id, user.UserName, user.DefaultCompanyId, user.SecurityStamp, scheme);
+        ((ClaimsIdentity)p.Identity!).AddClaim(new(ErpClaims.Method, SingleSignOn));
+        return p;
     }
 
     public static ClaimsPrincipal Principal(Guid id, string name, Guid company, string stamp, string scheme) => new(new ClaimsIdentity(
@@ -98,10 +167,14 @@ public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache)
         var copy = new ErpContext();
         copy.CopyFrom(found.Context);
         copy.Channel = channel;
+        if (RequireMfa && !found.HasMfa && principal.FindFirstValue(ErpClaims.Method) != SingleSignOn) (copy.Permissions, copy.MustEnrollMfa) = ([], true);
         return copy;
     }
 
-    private async Task<(ErpContext Context, string Stamp)?> LoadUserAsync(Guid id, Guid company, CancellationToken ct)
+    /// <summary>Current rights of a user, for work done on their behalf in the background. Null when the account is inactive.</summary>
+    public async Task<ErpContext?> ContextOfAsync(Guid user, Guid company, CancellationToken ct = default) => (await LoadUserAsync(user, company, ct))?.Context;
+
+    private async Task<(ErpContext Context, string Stamp, bool HasMfa)?> LoadUserAsync(Guid id, Guid company, CancellationToken ct)
     {
         await using var scope = scopes.CreateSystem();
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
@@ -110,15 +183,18 @@ public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache)
         if (company == Guid.Empty || (u.CompanyIds.Count > 0 && !u.CompanyIds.Contains(company))) company = u.DefaultCompanyId;
         var tenant = u.TenantId;
         if (!await db.Set<Company>().IgnoreQueryFilters().AnyAsync(c => c.Id == company && c.TenantId == tenant, ct)) company = u.DefaultCompanyId;
+        var zone = await db.Set<Company>().IgnoreQueryFilters().Where(c => c.Id == company).Select(c => c.TimeZone).FirstOrDefaultAsync(ct);
         var ids = u.RoleIds;
         var roles = await db.Set<Role>().IgnoreQueryFilters().AsNoTracking().Where(r => r.TenantId == tenant && ids.Contains(r.Id)).ToListAsync(ct);
         return (new ErpContext
         {
-            TenantId = tenant, CompanyId = company, BranchId = u.BranchId, UserId = u.Id, UserName = u.UserName, DisplayName = u.DisplayName,
+            TimeZone = Zone(zone), TenantId = tenant, CompanyId = company, BranchId = u.BranchId, UserId = u.Id, UserName = u.UserName, DisplayName = u.DisplayName,
             Permissions = [.. roles.SelectMany(r => r.Permissions).Distinct()], RoleIds = [.. roles.Select(r => r.Id)],
             ApprovalLimit = roles.Count == 0 ? 0 : roles.Any(r => r.ApprovalLimit is null) ? null : roles.Max(r => r.ApprovalLimit)
-        }, u.SecurityStamp);
+        }, u.SecurityStamp, u.MfaSecret is not null);
     }
+
+    private static string Zone(string? zone) => ErpClock.IsValid(zone) ? zone! : ErpClock.DefaultTimeZone;
 
     private async Task<ErpContext?> LoadClientAsync(Guid id, CancellationToken ct)
     {
@@ -127,9 +203,10 @@ public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache)
         var c = await db.Set<ApiClient>().IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Active, ct);
         if (c is null) return null;
         var role = await db.Set<Role>().IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(r => r.Id == c.RoleId && r.TenantId == c.TenantId, ct);
+        var zone = await db.Set<Company>().IgnoreQueryFilters().Where(x => x.Id == c.CompanyId).Select(x => x.TimeZone).FirstOrDefaultAsync(ct);
         return role is null ? null : new ErpContext
         {
-            TenantId = c.TenantId, CompanyId = c.CompanyId, UserId = c.Id, UserName = c.ClientId, DisplayName = c.Name, Permissions = role.Permissions,
+            TimeZone = Zone(zone), TenantId = c.TenantId, CompanyId = c.CompanyId, UserId = c.Id, UserName = c.ClientId, DisplayName = c.Name, Permissions = role.Permissions,
             RoleIds = [role.Id], ApprovalLimit = role.ApprovalLimit, Channel = "api"
         };
     }
@@ -197,12 +274,20 @@ public sealed class UserService(ErpDbContext db, ErpContext ctx, AuthService aut
     {
         var id = ctx.UserId;
         var u = await db.Set<User>().FirstAsync(x => x.Id == id, ct);
-        if (await auth.SignInAsync(u.UserName, current, "check", ct) is null) throw new ValidationException("The current password is wrong.");
+        if (await auth.SignInAsync(u.UserName, current, "check", null, ct) is { Principal: null, MfaTicket: null }) throw new ValidationException("The current password is wrong.");
         AuthService.CheckPassword(next);
         u.PasswordHash = AuthService.Hash(next);
         u.SecurityStamp = Guid.NewGuid().ToString("N");
         await db.SaveChangesAsync(ct);
         auth.Forget(u.Id, ctx.CompanyId);
+    }
+
+    public async Task<bool> EmailNotificationsAsync(bool? set = null, CancellationToken ct = default)
+    {
+        var id = ctx.UserId;
+        var u = await db.Set<User>().FirstAsync(x => x.Id == id, ct);
+        if (set is { } on && on != u.EmailNotifications) { u.EmailNotifications = on; await db.SaveChangesAsync(ct); }
+        return u.EmailNotifications;
     }
 
     /// <summary>Creates a machine client. The secret is returned once and stored only as a hash.</summary>

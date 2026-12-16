@@ -30,7 +30,20 @@ Dokumen yang berurutan dibuat dengan satu tombol, lengkap dengan jumlah yang bel
 - Penawaran → Pesanan penjualan → Pengiriman → Faktur penjualan → Pembayaran
 - Permintaan pembelian atau permintaan penawaran → Pesanan pembelian → Penerimaan barang → Faktur pembelian → Pembayaran
 
+Untuk barang yang kembali, buka pengirimannya dan pilih **Retur penjualan**, lalu **Nota kredit** pada retur itu. Untuk potongan harga tanpa barang, pilih **Nota kredit** pada faktur. Pembelian bekerja sama dengan **Retur pembelian** dan **Nota debit**. Tidak ada yang bisa diretur atau dikreditkan dua kali.
+
 Faktur pembelian dicocokkan dengan pesanan dan penerimaannya. Jumlah yang melebihi penerimaan, atau harga di luar toleransi, akan ditolak.
+
+## Daftar
+
+Semua daftar, baik data master maupun dokumen, bekerja dengan cara yang sama.
+
+- **Urutkan**: klik judul kolom, klik lagi untuk membalik urutan.
+- **Filter**: pilih **Filter kolom** untuk menampilkan isian di bawah setiap judul. Teks mencari sebagian kata; `=Bandung` mencari yang persis sama, dan `=` saja mencari yang kosong. Angka menerima `>100`, `<=50`, dan `10..50`. Tanggal punya isian dari dan sampai. Untuk pelanggan atau barang, ketik sebagian kode atau namanya.
+- **Kelompokkan**: pilih kolom di **Kelompokkan menurut**. Setiap nilai tampil bersama jumlah catatannya; klik untuk membukanya. Tanggal dikelompokkan per bulan.
+- **Halaman**: pilih 25 sampai 250 baris per halaman, atau **Gulir terus** yang memuat baris sambil digulir. Pilihan ini diingat.
+
+**Ekspor** memakai pencarian, filter, dan urutan yang sama.
 
 ## Impor dan ekspor
 

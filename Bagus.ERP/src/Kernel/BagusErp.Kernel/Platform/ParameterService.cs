@@ -9,7 +9,7 @@ public sealed class ParameterService(ErpDbContext db)
 {
     public async Task<string?> GetAsync(string key, DateOnly? on = null, CancellationToken ct = default)
     {
-        var date = on ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var date = on ?? db.Today;
         Guid company = db.Context.CompanyId, user = db.Context.UserId;
         var rows = await db.Set<Parameter>().AsNoTracking()
             .Where(p => p.Key == key && p.EffectiveFrom <= date && (p.CompanyId == null || p.CompanyId == company) && (p.UserId == null || p.UserId == user))

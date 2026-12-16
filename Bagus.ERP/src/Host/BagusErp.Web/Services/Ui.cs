@@ -105,8 +105,8 @@ public sealed class Ui(ErpScopeFactory scopes, AuthService auth, AuthenticationS
     };
 
     public static string Number(decimal d) => d.ToString(decimal.Truncate(d) == d ? "N0" : "#,##0.####", CultureInfo.CurrentCulture);
-    /// <summary>Times are stored in UTC and shown in Western Indonesian time.</summary>
-    public static string Time(DateTime utc) => utc.AddHours(7).ToString("dd MMM yyyy HH:mm") + " WIB";
+    /// <summary>Times are stored in UTC and shown in the company's time zone.</summary>
+    public string Time(DateTime utc) => ErpClock.Show(utc, Ctx.TimeZone);
     public static string Short(decimal v)
     {
         var id = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id";
@@ -144,5 +144,5 @@ public abstract class ErpPage : ComponentBase
     [Inject] protected NavigationManager Nav { get; set; } = null!;
     protected string T(string text) => Ui.T(text);
     protected string T(string text, params object[] args) => Ui.T(text, args);
-    protected static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+    protected DateOnly Today => Ui.Ctx.Today;
 }

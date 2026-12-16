@@ -9,7 +9,7 @@ curl -X POST https://erp.example.com/api/token -H "Content-Type: application/jso
   -d '{"grantType":"client_credentials","clientId":"...","clientSecret":"..."}'
 ```
 
-The answer holds `accessToken` and `expiresIn` (one hour). Send `Authorization: Bearer {token}`. Create clients under **Administration > Users and roles**.
+The answer holds `accessToken` and `expiresIn` (one hour). Send `Authorization: Bearer {token}`. Create clients under **Administration > Users and roles**. A token for a person (`grantType` `password`) also needs `otp` when two-step sign-in is on; prefer a client for programs.
 
 ## REST
 
@@ -21,7 +21,8 @@ The answer holds `accessToken` and `expiresIn` (one hour). Send `Authorization: 
 | `POST /api/v1/{type}/{id}/{action}` | `submit`, `approve`, `reject`, `post`, `cancel`; body `{ "reason": "..." }` |
 | `POST /api/v1/{type}/{id}/convert/{target}` | Next document as a draft |
 | `GET /api/v1/{type}/{id}/history`, `/comments`, `/attachments` | Side information |
-| `GET /api/v1/{type}/export?format=xlsx` | Master data as `xlsx` or `csv` |
+| `GET /api/v1/{type}/groups?by={field}` | Number of records per value: `[{ value, filter, count }]`. Takes the same filters |
+| `GET /api/v1/{type}/export?format=xlsx` | Master data as `xlsx` or `csv`. Takes the same filters and order |
 | `GET /api/v1/{type}/import-template` | Empty template |
 | `POST /api/v1/{type}/import?dryRun=true` | Form field `file` |
 | `GET /api/v1/reports/{key}`, `/export?format=pdf` | Report as JSON or file |
@@ -29,7 +30,17 @@ The answer holds `accessToken` and `expiresIn` (one hour). Send `Authorization: 
 | `GET /api/v1/meta/types` | All types with their fields |
 | `GET /api/v1/custom/{key}` | Your own record types |
 
-List parameters: `search`, `take` (up to 200), `cursor`, `sort`, `desc`, `total=true`, `from`, `to`, and `f.{field}=value` for exact filters.
+List parameters: `search`, `take` (up to 200), `cursor`, `sort`, `desc`, `total=true`, `from`, `to`, and `f.{field}=condition`.
+
+| Condition | Finds |
+| --- | --- |
+| `f.name=toko` | Text that contains it, ignoring case. `=Toko Maju` is exact, `=` is empty |
+| `f.total=>1000`, `>=`, `<`, `<=` | Numbers and dates |
+| `f.date=2026-01-01..2026-01-31` | A range; leave one side out for an open end |
+| `f.status=Posted` | Choices, true or false |
+| `f.partnerId={id or text}` | A reference by id, or by part of its code or name |
+
+Join conditions on one field with ` && `. Encode the values for the URL.
 
 - **Safe repeats.** Send an `Idempotency-Key` with a POST. A repeat with the same key returns the first answer instead of creating a second record. Keys are kept for seven days.
 - **Concurrent edits.** Send the record's `version` with a PUT. If someone else saved first you receive 409.
@@ -103,7 +114,7 @@ for (var invoice : erp.all("sales-invoices", BagusClient.Query.all())) System.ou
 ```
 </details>
 
-The packages are not in the public registries yet; use them from this repository.
+The .NET client is on nuget.org as `BagusErp.Client`, and Go can fetch `github.com/DotNetVibeCoderz/Vibe_ERP/Bagus.ERP/sdk/go`. The JavaScript, Python and Java clients are not in public registries yet; use them from this repository.
 
 ## Command line
 

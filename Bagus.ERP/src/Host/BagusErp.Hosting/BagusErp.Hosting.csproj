@@ -6,6 +6,7 @@
     <ProjectReference Include="../../Providers/BagusErp.Data.PostgreSql/BagusErp.Data.PostgreSql.csproj" />
     <ProjectReference Include="../../Providers/BagusErp.Data.SqlServer/BagusErp.Data.SqlServer.csproj" />
     <ProjectReference Include="../../Providers/BagusErp.Caching/BagusErp.Caching.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Email.Smtp/BagusErp.Email.Smtp.csproj" />
     <ProjectReference Include="../../Providers/BagusErp.Storage.S3/BagusErp.Storage.S3.csproj" />
     <ProjectReference Include="../../Providers/BagusErp.Storage.AzureBlob/BagusErp.Storage.AzureBlob.csproj" />
   </ItemGroup>

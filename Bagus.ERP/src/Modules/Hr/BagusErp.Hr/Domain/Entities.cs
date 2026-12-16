@@ -13,7 +13,7 @@ public sealed class Employee : MasterEntity, ICompanyOwned
     public Guid CompanyId { get; set; }
     [Field("Department", Order = 1, List = true, Ref = "departments")] public Guid? DepartmentId { get; set; }
     [Field("Position", Order = 2, List = true)] public string? Position { get; set; }
-    [Field("Joined on", Order = 3, List = true)] public DateOnly JoinedOn { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    [Field("Joined on", Order = 3, List = true)] public DateOnly JoinedOn { get; set; } = ErpClock.DefaultToday;
     [Field("Left on", Order = 4)] public DateOnly? LeftOn { get; set; }
     [Field("Email", Order = 5)] public string? Email { get; set; }
     /// <summary>PTKP status: TK/0 … TK/3 or K/0 … K/3.</summary>
@@ -49,16 +49,16 @@ public sealed class LeaveRequest : Document
 {
     [Field("Employee", Order = 1, List = true, Required = true, Ref = "employees")] public Guid EmployeeId { get; set; }
     [Field("Type", Order = 2, List = true)] public LeaveType Type { get; set; }
-    [Field("From", Order = 3, List = true, Required = true)] public DateOnly From { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
-    [Field("To", Order = 4, List = true, Required = true)] public DateOnly To { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    [Field("From", Order = 3, List = true, Required = true)] public DateOnly From { get; set; } = ErpClock.DefaultToday;
+    [Field("To", Order = 4, List = true, Required = true)] public DateOnly To { get; set; } = ErpClock.DefaultToday;
     [Field("Working days", Order = 5, List = true, ReadOnly = true)] public int Days { get; set; }
 }
 
 [ErpType("payrolls", "Payroll runs", Prefix = "PRL", Icon = "RequestPage")]
 public sealed class PayrollRun : Document
 {
-    [Field("Year", Order = 1, List = true)] public int Year { get; set; } = DateTime.UtcNow.Year;
-    [Field("Month", Order = 2, List = true)] public int Month { get; set; } = DateTime.UtcNow.Month;
+    [Field("Year", Order = 1, List = true)] public int Year { get; set; } = ErpClock.DefaultToday.Year;
+    [Field("Month", Order = 2, List = true)] public int Month { get; set; } = ErpClock.DefaultToday.Month;
     [Field("Gross", Order = 100, List = true, ReadOnly = true)] public decimal Gross { get; set; }
     [Field("Income tax (PPh 21)", Order = 101, ReadOnly = true)] public decimal Tax { get; set; }
     [Field("Net pay", Order = 102, List = true, ReadOnly = true)] public decimal Net { get; set; }

@@ -34,6 +34,8 @@ public interface ISubledger
     Task<Guid> OpenAsync(OpenItemRequest request, CancellationToken ct = default);
     /// <summary>Closes the item of a cancelled invoice. Fails when payments are allocated to it.</summary>
     Task VoidAsync(string docType, Guid docId, CancellationToken ct = default);
+    /// <summary>Settles up to the given amount of an invoice without money, for credit and debit notes, and returns what was settled. Negative undoes it.</summary>
+    Task<decimal> SettleAsync(string docType, Guid docId, decimal amount, CancellationToken ct = default);
     /// <summary>Id of the open item that belongs to an invoice.</summary>
     Task<Guid?> FindAsync(string docType, Guid docId, CancellationToken ct = default);
     /// <summary>Open balance of a partner in base currency.</summary>

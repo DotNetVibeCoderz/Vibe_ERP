@@ -10,17 +10,36 @@ namespace BagusErp.Web.Services;
 
 public static class Account
 {
+    private const string MfaCookie = "bagus.mfa";
     private static string Local(string? url) => url is { Length: > 1 } && url[0] == '/' && url[1] is not ('/' or '\\') ? url : "/";
 
     public static void MapAccount(this WebApplication app)
     {
         app.MapPost("/account/login", async (HttpContext http, AuthService auth, [FromForm] string? userName, [FromForm] string? password, [FromForm] string? returnUrl) =>
         {
-            var p = await auth.SignInAsync(userName ?? "", password ?? "", CookieAuthenticationDefaults.AuthenticationScheme, http.RequestAborted);
-            if (p is null) return Results.LocalRedirect("/login?failed=1&returnUrl=" + Uri.EscapeDataString(Local(returnUrl)));
+            var r = await auth.SignInAsync(userName ?? "", password ?? "", CookieAuthenticationDefaults.AuthenticationScheme, null, http.RequestAborted);
+            var back = "returnUrl=" + Uri.EscapeDataString(Local(returnUrl));
+            if (r.MfaTicket is { } ticket)
+            {
+                http.Response.Cookies.Append(MfaCookie, ticket, new CookieOptions { HttpOnly = true, Secure = http.Request.IsHttps, SameSite = SameSiteMode.Strict, MaxAge = TimeSpan.FromMinutes(5), Path = "/account", IsEssential = true });
+                return Results.LocalRedirect("/login/verify?" + back);
+            }
+            if (r.Principal is null) return Results.LocalRedirect("/login?failed=1&" + back);
+            await http.SignInAsync(r.Principal);
+            return Results.LocalRedirect(Local(returnUrl));
+        }).RequireRateLimiting("login").ExcludeFromDescription();
+
+        app.MapPost("/account/verify", async (HttpContext http, AuthService auth, [FromForm] string? code, [FromForm] string? returnUrl) =>
+        {
+            var p = await auth.VerifyAsync(http.Request.Cookies[MfaCookie], code, CookieAuthenticationDefaults.AuthenticationScheme, http.RequestAborted);
+            if (p is null) return Results.LocalRedirect("/login/verify?failed=1&returnUrl=" + Uri.EscapeDataString(Local(returnUrl)));
+            http.Response.Cookies.Delete(MfaCookie, new CookieOptions { Path = "/account" });
             await http.SignInAsync(p);
             return Results.LocalRedirect(Local(returnUrl));
         }).RequireRateLimiting("login").ExcludeFromDescription();
+
+        app.MapGet("/account/sso", (string? returnUrl, IConfiguration config) =>
+            Sso.Enabled(config) ? Results.Challenge(new AuthenticationProperties { RedirectUri = Local(returnUrl) }, [Sso.Scheme]) : Results.NotFound()).RequireRateLimiting("login").ExcludeFromDescription();
 
         app.MapPost("/account/logout", async (HttpContext http) => { await http.SignOutAsync(); return Results.LocalRedirect("/login"); }).ExcludeFromDescription();
 
@@ -28,7 +47,11 @@ public static class Account
         {
             // The resolver falls back to the default company when the user may not switch to this one.
             if (http.User.FindFirstValue(ErpClaims.UserId) is { } id && Guid.TryParse(id, out var user))
-                await http.SignInAsync(AuthService.Principal(user, http.User.Identity!.Name ?? "", company, http.User.FindFirstValue(ErpClaims.Stamp) ?? "", CookieAuthenticationDefaults.AuthenticationScheme));
+            {
+                var p = AuthService.Principal(user, http.User.Identity!.Name ?? "", company, http.User.FindFirstValue(ErpClaims.Stamp) ?? "", CookieAuthenticationDefaults.AuthenticationScheme);
+                if (http.User.FindFirst(ErpClaims.Method) is { } method) ((ClaimsIdentity)p.Identity!).AddClaim(new(method.Type, method.Value));
+                await http.SignInAsync(p);
+            }
             return Results.LocalRedirect("/");
         }).RequireAuthorization().ExcludeFromDescription();
 
@@ -42,18 +65,20 @@ public static class Account
         app.MapPost("/api/token", async (HttpContext http, AuthService auth, TokenRequest r) =>
         {
             const string scheme = BearerTokenDefaults.AuthenticationScheme;
-            var p = r.GrantType switch
+            var outcome = r.GrantType switch
             {
-                "client_credentials" => await auth.SignInClientAsync(r.ClientId ?? "", r.ClientSecret ?? "", scheme, http.RequestAborted),
-                "password" => await auth.SignInAsync(r.UserName ?? "", r.Password ?? "", scheme, http.RequestAborted),
-                _ => null
+                "client_credentials" => new(await auth.SignInClientAsync(r.ClientId ?? "", r.ClientSecret ?? "", scheme, http.RequestAborted)),
+                "password" => await auth.SignInAsync(r.UserName ?? "", r.Password ?? "", scheme, r.Otp, http.RequestAborted),
+                _ => SignInOutcome.Refused
             };
+            if (outcome.MfaTicket is not null) return Results.Problem("Send the code of the authenticator app as 'otp'.", statusCode: 401, title: "mfa_required");
+            var p = outcome.Principal;
             return p is null ? Results.Problem("The credentials are not valid.", statusCode: 401, title: "unauthorized") : Results.SignIn(p, authenticationScheme: scheme);
         }).AllowAnonymous().DisableAntiforgery().RequireRateLimiting("login").WithTags("Authentication").WithSummary("Get a bearer token with client_credentials or password");
     }
 }
 
-public sealed record TokenRequest(string GrantType, string? ClientId = null, string? ClientSecret = null, string? UserName = null, string? Password = null);
+public sealed record TokenRequest(string GrantType, string? ClientId = null, string? ClientSecret = null, string? UserName = null, string? Password = null, string? Otp = null);
 
 /// <summary>API calls that use the browser cookie must come from our own pages. Bearer tokens are not affected.</summary>
 public sealed class SameOriginApi(RequestDelegate next)

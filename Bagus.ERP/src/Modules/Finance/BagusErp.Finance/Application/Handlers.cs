@@ -29,7 +29,7 @@ public sealed class JournalHandler(ErpDbContext db, Ledger ledger) : DocumentHan
     protected override async Task CancelAsync(JournalEntry j, CancellationToken ct)
     {
         if (j.IsAuto) throw new BusinessRuleException($"{j.DocNo} was created automatically. Cancel {j.SourceNo} instead.");
-        await ledger.ReverseEntryAsync(j, DateOnly.FromDateTime(DateTime.UtcNow), ct);
+        await ledger.ReverseEntryAsync(j, db.Today, ct);
     }
 }
 
@@ -86,7 +86,7 @@ public sealed class PaymentHandler(ErpDbContext db, ILedger ledger) : DocumentHa
     {
         var items = await ItemsAsync(p, ct);
         foreach (var l in p.Lines) { var i = items[l.OpenItemId]; i.Paid -= l.Amount; i.Active = true; }
-        await ledger.ReverseAsync("payments", p.Id, DateOnly.FromDateTime(DateTime.UtcNow), ct);
+        await ledger.ReverseAsync("payments", p.Id, db.Today, ct);
     }
 }
 

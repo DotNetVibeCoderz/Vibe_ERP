@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BagusErp.Kernel.Documents;
 
 /// <summary>Comments, attachments, history and notifications.</summary>
-public sealed class CollaborationService(ErpDbContext db, ErpContext ctx, TypeRegistry types, EntityService entities, IFileStorage storage)
+public sealed class CollaborationService(ErpDbContext db, ErpContext ctx, TypeRegistry types, EntityService entities, IFileStorage storage, IEnumerable<IFileScanner> scanners)
 {
     public const long MaxFileSize = 20 * 1024 * 1024;
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -55,7 +55,22 @@ public sealed class CollaborationService(ErpDbContext db, ErpContext ctx, TypeRe
         fileName = Path.GetFileName(fileName);
         if (size > MaxFileSize) throw new ValidationException("The file is larger than 20 MB.");
         if (!AllowedExtensions.Contains(Path.GetExtension(fileName))) throw new ValidationException($"Files of type '{Path.GetExtension(fileName)}' are not allowed.");
-        var file = await storage.SaveAsync(data, new FileMeta(ctx.TenantId, fileName, contentType), ct);
+        // Buffered: the scanner and the storage both read it, and the real size counts, not the announced one.
+        using var copy = new MemoryStream();
+        var chunk = new byte[81920];
+        for (int n; (n = await data.ReadAsync(chunk, ct)) > 0;)
+        {
+            copy.Write(chunk, 0, n);
+            if (copy.Length > MaxFileSize) throw new ValidationException("The file is larger than 20 MB.");
+        }
+        size = copy.Length;
+        foreach (var scanner in scanners)
+        {
+            copy.Position = 0;
+            if (await scanner.ScanAsync(copy, ct) is { } threat) throw new ValidationException($"The file was refused: {threat}.");
+        }
+        copy.Position = 0;
+        var file = await storage.SaveAsync(copy, new FileMeta(ctx.TenantId, fileName, contentType), ct);
         var a = new Attachment { TypeKey = key, RecordId = id, FileName = fileName, ContentType = contentType, Size = size, StorageKey = file.Key, UploadedBy = ctx.DisplayName, At = DateTime.UtcNow };
         db.Add(a);
         await db.SaveChangesAsync(ct);

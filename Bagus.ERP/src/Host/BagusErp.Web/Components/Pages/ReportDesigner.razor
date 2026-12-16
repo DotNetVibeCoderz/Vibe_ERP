@@ -36,6 +36,6 @@
         (_measures, _filters, _formulas) = ([.. s.Measures.Select(m => new Row(m.Function, m.Field))], [.. s.Filters.Select(f => new Row(f.Field, f.Op, f.Value))], [.. s.Formulas.Select(f => new Row(f.Name, f.Expression))]);
         await PreviewAsync();
     }
-    private Task PreviewAsync() => Ui.Try(async sp => { var (f, t) = PeriodPicker.Default; _preview = await sp.GetRequiredService<ReportEngine>().RunAsync(_name, Spec, f, t); });
+    private Task PreviewAsync() => Ui.Try(async sp => { var (f, t) = PeriodPicker.Default(Today); _preview = await sp.GetRequiredService<ReportEngine>().RunAsync(_name, Spec, f, t); });
     private Task SaveAsync() => Ui.Try(async sp => { var e = sp.GetRequiredService<ReportEngine>(); _id = await e.SaveAsync(_id, _name, Spec); _saved = await e.SavedAsync(); }, "Report saved");
 }

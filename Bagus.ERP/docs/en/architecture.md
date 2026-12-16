@@ -53,7 +53,9 @@ Where the build differs from [solution-design.md](../../solution-design.md), thi
 | Application services and a small outbox instead of Mediator and Wolverine | Every channel already shares the services. The outbox needs about 100 lines and no broker |
 | Blazor Interactive Server instead of Auto | One way to load data and one place for permissions. Cost: a live connection per user, no offline use |
 | EF Core queries instead of Dapper for reports | Tenant and company filters apply automatically. Reports measure well below the target |
-| Cookie, bearer token and client credentials instead of OpenIddict | Enough for one installation. OIDC is on the roadmap |
+| Cookie, bearer token and client credentials instead of OpenIddict | Enough for one installation. People can sign in through an external OIDC provider; Bagus ERP is not a provider itself |
+| Stock balances are locked together, in one fixed order, at the start of posting | With one lock per line, 300 people sharing 200 items waited up to 30 seconds. See [Progress.md](../../Progress.md) |
+| Extra services speak plain protocols (SMTP, ClamAV INSTREAM, OIDC) | No vendor SDK in the kernel; tests use small fakes, CI uses the real programs |
 | MigraDoc and PDFsharp **6.2** | MIT licence. Later versions changed to AGPL, so do not upgrade |
 | Ids from `SequentialId` | UUIDv7 that always increases within a process. FIFO layers and cursors rely on the order |
 | SQL Server stores ids as `binary(16)` | It sorts `uniqueidentifier` by its last bytes, which would lose the time order |

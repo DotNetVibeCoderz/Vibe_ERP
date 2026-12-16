@@ -18,7 +18,7 @@
     [Parameter] public string? Key { get; set; }
     private TableModel? _model; private DateOnly _from, _to; private string? _loaded;
     private List<(string Key, string Title, string Group)> _list = [];
-    protected override void OnInitialized() => (_from, _to) = PeriodPicker.Default;
+    protected override void OnInitialized() => (_from, _to) = PeriodPicker.Default(Today);
     protected override async Task OnParametersSetAsync()
     {
         if (_loaded == (Key ?? "")) return;

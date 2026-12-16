@@ -340,9 +340,9 @@ public class FlowTests(ErpFixture erp) : IClassFixture<ErpFixture>
         var auth = erp.Services.GetRequiredService<AuthService>();
         var role = erp.Admin.RoleIds.First();
         await erp.Run<UserService>(s => s.SaveUserAsync(new User { UserName = "locked", DisplayName = "L", RoleIds = [role] }, "Rahasia123!"));
-        Assert.NotNull(await auth.SignInAsync("locked", "Rahasia123!", "x"));
-        for (var i = 0; i < 5; i++) Assert.Null(await auth.SignInAsync("locked", "salah", "x"));
-        Assert.Null(await auth.SignInAsync("locked", "Rahasia123!", "x"));
+        Assert.NotNull((await auth.SignInAsync("locked", "Rahasia123!", "x")).Principal);
+        for (var i = 0; i < 5; i++) Assert.Null((await auth.SignInAsync("locked", "salah", "x")).Principal);
+        Assert.Null((await auth.SignInAsync("locked", "Rahasia123!", "x")).Principal);
     }
 }
 

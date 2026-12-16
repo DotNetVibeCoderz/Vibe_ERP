@@ -6,7 +6,7 @@
 | Medium | Two or more web nodes, separate worker, separate database, Redis or Valkey |
 | Large | Kubernetes with the Helm chart and a managed database |
 
-What was tried: the published host starts in production mode on PostgreSQL, the separate worker delivers events, and the Helm chart passes `helm lint` and renders. The Docker images, the compose file, the systemd unit and a real cluster have not been run yet.
+What was tried: the published host runs in production mode on PostgreSQL, the separate worker delivers events, CI builds the Docker images and starts the compose file, and the Helm chart passes `helm lint` and renders. The systemd unit and a real cluster have not been run yet.
 
 ## Docker Compose
 
@@ -62,7 +62,7 @@ Logs go to standard output. Set `OTEL_EXPORTER_OTLP_ENDPOINT` for traces and met
 
 ## Backup and restore
 
-Back up three things together: the database, the file storage, and the `DataProtection:Path` folder (without it everyone has to sign in again).
+Back up three things together: the database, the file storage, and the `DataProtection:Path` folder (without it everyone has to sign in again and set up two-step sign-in again).
 
 ```bash
 pg_dump -Fc bagus > bagus-$(date +%F).dump
@@ -85,4 +85,6 @@ Migrations only go forward. To go back, restore the backup.
 - The first administrator password changed, demo mode off.
 - Secrets in environment variables or a secret store, not in files under source control.
 - `Plugins:Trusted` lists only plugins you reviewed.
-- Multi-factor sign-in and single sign-on are not built in yet. Until they are, limit access with a VPN or an identity-aware proxy when the server faces the internet.
+- `Security:RequireMfa` on, or single sign-on with a second step at the provider.
+- `Email:AllowedDomains` set when reports are sent by e-mail, and `Antivirus:Host` set when many people upload files.
+- `DataProtection:Path` readable by the service account only: its keys are not encrypted on disk.

@@ -8,7 +8,7 @@ ERP modular sumber terbuka untuk .NET 10 dan Blazor, lengkap dengan akuntansi da
 
 ![Dasbor eksekutif](docs/images/dashboard-id.png)
 
-> Versi 0.1.0 adalah rilis pertama. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
+> Versi 0.2 masih muda dan belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
 
 ## Coba sekarang
 
@@ -61,7 +61,7 @@ Perusahaan demonya menjual furnitur kantor dan memiliki transaksi saling terkait
 | --- | --- | --- |
 | [Mulai cepat](docs/id/getting-started.md) | [Administrasi](docs/id/administration.md) | [Arsitektur](docs/id/architecture.md) |
 | [Panduan pengguna](docs/id/user-guide.md) | [Konfigurasi](docs/id/configuration.md) | [API dan SDK](docs/id/api-and-sdks.md) |
-| [Akuntansi dan pajak](docs/id/accounting-and-tax.md) | [Deployment](docs/id/deployment.md) | [Plugin](docs/id/plugins.md) |
+| [Akuntansi dan pajak](docs/id/accounting-and-tax.md), [perbandingan dengan Odoo dan ERPNext](docs/id/comparison.md) | [Deployment](docs/id/deployment.md) | [Plugin](docs/id/plugins.md) |
 
 [Peta jalan](PLAN.md) · [Perkembangan](Progress.md) · [Catatan perubahan](CHANGELOG.md) · [Berkontribusi](CONTRIBUTING.md) · [Keamanan](SECURITY.md)
 
@@ -76,7 +76,7 @@ dotnet new bagus-webhook -n Penerima
 dotnet tool install -g BagusErp.Cli       # perintah bagus
 ```
 
-Paketnya belum ada di nuget.org. Untuk sementara, jalankan `dotnet pack Bagus.ERP.slnx -c Release -o artifacts` lalu tambahkan `--add-source ./artifacts`.
+Paketnya ada di [nuget.org](https://www.nuget.org/packages?q=BagusErp).
 
 ## Performa terukur
 
@@ -90,7 +90,20 @@ Satu laptop menjalankan web, server PostgreSQL, dan pembangkit beban sekaligus. 
 | Neraca | 7 ms | 24 ms |
 | Dasbor eksekutif, tanpa cache / FusionCache | 39 ms / 1,4 ms | 53 ms / 11 ms |
 
-Sekitar 60 dokumen terposting per detik dengan memori 290 MB. Setiap dokumen hanya berisi satu baris, jadi ini belum menguji target 50 baris di desain. Ulangi dengan `dotnet run -c Release --project tests/BagusErp.Perf -- http://127.0.0.1:5080 8 25`.
+Sekitar 60 dokumen terposting per detik dengan memori 290 MB. Setiap dokumen berisi satu baris.
+
+Laptop yang sama dengan **300 orang simulasi**, masing-masing bertindak setiap 2 sampai 12 detik. Dokumennya berisi 50 baris dari 200 barang yang sama, jadi semuanya berebut stok yang sama. Diukur tiga menit setelah satu menit awal, 85 panggilan per detik, tanpa galat:
+
+| Langkah | p50 | p95 | Target p95 |
+| --- | --- | --- | --- |
+| Membuat pesanan | 25 ms | 57 ms | |
+| Posting pengiriman | 58 ms | 164 ms | 500 ms |
+| Posting faktur | 51 ms | 88 ms | 500 ms |
+| Membaca pesanan | 4 ms | 10 ms | 200 ms |
+| Daftar 50 pesanan | 2 ms | 6 ms | 200 ms |
+| Neraca | 15 ms | 29 ms | |
+
+Pengujian ini lewat REST, tidak termasuk 300 layar peramban yang terbuka. Ulangi dengan `dotnet run -c Release --project tests/BagusErp.Perf -- http://127.0.0.1:5080 office 300 240`, atau `8 25` untuk tabel pertama. Naikkan `RateLimit:ApiPerMinute` lebih dulu.
 
 ## Lisensi dan kredit
 

@@ -54,8 +54,8 @@ public sealed class ProjectTask : MasterEntity
     [Field("Project", Order = 1, List = true, Required = true, Ref = "projects")] public Guid ProjectId { get; set; }
     [Field("Status", Order = 2, List = true)] public TaskState State { get; set; }
     [Field("Assignee", Order = 3, List = true, Ref = "employees")] public Guid? AssigneeId { get; set; }
-    [Field("Start", Order = 4, List = true)] public DateOnly Start { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
-    [Field("End", Order = 5, List = true)] public DateOnly End { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(7);
+    [Field("Start", Order = 4, List = true)] public DateOnly Start { get; set; } = ErpClock.DefaultToday;
+    [Field("End", Order = 5, List = true)] public DateOnly End { get; set; } = ErpClock.DefaultToday.AddDays(7);
 }
 
 [ErpType("timesheets", "Timesheets", Prefix = "TS", Icon = "Timer")]
@@ -70,7 +70,7 @@ public sealed class Timesheet : Document
 
 public sealed class TimesheetLine : DocumentLine
 {
-    [Field("Date", Order = 1, Required = true)] public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    [Field("Date", Order = 1, Required = true)] public DateOnly Date { get; set; } = ErpClock.DefaultToday;
     [Field("Task", Order = 2, Ref = "project-tasks")] public Guid? TaskId { get; set; }
     [Field("Description", Order = 3)] public string? Description { get; set; }
     [Field("Hours", Order = 4)] public decimal Hours { get; set; } = 1;

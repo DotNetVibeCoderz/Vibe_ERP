@@ -47,7 +47,7 @@ public abstract class Document : AuditableEntity, ICompanyOwned
 {
     public Guid CompanyId { get; set; }
     [Field("Number", Order = -20, List = true, ReadOnly = true), MaxLength(64)] public string DocNo { get; set; } = "";
-    [Field("Date", Order = -19, List = true, Required = true)] public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    [Field("Date", Order = -19, List = true, Required = true)] public DateOnly Date { get; set; } = ErpClock.DefaultToday;
     [Field("Status", Order = -10, List = true, ReadOnly = true)] public DocumentStatus Status { get; set; }
     [Field("Branch", Order = 800, Ref = "branches")] public Guid? BranchId { get; set; }
     [Field("Notes", Order = 900, Multiline = true)] public string? Notes { get; set; }
@@ -83,6 +83,7 @@ public class TradeLine : DocumentLine
     public decimal TaxBase { get; set; }
     [Field("Fulfilled", Order = 10, ReadOnly = true)] public decimal FulfilledQty { get; set; }
     [Field("Invoiced", Order = 11, ReadOnly = true)] public decimal InvoicedQty { get; set; }
+    [Field("Returned", Order = 12, ReadOnly = true)] public decimal ReturnedQty { get; set; }
     /// <summary>The order line this line fulfils or invoices.</summary>
     [Field("Source line", Order = 99, Hidden = true)] public Guid? SourceLineId { get; set; }
 }

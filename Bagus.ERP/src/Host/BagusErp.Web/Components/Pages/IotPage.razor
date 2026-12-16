@@ -19,7 +19,7 @@
             var r = await q.ReadingsAsync(d.Id, 60);
             // One measure per chart: the first one in the alarm rule, because the units differ.
             var field = r.LastOrDefault()?.Data.Select(x => x.Key).OrderBy(k => d.AlarmRule?.IndexOf(k) is >= 0 and var i ? i : 999).FirstOrDefault() ?? "";
-            list.Add((d, new ChartModel(d.Name, ChartKind.Line, [.. r.Select(x => x.At.AddHours(7).ToString("HH:mm"))], [new(field, [.. r.Select(x => J.Dec(x.Data[field]) ?? 0)])])));
+            list.Add((d, new ChartModel(d.Name, ChartKind.Line, [.. r.Select(x => ErpClock.ToLocal(x.At, Ui.Ctx.TimeZone).ToString("HH:mm"))], [new(field, [.. r.Select(x => J.Dec(x.Data[field]) ?? 0)])])));
         }
         _cards = list;
     }

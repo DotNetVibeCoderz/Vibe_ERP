@@ -14,7 +14,7 @@ namespace BagusErp.Finance;
 
 public sealed class FinanceModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("finance", "Finance", "0.1.0") { Icon = "AccountBalance", Order = 10 };
+    public ModuleManifest Manifest { get; } = new("finance", "Finance", "0.2.0") { Icon = "AccountBalance", Order = 10 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
@@ -51,7 +51,7 @@ public sealed class FinanceModule : IErpModule
         g.MapPost("/depreciation/{year:int}/{month:int}", async (DepreciationService s, int year, int month, CancellationToken ct) => new { Posted = await s.RunAsync(year, month, ct) }).WithSummary("Post depreciation up to a month");
         g.MapPost("/periods/{year:int}/{month:int}/close", async (PeriodService s, int year, int month, CancellationToken ct) => { await s.CloseAsync(year, month, ct); return Results.NoContent(); });
         g.MapPost("/periods/{year:int}/{month:int}/reopen", async (PeriodService s, int year, int month, CancellationToken ct) => { await s.ReopenAsync(year, month, ct); return Results.NoContent(); });
-        g.MapGet("/tax/{code}", (ITaxCalculator t, string code, decimal amount, DateOnly? date, CancellationToken ct) => t.CalculateAsync(code, amount, date ?? DateOnly.FromDateTime(DateTime.UtcNow), "IDR", ct)).WithSummary("Calculate tax for an amount and date");
+        g.MapGet("/tax/{code}", (ITaxCalculator t, ErpContext c, string code, decimal amount, DateOnly? date, CancellationToken ct) => t.CalculateAsync(code, amount, date ?? c.Today, "IDR", ct)).WithSummary("Calculate tax for an amount and date");
     }
 
     public void ContributeUi(IUiRegistry ui) => ui.AddMenu(new("finance", "Period closing", "/finance/periods", "EventBusy", "finance.periods.close", 90));

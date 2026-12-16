@@ -20,6 +20,17 @@ public sealed class Company : MasterEntity
     [Field("City", Order = 4)] public string? City { get; set; }
     [Field("Phone", Order = 5)] public string? Phone { get; set; }
     [Field("Email", Order = 6)] public string? Email { get; set; }
+    /// <summary>IANA name. Decides which day it is and how times are shown.</summary>
+    [Field("Time zone (e.g. Asia/Makassar)", Order = 7, Required = true), MaxLength(64)] public string TimeZone { get; set; } = ErpClock.DefaultTimeZone;
+}
+
+public sealed class CompanyRule : IRecordRule
+{
+    public Task CheckAsync(AuditableEntity record, CancellationToken ct)
+    {
+        var zone = ((Company)record).TimeZone;
+        return ErpClock.IsValid(zone) ? Task.CompletedTask : throw new BagusErp.Abstractions.ValidationException($"'{zone}' is not a known time zone. Use a name such as Asia/Jakarta, Asia/Makassar or Asia/Jayapura.");
+    }
 }
 
 [ErpType("branches", "Branches", Icon = "Store")]
@@ -69,6 +80,15 @@ public sealed class User : AuditableEntity
     [MaxLength(64)] public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
     [MaxLength(8)] public string Culture { get; set; } = "id";
     public List<Guid> RoleIds { get; set; } = [];
+    /// <summary>Encrypted authenticator secret; null when the second factor is off.</summary>
+    public string? MfaSecret { get; set; }
+    /// <summary>Time step of the last accepted code, so a code cannot be used twice.</summary>
+    public long MfaLastStep { get; set; }
+    /// <summary>Hashes of unused recovery codes.</summary>
+    public List<string> MfaRecovery { get; set; } = [];
+    /// <summary>"issuer|subject" at the identity provider, set on the first single sign-on.</summary>
+    [MaxLength(400)] public string? ExternalId { get; set; }
+    public bool EmailNotifications { get; set; } = true;
     /// <summary>Companies the user may switch to. Empty means all.</summary>
     public List<Guid> CompanyIds { get; set; } = [];
 }
@@ -154,6 +174,7 @@ public sealed class Notification : TenantEntity
     public string? Href { get; set; }
     public DateTime At { get; set; }
     public bool Read { get; set; }
+    public DateTime? EmailedAt { get; set; }
 }
 
 /// <summary>Discussion entry on any record.</summary>

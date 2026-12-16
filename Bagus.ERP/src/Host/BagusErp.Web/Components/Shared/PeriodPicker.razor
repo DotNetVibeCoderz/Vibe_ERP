@@ -11,13 +11,13 @@
     [Parameter] public DateOnly To { get; set; }
     [Parameter] public EventCallback<(DateOnly, DateOnly)> Changed { get; set; }
     private string _preset = "Last 12 months";
-    private static DateOnly Month => new(Today.Year, Today.Month, 1);
-    private static readonly Dictionary<string, Func<(DateOnly, DateOnly)>> Presets = new()
+    private static DateOnly Month(DateOnly d) => new(d.Year, d.Month, 1);
+    private static readonly Dictionary<string, Func<DateOnly, (DateOnly, DateOnly)>> Presets = new()
     {
-        ["Last 12 months"] = () => (Month.AddMonths(-11), Today), ["This month"] = () => (Month, Today), ["Last month"] = () => (Month.AddMonths(-1), Month.AddDays(-1)),
-        ["This quarter"] = () => (new(Today.Year, (Today.Month - 1) / 3 * 3 + 1, 1), Today), ["This year"] = () => (new(Today.Year, 1, 1), Today), ["Custom period"] = () => default
+        ["Last 12 months"] = d => (Month(d).AddMonths(-11), d), ["This month"] = d => (Month(d), d), ["Last month"] = d => (Month(d).AddMonths(-1), Month(d).AddDays(-1)),
+        ["This quarter"] = d => (new(d.Year, (d.Month - 1) / 3 * 3 + 1, 1), d), ["This year"] = d => (new(d.Year, 1, 1), d), ["Custom period"] = _ => default
     };
-    public static (DateOnly From, DateOnly To) Default => Presets["Last 12 months"]();
-    private Task PresetAsync(string? p) { _preset = p ?? _preset; return _preset == "Custom period" ? Task.CompletedTask : Changed.InvokeAsync(Presets[_preset]()); }
+    public static (DateOnly From, DateOnly To) Default(DateOnly today) => Presets["Last 12 months"](today);
+    private Task PresetAsync(string? p) { _preset = p ?? _preset; return _preset == "Custom period" ? Task.CompletedTask : Changed.InvokeAsync(Presets[_preset](Today)); }
     private Task SetAsync(DateOnly from, DateOnly to) { if (from == From && to == To) return Task.CompletedTask; _preset = "Custom period"; return Changed.InvokeAsync((from, to)); }
 }

@@ -2,14 +2,15 @@
 @page "/d/{Key}"
 @inherits ErpPage
 @inject TypeRegistry Types
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @if (_type is null) { <NotFound /> return; }
 <PageTitle>@T(_type.Meta.Title) · Bagus ERP</PageTitle>
 <div class="head"><h1>@T(_type.Meta.Title)</h1><span class="grow"></span>
     @if (!_type.IsDocument)
     {
         <MudMenu Label="@T("Export")" StartIcon="@Icons.Material.Outlined.Download" Variant="Variant.Outlined" Dense>
-            <MudMenuItem Href="@($"/api/v1/{Key}/export?format=Xlsx&search={Uri.EscapeDataString(_search ?? "")}")" data-enhance-nav="false" ForceLoad>Excel (.xlsx)</MudMenuItem>
-            <MudMenuItem Href="@($"/api/v1/{Key}/export?format=Csv&search={Uri.EscapeDataString(_search ?? "")}")" ForceLoad>CSV (.csv)</MudMenuItem>
+            <MudMenuItem Href="@($"/api/v1/{Key}/export?format=Xlsx{QueryString}")" data-enhance-nav="false" ForceLoad>Excel (.xlsx)</MudMenuItem>
+            <MudMenuItem Href="@($"/api/v1/{Key}/export?format=Csv{QueryString}")" ForceLoad>CSV (.csv)</MudMenuItem>
         </MudMenu>
         @if (CanCreate) { <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Upload" OnClick="() => _import = true">@T("Import")</MudButton> }
     }
@@ -25,73 +26,185 @@
                 @foreach (var s in Enum.GetValues<DocumentStatus>()) { <button class="@(_status == s ? "on" : "")" @onclick="() => StatusAsync(s)">@T(s.ToString())</button> }
             </div>
         }
+        <span class="grow"></span>
+        <select class="cell fit" value="@(_group?.Name ?? "")" @onchange="e => GroupByAsync((string?)e.Value)" aria-label="@T("Group by")">
+            <option value="">@T("No grouping")</option>
+            @foreach (var f in _fields.Where(f => f.Kind != FieldKind.DateTime)) { <option value="@f.Name">@T("Group by {0}", T(f.Meta.Label))</option> }
+        </select>
+        <button class="chip @(_showFilters ? "on" : "")" @onclick="() => _showFilters = !_showFilters" aria-pressed="@_showFilters">@T("Column filters")@(_filters.Count > 0 ? $" ({_filters.Count})" : "")</button>
+        @if (_filters.Count > 0) { <button class="chip" @onclick="ClearAsync">@T("Clear filters")</button> }
     </div>
-    <div class="table-wrap">
+    <div class="table-wrap @(Scrolling ? "scrolling" : "")" @key="Key">
         <table class="grid rows">
-            <thead><tr>@foreach (var f in _fields) { <th class="@(IsNumber(f) ? "n" : "")"><button @onclick="() => SortAsync(f.Name)">@T(f.Meta.Label)@(_sort == f.Name ? (_desc ? " ↓" : " ↑") : "")</button></th> }</tr></thead>
+            <thead>
+                <tr>@foreach (var f in _fields) { <th class="@(IsNumber(f) ? "n" : "")" aria-sort="@(_sort == f.Name ? (_desc ? "descending" : "ascending") : "none")"><button @onclick="() => SortAsync(f.Name)">@T(f.Meta.Label)@(_sort == f.Name ? (_desc ? " ↓" : " ↑") : "")</button></th> }</tr>
+                @if (_showFilters) { <tr class="filter-row">@foreach (var f in _fields) { <th @key="f.Name">@Filter(f)</th> }</tr> }
+            </thead>
             <tbody>
-                @foreach (var r in _rows)
+                @if (_group is { } by)
                 {
-                    <tr @key="@r["id"]" @onclick="@(() => Nav.NavigateTo($"{Base}/{r["id"]}"))">
-                        @for (var i = 0; i < _fields.Length; i++)
+                    foreach (var g in _groups)
+                    {
+                        <tr class="group" @key="g.Item.Filter" @onclick="() => ToggleAsync(g)"><td colspan="@_fields.Length"><button aria-expanded="@(g.Rows is not null)"><MudIcon Icon="@(g.Rows is null ? Icons.Material.Outlined.ChevronRight : Icons.Material.Outlined.ExpandMore)" Size="Size.Small" />@T(by.Meta.Label): <b>@GroupName(by, g.Item.Value)</b><span class="quiet">@T("{0} records", g.Item.Count)</span></button></td></tr>
+                        @if (g.Rows is { } rows)
                         {
-                            var f = _fields[i]; var v = r.GetValueOrDefault(f.Name);
-                            <td class="@(IsNumber(f) ? "n" : "")">
-                                @if (i == 0) { <a href="@($"{Base}/{r["id"]}")" @onclick:stopPropagation>@Ui.Show(f, v)</a> }
-                                else if (v is DocumentStatus s) { <span class="status @s.ToString().ToLowerInvariant()">@T(s.ToString())</span> }
-                                else { @Ui.Show(f, v) }
-                            </td>
+                            foreach (var r in rows) { @Row(r) }
+                            if (rows.Count < g.Item.Count) { <tr class="more" @key="@(g.Item.Filter + "+")"><td colspan="@_fields.Length"><button class="link" @onclick="() => MoreAsync(g)">@T("Show more ({0} left)", g.Item.Count - rows.Count)</button></td></tr> }
                         }
-                    </tr>
+                    }
                 }
+                else if (Scrolling) { <Virtualize @ref="_scroller" ItemsProvider="ProvideAsync" Context="r" ItemSize="41" OverscanCount="8" SpacerElement="tr"><ItemContent>@Row(r)</ItemContent><Placeholder><tr><td colspan="@_fields.Length" class="quiet">…</td></tr></Placeholder></Virtualize> }
+                else { foreach (var r in _rows) { @Row(r) } }
             </tbody>
         </table>
-        @if (_loaded && _rows.Count == 0) { <div class="empty small"><p>@(string.IsNullOrEmpty(_search) && _status is null ? T("Nothing here yet.") : T("No record matches the filter."))</p>@if (CanCreate) { <MudButton Href="@($"{Base}/new")" Color="Color.Primary">@T("Create the first one")</MudButton> }</div> }
+        @if (_loaded && _total == 0) { <div class="empty small"><p>@(string.IsNullOrEmpty(_search) && _status is null && _filters.Count == 0 ? T("Nothing here yet.") : T("No record matches the filter."))</p>@if (CanCreate) { <MudButton Href="@($"{Base}/new")" Color="Color.Primary">@T("Create the first one")</MudButton> }</div> }
     </div>
-    <div class="pager"><span>@T("{0} records", _total)</span><span class="grow"></span>
-        <MudIconButton Icon="@Icons.Material.Outlined.ChevronLeft" Size="Size.Small" Disabled="_page == 0" OnClick="() => PageAsync(-1)" aria-label="@T("Previous page")" /><span>@(_page + 1) / @Math.Max(1, (_total + PageSize - 1) / PageSize)</span>
-        <MudIconButton Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" Disabled="(_page + 1) * PageSize >= _total" OnClick="() => PageAsync(1)" aria-label="@T("Next page")" /></div>
+    <div class="pager"><span>@T("{0} records", _total)</span>
+        <select class="cell fit" value="@_size" @onchange="e => SizeAsync(int.Parse((string)e.Value!))" aria-label="@T("Rows per page")">
+            @foreach (var n in new[] { 25, 50, 100, 250 }) { <option value="@n">@T("{0} per page", n)</option> }
+            <option value="0">@T("Continuous scrolling")</option>
+        </select>
+        <span class="grow"></span>
+        @if (_group is null && !Scrolling)
+        {
+            <MudIconButton Icon="@Icons.Material.Outlined.FirstPage" Size="Size.Small" Disabled="_page == 0" OnClick="() => PageAsync(0)" aria-label="@T("First page")" />
+            <MudIconButton Icon="@Icons.Material.Outlined.ChevronLeft" Size="Size.Small" Disabled="_page == 0" OnClick="() => PageAsync(_page - 1)" aria-label="@T("Previous page")" /><span>@(_page + 1) / @Pages</span>
+            <MudIconButton Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" Disabled="_page + 1 >= Pages" OnClick="() => PageAsync(_page + 1)" aria-label="@T("Next page")" />
+            <MudIconButton Icon="@Icons.Material.Outlined.LastPage" Size="Size.Small" Disabled="_page + 1 >= Pages" OnClick="() => PageAsync(Pages - 1)" aria-label="@T("Last page")" />
+        }</div>
 </div>
 @if (!_type.IsDocument && _import) { <ImportDialog Type="_type" @bind-Visible="_import" Imported="ReloadAsync" /> }
 @code {
+    private sealed class Group(ListGroup item) { public ListGroup Item => item; public List<Dictionary<string, object?>>? Rows { get; set; } }
+    private const string SizeKey = "list.page-size";
     [Parameter] public string Key { get; set; } = "";
-    private const int PageSize = 25;
     private ErpTypeDescriptor? _type;
     private FieldDescriptor[] _fields = [];
     private List<Dictionary<string, object?>> _rows = [];
+    private List<Group> _groups = [];
+    private readonly Dictionary<string, string> _filters = [];
+    private Virtualize<Dictionary<string, object?>>? _scroller;
+    private FieldDescriptor? _group;
     private string? _search, _sort, _loadedKey;
-    private bool _desc, _loaded, _import;
-    private int _page, _total;
+    private bool _desc, _loaded, _import, _showFilters;
+    private int _page, _total, _size = -1;
     private DocumentStatus? _status;
+    private bool Scrolling => _size == 0;
+    private int Pages => Math.Max(1, (_total + _size - 1) / Math.Max(1, _size));
     private string Base => $"/{(_type!.IsDocument ? "d" : "m")}/{Key}";
     private bool CanCreate => !_type!.Meta.ReadOnly && Ui.Can(_type.Permission("create"));
     private static bool IsNumber(FieldDescriptor f) => f.Kind is FieldKind.Decimal or FieldKind.Integer;
 
-    protected override Task OnParametersSetAsync()
+    private RenderFragment Row(Dictionary<string, object?> r) => @<tr @key="@r["id"]" @onclick="@(() => Nav.NavigateTo($"{Base}/{r["id"]}"))">
+        @for (var i = 0; i < _fields.Length; i++)
+        {
+            var f = _fields[i]; var v = r.GetValueOrDefault(f.Name);
+            <td class="@(IsNumber(f) ? "n" : "")">
+                @if (i == 0) { <a href="@($"{Base}/{r["id"]}")" @onclick:stopPropagation>@Ui.Show(f, v)</a> }
+                else if (v is DocumentStatus s) { <span class="status @s.ToString().ToLowerInvariant()">@T(s.ToString())</span> }
+                else { @Ui.Show(f, v) }
+            </td>
+        }
+    </tr>;
+
+    private RenderFragment Filter(FieldDescriptor f) => @<text>@switch (f.Kind)
     {
-        if (_loadedKey == Key) return Task.CompletedTask;
+        case FieldKind.Bool or FieldKind.Choice:
+            <select class="cell" value="@Value(f)" @onchange="e => FilterAsync(f, (string?)e.Value)" aria-label="@T("Filter {0}", T(f.Meta.Label))"><option value="">@T("All")</option>
+                @if (f.Kind == FieldKind.Bool) { <option value="true">@T("Yes")</option><option value="false">@T("No")</option> }
+                @foreach (var c in f.Choices) { <option value="@c">@T(c)</option> }</select>
+            break;
+        case FieldKind.Date or FieldKind.DateTime:
+            var range = Value(f).Split(".."); var low = range[0]; var high = range.Length > 1 ? range[1] : "";
+            <div class="range"><input class="cell" type="date" value="@low" @onchange="e => RangeAsync(f, (string?)e.Value, high)" aria-label="@T("{0} from", T(f.Meta.Label))" /><input class="cell" type="date" value="@high" @onchange="e => RangeAsync(f, low, (string?)e.Value)" aria-label="@T("{0} to", T(f.Meta.Label))" /></div>
+            break;
+        default:
+            <input class="cell" value="@Value(f)" @onchange="e => FilterAsync(f, (string?)e.Value)" placeholder="@(IsNumber(f) ? T(">100 or 10..50") : T("Contains"))" aria-label="@T("Filter {0}", T(f.Meta.Label))" />
+            break;
+    }</text>;
+
+    private string Value(FieldDescriptor f) => _filters.GetValueOrDefault(f.Name, "");
+    private string GroupName(FieldDescriptor f, object? v) => v switch { null => T("(empty)"), DateOnly d => d.ToString("MMMM yyyy"), bool b => T(b ? "Yes" : "No"), _ => Ui.Show(f, v) };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedKey == Key) return;
         _loadedKey = Key;
         _type = Types.Find(Key);
         if (_type is not null && (Nav.ToBaseRelativePath(Nav.Uri).StartsWith("d/") != _type.IsDocument || !Ui.Can(_type.Permission("read")))) _type = null;
-        if (_type is null) return Task.CompletedTask;
+        if (_type is null) return;
         _fields = [.. _type.Fields.Where(f => f.Meta.List && (f.Meta.Permission is null || Ui.Can(f.Meta.Permission)))];
-        (_rows, _search, _sort, _desc, _page, _status, _loaded, _import) = ([], null, null, false, 0, null, false, false);
-        return LoadAsync();
+        _filters.Clear();
+        (_rows, _groups, _group, _search, _sort, _desc, _page, _status, _loaded, _import) = ([], [], null, null, null, false, 0, null, false, false);
+        if (_size < 0) await Ui.Try(async sp => _size = await sp.GetRequiredService<ParameterService>().GetDecimalAsync(SizeKey, 25) is var n ? (int)n : 25);
+        if (_size < 0) _size = 25;
+        await LoadAsync();
     }
 
     private Task ReloadAsync() { _page = 0; return LoadAsync(); }
-    private Task PageAsync(int d) { _page += d; return LoadAsync(); }
+    private Task PageAsync(int p) { _page = Math.Clamp(p, 0, Pages - 1); return LoadAsync(); }
     private Task StatusAsync(DocumentStatus? s) { _status = s; return ReloadAsync(); }
     private Task SortAsync(string f) { _desc = _sort == f && !_desc; _sort = f; return ReloadAsync(); }
+    private Task ClearAsync() { _filters.Clear(); return ReloadAsync(); }
+    private Task GroupByAsync(string? name) { _group = Array.Find(_fields, f => f.Name == name); return ReloadAsync(); }
+    private Task FilterAsync(FieldDescriptor f, string? v)
+    {
+        v = v?.Trim();
+        if (string.IsNullOrEmpty(v)) _filters.Remove(f.Name);
+        else _filters[f.Name] = IsNumber(f) ? v.Replace(" ", "").Replace(',', '.') : v;
+        return ReloadAsync();
+    }
+    private Task RangeAsync(FieldDescriptor f, string? low, string? high) => FilterAsync(f, string.IsNullOrEmpty(low) && string.IsNullOrEmpty(high) ? null : $"{low}..{high}");
+
+    private async Task SizeAsync(int size)
+    {
+        _size = size;
+        await Ui.Try(sp => sp.GetRequiredService<ParameterService>().SetAsync(SizeKey, size.ToString(), null, Ui.Ctx.UserId));
+        await ReloadAsync();
+    }
+
+    private ListQuery Query(string? groupFilter = null)
+    {
+        var f = new Dictionary<string, string>(_filters);
+        if (_status is not null) f["status"] = _status.ToString()!;
+        if (groupFilter is not null) f[_group!.Name] = f.TryGetValue(_group.Name, out var own) ? $"{own} && {groupFilter}" : groupFilter;
+        return new() { Search = _search, Sort = _sort, Desc = _desc, Filters = f };
+    }
+
+    private string QueryString => $"&search={Uri.EscapeDataString(_search ?? "")}" + (_sort is null ? "" : $"&sort={_sort}&desc={(_desc ? "true" : "false")}") + string.Concat(_filters.Select(f => $"&f.{f.Key}={Uri.EscapeDataString(f.Value)}"));
+
+    private async Task<ListResult> FetchAsync(IServiceProvider sp, ListQuery q)
+    {
+        var r = await sp.GetRequiredService<EntityService>().ListAsync(Key, q);
+        await Ui.LoadNamesAsync(sp, _fields.Where(f => f.Meta is { Ref: not null, RefByCode: false }).SelectMany(f => r.Items.Select(i => (f.Meta.Ref!, i.GetValueOrDefault(f.Name) as Guid? ?? Guid.Empty))));
+        return r;
+    }
 
     private async Task LoadAsync()
     {
-        await Ui.Try(async sp =>
+        if (_group is { } g)
+            await Ui.Try(async sp =>
+            {
+                var found = await sp.GetRequiredService<EntityService>().GroupAsync(Key, g.Name, Query());
+                if (g.Meta is { Ref: not null, RefByCode: false }) await Ui.LoadNamesAsync(sp, found.Select(x => (g.Meta.Ref!, x.Value as Guid? ?? Guid.Empty)));
+                (_groups, _total) = ([.. found.Select(x => new Group(x))], found.Sum(x => x.Count));
+            });
+        else if (Scrolling)
         {
-            var r = await sp.GetRequiredService<EntityService>().ListAsync(Key, new ListQuery { Search = _search, Sort = _sort, Desc = _desc, Skip = _page * PageSize, Take = PageSize, WithTotal = true, Filters = _status is null ? null : new Dictionary<string, string> { ["status"] = _status.ToString()! } });
-            await Ui.LoadNamesAsync(sp, _fields.Where(f => f.Meta is { Ref: not null, RefByCode: false }).SelectMany(f => r.Items.Select(i => (f.Meta.Ref!, i.GetValueOrDefault(f.Name) as Guid? ?? Guid.Empty))));
-            (_rows, _total) = (r.Items, r.Total ?? 0);
-        });
-        _loaded = true;
+            if (_scroller is not null) await _scroller.RefreshDataAsync();
+        }
+        else await Ui.Try(async sp => { var r = await FetchAsync(sp, Query() with { Skip = _page * _size, Take = _size, WithTotal = true }); (_rows, _total) = (r.Items, r.Total ?? 0); });
+        _loaded = _loaded || _group is not null || !Scrolling; // when scrolling, the first rows arrive later
     }
+
+    private async ValueTask<ItemsProviderResult<Dictionary<string, object?>>> ProvideAsync(ItemsProviderRequest q)
+    {
+        ListResult? r = null;
+        await Ui.Try(async sp => r = await FetchAsync(sp, Query() with { Skip = q.StartIndex, Take = Math.Clamp(q.Count, 1, 500), WithTotal = true }));
+        if (!_loaded || _total != (r?.Total ?? 0)) { (_loaded, _total) = (true, r?.Total ?? 0); StateHasChanged(); }
+        return new(r?.Items ?? [], _total);
+    }
+
+    private Task ToggleAsync(Group g) { if (g.Rows is null) { g.Rows = []; return MoreAsync(g); } g.Rows = null; return Task.CompletedTask; }
+    private Task MoreAsync(Group g) => Ui.Try(async sp => g.Rows!.AddRange((await FetchAsync(sp, Query(g.Item.Filter) with { Skip = g.Rows.Count, Take = 50 })).Items));
 }

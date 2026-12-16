@@ -14,7 +14,7 @@
         <MudDatePicker Date="J.Date(Data[Name])" DateChanged="@(v => Set(v?.ToString("yyyy-MM-dd")))" DateFormat="dd/MM/yyyy" Editable Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@Aria" />
         break;
     case FieldKind.DateTime:
-        <MudTextField T="string" Value="@(DateTime.TryParse(J.Str(Data[Name]), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal, out var d) ? Services.Ui.Time(d) : "")" Label="@Caption" ReadOnly Margin="Margin.Dense" Variant="Variant.Outlined" />
+        <MudTextField T="string" Value="@(DateTime.TryParse(J.Str(Data[Name]), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal, out var d) ? Ui.Time(d) : "")" Label="@Caption" ReadOnly Margin="Margin.Dense" Variant="Variant.Outlined" />
         break;
     case FieldKind.Choice:
         <MudSelect T="string" Value="J.Str(Data[Name])" ValueChanged="v => Set(v)" Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => v is null ? "" : T(v))" aria-label="@Aria">

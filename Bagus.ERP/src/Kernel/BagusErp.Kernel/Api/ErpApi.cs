@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using BagusErp.Abstractions;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Documents;
+using BagusErp.Kernel.Email;
 using BagusErp.Kernel.Metadata;
 using BagusErp.Kernel.Platform;
 using BagusErp.Kernel.Reporting;
@@ -33,6 +34,7 @@ public static class ErpApi
         api.MapGet("/meta/me", (ErpContext c) => new { c.UserName, c.DisplayName, c.CompanyId, c.BranchId, c.Permissions, c.ApprovalLimit }).WithTags("Meta").WithSummary("The caller and its permissions");
         foreach (var t in types.All) MapType(api, t);
         MapPlatform(api);
+        api.MapReportSchedules();
         foreach (var m in modules.Modules) m.MapEndpoints(api);
         return api;
     }
@@ -40,6 +42,7 @@ public static class ErpApi
     private static TypeSchema Schema(ErpTypeDescriptor t) => new(t.Key, t.Meta.Title, t.Module, t.IsDocument, [.. t.Fields.Select(Schema)], [.. t.LineFields.Select(Schema)]);
     private static FieldSchema Schema(FieldDescriptor f) => new(f.Name, f.Meta.Label, f.Kind.ToString(), f.Meta.Required, f.Meta.ReadOnly, f.Meta.Ref, f.Choices);
 
+    private static Dictionary<string, string> Filters(HttpRequest r) => r.Query.Where(q => q.Key.StartsWith("f.")).ToDictionary(q => q.Key[2..], q => q.Value.ToString());
     private static IResult File(ExportFile f) => Results.File(f.Data, f.ContentType, f.FileName);
 
     private static void MapType(RouteGroupBuilder api, ErpTypeDescriptor t)
@@ -50,8 +53,10 @@ public static class ErpApi
             s.ListAsync(key, new ListQuery
             {
                 Search = search, Cursor = cursor, Take = take ?? 50, Skip = skip ?? 0, Sort = sort, Desc = desc ?? false, WithTotal = total ?? false, From = from, To = to,
-                Filters = req.Query.Where(q => q.Key.StartsWith("f.")).ToDictionary(q => q.Key[2..], q => q.Value.ToString())
+                Filters = Filters(req)
             }, ct)).WithSummary($"List {t.Meta.Title.ToLowerInvariant()}. Filter with f.{{field}}=value").WithName($"list-{key}");
+        g.MapGet("/groups", (HttpRequest req, EntityService s, string by, string? search, DateOnly? from, DateOnly? to, CancellationToken ct) =>
+            s.GroupAsync(key, by, new ListQuery { Search = search, From = from, To = to, Filters = Filters(req) }, ct)).WithSummary("Count the rows per value of a field; dates per month");
         g.MapGet("/lookup", (EntityService s, string? search, CancellationToken ct) => s.LookupAsync(key, search, 20, ct)).WithSummary("Search by code or name");
         g.MapGet("/{id:guid}", (EntityService s, Guid id, CancellationToken ct) => s.GetAsync(key, id, ct)).WithSummary("Get one record").WithName($"get-{key}");
         g.MapGet("/{id:guid}/comments", (CollaborationService s, Guid id, CancellationToken ct) => s.CommentsAsync(key, id, ct));
@@ -64,7 +69,7 @@ public static class ErpApi
             return await s.AttachAsync(key, id, file.FileName, file.ContentType, data, file.Length, ct);
         });
         if (!t.IsDocument)
-            g.MapGet("/export", async (DataTransferService s, string? format, string? search, CancellationToken ct) => File(await s.ExportAsync(key, Format(FileFormat.Xlsx, format), new ListQuery { Search = search }, ct))).WithSummary("Export as Excel or CSV");
+            g.MapGet("/export", async (HttpRequest req, DataTransferService s, string? format, string? search, string? sort, bool? desc, CancellationToken ct) => File(await s.ExportAsync(key, Format(FileFormat.Xlsx, format), new ListQuery { Search = search, Sort = sort, Desc = desc ?? false, Filters = Filters(req) }, ct))).WithSummary("Export as Excel or CSV, with the filters and order of the list");
         if (t.Meta.ReadOnly) return;
 
         if (t.IsDocument)
@@ -97,19 +102,19 @@ public static class ErpApi
 
         var d = api.MapGroup("/dashboards").WithTags("Dashboards");
         d.MapGet("/", async (DashboardService s, CancellationToken ct) => (await s.ListAsync(ct)).Select(x => new { x.Key, x.Title }));
-        d.MapGet("/{key}", (DashboardService s, string key, DateOnly? from, DateOnly? to, CancellationToken ct) => s.BuildAsync(key, From(from), To(to), ct));
+        d.MapGet("/{key}", (DashboardService s, ErpContext c, string key, DateOnly? from, DateOnly? to, CancellationToken ct) => s.BuildAsync(key, From(from, c), To(to, c), ct));
         d.MapGet("/{key}/export", async (DashboardService s, Exporter x, ErpDbContext db, ErpContext c, string key, string? format, DateOnly? from, DateOnly? to, CancellationToken ct) =>
         {
             var company = await db.Set<Company>().Where(o => o.Id == c.CompanyId).Select(o => o.Name).FirstOrDefaultAsync(ct);
-            return File(x.Dashboard(await s.BuildAsync(key, From(from), To(to), ct), Format(ExportFormat.Pdf, format), company));
+            return File(x.Dashboard(await s.BuildAsync(key, From(from, c), To(to, c), ct), Format(ExportFormat.Pdf, format), company));
         }).WithSummary("Export a dashboard as PDF or Excel");
 
         var r = api.MapGroup("/reports").WithTags("Reports");
         r.MapGet("/", async (IEnumerable<IReportProvider> built, ReportEngine e, ErpContext c, CancellationToken ct) =>
             built.Where(p => c.Can(p.Permission)).Select(p => new { p.Key, p.Title }).Concat((await e.SavedAsync(ct)).Select(s => new { Key = s.Id.ToString(), Title = s.Name })));
-        r.MapGet("/{key}", (ReportRunner s, string key, DateOnly? from, DateOnly? to, CancellationToken ct) => s.RunAsync(key, From(from), To(to), ct));
-        r.MapGet("/{key}/export", async (ReportRunner s, Exporter x, string key, string? format, DateOnly? from, DateOnly? to, CancellationToken ct) =>
-            File(x.Table(await s.RunAsync(key, From(from), To(to), ct), Format(ExportFormat.Xlsx, format), $"{From(from):dd MMM yyyy} – {To(to):dd MMM yyyy}"))).WithSummary("Export a report as PDF, Excel or CSV");
+        r.MapGet("/{key}", (ReportRunner s, ErpContext c, string key, DateOnly? from, DateOnly? to, CancellationToken ct) => s.RunAsync(key, From(from, c), To(to, c), ct));
+        r.MapGet("/{key}/export", async (ReportRunner s, Exporter x, ErpContext c, string key, string? format, DateOnly? from, DateOnly? to, CancellationToken ct) =>
+            File(x.Table(await s.RunAsync(key, From(from, c), To(to, c), ct), Format(ExportFormat.Xlsx, format), $"{From(from, c):dd MMM yyyy} – {To(to, c):dd MMM yyyy}"))).WithSummary("Export a report as PDF, Excel or CSV");
         r.MapPost("/preview", (ReportEngine e, ReportSpec spec, DateOnly? from, DateOnly? to, CancellationToken ct) => e.RunAsync("Preview", spec, from, to, ct)).WithSummary("Run an ad-hoc report");
 
         var m = api.MapGroup("/custom/{key}").WithTags("Custom entities");
@@ -121,12 +126,11 @@ public static class ErpApi
         api.MapGet("/audit/verify", (AuditService s, CancellationToken ct) => s.VerifyAsync(ct)).WithTags("Audit").WithSummary("Check the audit hash chain");
     }
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
     /// <summary>Accepts "csv", "Csv" or "CSV".</summary>
     private static T Format<T>(T fallback, string? value) where T : struct, Enum =>
         string.IsNullOrEmpty(value) ? fallback : Enum.TryParse<T>(value, true, out var f) && Enum.IsDefined(f) ? f : throw new ValidationException($"'{value}' is not a supported format.");
-    private static DateOnly From(DateOnly? d) => d ?? new DateOnly(Today.Year, 1, 1);
-    private static DateOnly To(DateOnly? d) => d ?? Today;
+    private static DateOnly From(DateOnly? d, ErpContext c) => d ?? new DateOnly(c.Today.Year, 1, 1);
+    private static DateOnly To(DateOnly? d, ErpContext c) => d ?? c.Today;
 }
 
 /// <summary>Runs built-in and saved reports by key.</summary>

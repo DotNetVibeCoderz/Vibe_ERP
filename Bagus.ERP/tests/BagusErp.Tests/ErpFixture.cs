@@ -6,6 +6,7 @@ using BagusErp.Composition;
 using BagusErp.Data.PostgreSql;
 using BagusErp.Data.Sqlite;
 using BagusErp.Data.SqlServer;
+using BagusErp.Email.Smtp;
 using BagusErp.Finance.Domain;
 using BagusErp.Kernel;
 using BagusErp.Kernel.Data;
@@ -25,7 +26,7 @@ namespace BagusErp.Tests;
 /// </summary>
 public class ErpFixture : IAsyncLifetime
 {
-    public static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    public static readonly DateOnly Today = ErpClock.DefaultToday;
     private readonly string _name = "bagus_test_" + Guid.NewGuid().ToString("N")[..12];
     public ServiceProvider Services { get; private set; } = null!;
     public ErpContext Admin { get; private set; } = null!;
@@ -50,6 +51,7 @@ public class ErpFixture : IAsyncLifetime
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>(Settings) { ["Setup:AdminPassword"] = "Test12345!", ["Storage:Path"] = Path.Combine(Path.GetTempPath(), _name) }).Build();
         var services = new ServiceCollection().AddSingleton<IConfiguration>(config).AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
         services.AddErpCaching(config).AddErpKernel(config, ErpModules.Discover(config, true), o => UseDatabase(o, _name)).AddSingleton<Bootstrapper>();
+        if (config["Email:Host"] is not null) services.AddSmtpEmail(config);
         Services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         await Services.GetRequiredService<Bootstrapper>().RunAsync();
         await using (var scope = Services.GetRequiredService<ErpScopeFactory>().CreateSystem())

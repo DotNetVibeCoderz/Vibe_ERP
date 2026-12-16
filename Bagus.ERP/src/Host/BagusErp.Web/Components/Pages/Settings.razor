@@ -1,8 +1,11 @@
 @page "/settings"
 @inherits ErpPage
+@inject IConfiguration Config
 <PageTitle>@T("Settings") · Bagus ERP</PageTitle>
 <div class="head"><h1>@T("Settings")</h1></div>
 <section class="card pad"><h2>@T("Password")</h2><div class="form"><MudTextField @bind-Value="_current" Label="@T("Current password")" InputType="InputType.Password" Margin="Margin.Dense" Variant="Variant.Outlined" /><MudTextField @bind-Value="_next" Label="@T("New password")" InputType="InputType.Password" Margin="Margin.Dense" Variant="Variant.Outlined" autocomplete="new-password" /></div><MudButton Variant="Variant.Outlined" OnClick="PasswordAsync">@T("Change password")</MudButton></section>
+<MfaCard />
+@if (Config["Email:Host"] is { Length: > 0 }) { <section class="card pad"><h2>@T("Email")</h2><MudSwitch T="bool" Value="_mail" ValueChanged="MailAsync" Label="@T("Send me notifications by email")" Color="Color.Primary" /></section> }
 @if (Ui.Can("platform.settings.update"))
 {
     <section class="card pad"><h2>@T("Appearance for everyone")</h2><div class="form">
@@ -14,10 +17,11 @@
         <div class="table-wrap"><table class="grid"><thead><tr><th>@T("Setting")</th><th class="n">@T("Value")</th><th>@T("From")</th><th></th></tr></thead><tbody>@foreach (var r in _rules) { <tr @key="r"><td>@T(r.Label)<br /><small class="quiet">@r.Key</small></td><td class="n"><input class="cell" @bind="r.Value" aria-label="@T(r.Label)" /></td><td><input class="cell" type="date" @bind="r.From" aria-label="@T("From")" /></td><td><MudButton Size="Size.Small" OnClick="() => SaveAsync(r)">@T("Save")</MudButton></td></tr> }</tbody></table></div></section>
 }
 @code {
-    private sealed class Rule(string key, string label, string fallback) { public string Key => key; public string Label => label; public string Value { get; set; } = fallback; public DateOnly From { get; set; } = new(Today.Year, Today.Month, 1); }
+    private sealed class Rule(string key, string label, string fallback) { public string Key => key; public string Label => label; public string Value { get; set; } = fallback; public DateOnly From { get; set; } = new(ErpClock.DefaultToday.Year, ErpClock.DefaultToday.Month, 1); }
     private readonly Rule[] _rules = [new("workflow.allow-self-approval", "Authors may approve their own documents", "false"), new("purchasing.price-tolerance-percent", "Price tolerance in three-way match (%)", "2"), new("id.bpjs.health-ceiling", "BPJS health wage ceiling", "12000000"), new("id.bpjs.jp-ceiling", "BPJS pension wage ceiling", "10547400"), new("id.bpjs.health-employer", "BPJS health, employer (%)", "4"), new("id.bpjs.health-employee", "BPJS health, employee (%)", "1"), new("id.bpjs.jht-employer", "JHT, employer (%)", "3.7"), new("id.bpjs.jht-employee", "JHT, employee (%)", "2"), new("id.bpjs.jp-employer", "JP, employer (%)", "2"), new("id.bpjs.jp-employee", "JP, employee (%)", "1"), new("id.bpjs.jkk", "JKK (%)", "0.24"), new("id.bpjs.jkm", "JKM (%)", "0.3")];
-    private string _current = "", _next = "", _primary = "#2B59C3", _radius = "8px"; private bool _compact;
-    protected override Task OnInitializedAsync() => Ui.Try(async sp => { var p = sp.GetRequiredService<ParameterService>(); _primary = await p.GetAsync("theme.primary") ?? _primary; _radius = await p.GetAsync("theme.radius") ?? _radius; _compact = await p.GetBoolAsync("theme.compact", false); foreach (var r in _rules) r.Value = await p.GetAsync(r.Key) ?? r.Value; });
+    private string _current = "", _next = "", _primary = "#2B59C3", _radius = "8px"; private bool _compact, _mail;
+    protected override Task OnInitializedAsync() => Ui.Try(async sp => { var p = sp.GetRequiredService<ParameterService>(); _primary = await p.GetAsync("theme.primary") ?? _primary; _radius = await p.GetAsync("theme.radius") ?? _radius; _compact = await p.GetBoolAsync("theme.compact", false); foreach (var r in _rules) r.Value = await p.GetAsync(r.Key) ?? r.Value; _mail = await sp.GetRequiredService<UserService>().EmailNotificationsAsync(); });
+    private Task MailAsync(bool on) => Ui.Try(async sp => _mail = await sp.GetRequiredService<UserService>().EmailNotificationsAsync(on), "Saved");
     private async Task PasswordAsync() { if (await Ui.Try(sp => sp.GetRequiredService<UserService>().ChangePasswordAsync(_current, _next), "Password changed. Sign in again.")) Nav.NavigateTo("/login", true); }
     private async Task ThemeAsync() { if (await Ui.Try(async sp => { var p = sp.GetRequiredService<ParameterService>(); await p.SetAsync("theme.primary", _primary); await p.SetAsync("theme.radius", _radius); await p.SetAsync("theme.compact", _compact ? "true" : "false"); })) Nav.Refresh(true); }
     private Task SaveAsync(Rule r) => Ui.Try(sp => sp.GetRequiredService<ParameterService>().SetAsync(r.Key, r.Value.Trim().Replace(',', '.'), from: r.From), "Saved");

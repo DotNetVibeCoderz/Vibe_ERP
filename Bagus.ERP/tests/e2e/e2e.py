@@ -2,7 +2,7 @@
 
 It creates data, so run it against a throw-away demo database.
 """
-import re, sys, tempfile, pathlib, time
+import base64, hashlib, hmac, re, struct, sys, tempfile, pathlib, time
 from playwright.sync_api import sync_playwright, expect
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5080").rstrip("/")
@@ -27,6 +27,11 @@ def login(p, user):
     p.goto(f"{BASE}/account/culture?culture=en&returnUrl=/login")
     p.fill("#userName", user); p.fill("#password", PASSWORD); p.click("button[type=submit]")
     p.wait_for_selector(".side")
+
+
+def totp(secret, at=None):
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8)); d = hmac.new(key, struct.pack(">Q", int(at or time.time()) // 30), hashlib.sha1).digest(); o = d[-1] & 15
+    return str((struct.unpack(">I", d[o:o + 4])[0] & 0x7FFFFFFF) % 10**6).zfill(6)
 
 
 def pick(scope, label, text):
@@ -89,6 +94,23 @@ with sync_playwright() as pw:
         page.get_by_role("button", name="Import rows").click(); expect(page.locator(".mud-snackbar").filter(has_text="1 rows imported")).to_be_visible()
         expect(page.locator("table.rows").get_by_text("Gudang E2E").first).to_be_visible()
 
+    @step("a list sorts, filters, groups, pages and scrolls")
+    def _():
+        page.goto(f"{BASE}/m/items"); rows = page.locator("table.rows tbody tr"); rows.first.wait_for()
+        total = int(re.search(r"\d+", page.locator(".pager span").first.inner_text())[0])
+        title = page.locator("table.rows thead tr").first.get_by_role("button").first
+        title.click(); expect(page.locator("th[aria-sort=ascending]")).to_have_count(1); first = rows.first.inner_text()
+        title.click(); expect(page.locator("th[aria-sort=descending]")).to_have_count(1); expect(rows.first).not_to_have_text(first)
+        page.get_by_role("button", name="Column filters").click(); box = page.get_by_label("Filter Name", exact=True); box.fill("Lampu"); box.press("Enter")
+        expect(page.locator(".pager span").first).not_to_have_text(f"{total} records"); assert all("lampu" in t.lower() for t in rows.all_inner_texts())
+        data = page.request.get(BASE + "/api/v1/items/export?format=Csv&f.name=Lampu").text(); assert "ampu" in data and len(data.strip().splitlines()) < total + 1
+        page.get_by_role("button", name="Clear filters").click(); expect(page.locator(".pager span").first).to_have_text(f"{total} records")
+        page.get_by_label("Group by").select_option("type"); group = page.locator("tr.group button"); group.first.wait_for(); closed = rows.count(); group.first.click()
+        page.wait_for_function(f"document.querySelectorAll('table.rows tbody tr').length > {closed}"); page.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / "bagus-group.png"))
+        page.get_by_label("Group by").select_option(""); page.get_by_label("Rows per page").select_option("0"); page.locator(".scrolling tbody tr a").first.wait_for()
+        page.locator(".scrolling").evaluate("e => e.scrollTop = e.scrollHeight"); page.wait_for_timeout(600); assert page.locator(".scrolling tbody tr a").count() > 0
+        page.get_by_label("Rows per page").select_option("25"); page.locator(".pager").get_by_label("Next page").wait_for()
+
     @step("dashboard exports to PDF and Excel")
     def _():
         for fmt, magic in (("Pdf", b"%PDF"), ("Xlsx", b"PK")):
@@ -136,6 +158,18 @@ with sync_playwright() as pw:
         for url in ("/dashboards/executive", "/d/sales-orders", "/m/items", "/pos", "/reports/balance-sheet", "/crm/pipeline", "/settings"):
             page.goto(BASE + url); page.wait_for_timeout(900)
             assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, url
+
+    @step("a second factor is set up, asked for and removed")
+    def _():
+        page.set_viewport_size({"width": 1440, "height": 900}); login(page, "gudang"); page.goto(f"{BASE}/settings")
+        page.get_by_role("button", name="Set up second factor").click(); secret = page.locator("#mfa-secret").inner_text().replace(" ", "")
+        card = page.locator("section").filter(has=page.locator("#mfa-secret")); card.locator("input[autocomplete=one-time-code]").fill(totp(secret, time.time() - 30)); page.keyboard.press("Tab")
+        page.get_by_role("button", name="Turn on").click(); codes = page.locator("#recovery").inner_text().split(); page.get_by_role("button", name="I have saved them").click()
+        page.context.clear_cookies(); page.goto(f"{BASE}/account/culture?culture=en&returnUrl=/login"); page.fill("#userName", "gudang"); page.fill("#password", PASSWORD); page.click("button[type=submit]")
+        page.wait_for_url("**/login/verify*"); page.fill("#code", "000000"); page.click("button[type=submit]"); expect(page.locator(".form-error")).to_be_visible()
+        page.fill("#code", totp(secret)); page.click("button[type=submit]"); page.wait_for_selector(".side"); page.goto(f"{BASE}/settings")
+        page.locator("input[autocomplete=one-time-code]").fill(codes[0]); page.keyboard.press("Tab"); page.get_by_role("button", name="Turn off").click()
+        page.get_by_role("button", name="Set up second factor").wait_for()
 
     @step("no script errors")
     def _():

@@ -30,7 +30,20 @@ Documents that follow each other are created with one button, with the open quan
 - Quotation → Sales order → Delivery → Sales invoice → Payment
 - Requisition or request for quotation → Purchase order → Goods receipt → Purchase invoice → Payment
 
+Goods that come back: open the delivery and choose **Sales return**, then **Credit note** on the return. For a price reduction without goods, choose **Credit note** on the invoice. Purchasing works the same way with **Purchase return** and **Debit note**. Nothing can be returned or credited twice.
+
 A purchase invoice is compared with the order and the receipt. Quantities above what was received, or prices outside the tolerance, are refused.
+
+## Lists
+
+Every list, of master data and of documents, works the same way.
+
+- **Sort**: click a column title, click again to reverse.
+- **Filter**: choose **Column filters** for a field under every title. Text finds a part; `=Bandung` finds exactly that, and `=` alone finds empty ones. Numbers take `>100`, `<=50` and `10..50`. Dates have a from and a to. For a customer or item, type part of its code or name.
+- **Group**: choose a column in **Group by**. You see each value with its number of records; click to open it. Dates are grouped by month.
+- **Pages**: choose 25 to 250 rows per page, or **Continuous scrolling**, which loads rows while you scroll. The choice is remembered.
+
+**Export** uses the same search, filters and order.
 
 ## Import and export
 

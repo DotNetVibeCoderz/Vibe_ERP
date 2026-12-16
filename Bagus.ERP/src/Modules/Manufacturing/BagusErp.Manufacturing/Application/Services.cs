@@ -41,7 +41,8 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
         if (bom.RequireInspection && !await db.Set<Inspection>().AnyAsync(i => i.WorkOrderId == w.Id && i.Status == DocumentStatus.Posted && i.Result == InspectionResult.Pass, ct))
             throw new BusinessRuleException($"{w.DocNo} needs a passed quality inspection first.");
         var material = 0m;
-        foreach (var l in w.Lines.OrderBy(l => l.ItemId)) material += await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, w.WarehouseId, l.Qty, l.BatchNo), ct);
+        await stock.PrepareAsync(w.Lines.Select(l => (l.ItemId, w.WarehouseId)).Append((w.ItemId, w.WarehouseId)), ct);
+        foreach (var l in w.Lines) material += await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, w.WarehouseId, l.Qty, l.BatchNo), ct);
         var total = material + w.ConversionCost;
         await stock.ReceiveAsync(new("work-orders", w.Id, w.DocNo, w.Date, w.ItemId, w.WarehouseId, w.Qty, w.DocNo), total, ct);
         (w.MaterialCost, w.UnitCost) = (material, Money.Round(total / w.Qty));
@@ -52,7 +53,7 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
 
     protected override async Task CancelAsync(WorkOrder w, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = db.Today;
         await stock.ReverseAsync("work-orders", w.Id, today, ct);
         await ledger.ReverseAsync("work-orders", w.Id, today, ct);
     }
@@ -156,9 +157,9 @@ public sealed class MrpService(ErpDbContext db, ErpContext ctx, IItemCatalog ite
         var plan = await PlanAsync(ct);
         return await db.InTransactionAsync(async () =>
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = ctx.Today;
             foreach (var p in plan.Where(p => p.BomId is not null))
-                await documents.InsertAsync(new WorkOrder { BomId = p.BomId!.Value, Qty = p.Quantity, WarehouseId = warehouseId, PlannedStart = today, PlannedEnd = today.AddDays(p.LeadTimeDays), Reference = "MRP" }, ct);
+                await documents.InsertAsync(new WorkOrder { Date = today, BomId = p.BomId!.Value, Qty = p.Quantity, WarehouseId = warehouseId, PlannedStart = today, PlannedEnd = today.AddDays(p.LeadTimeDays), Reference = "MRP" }, ct);
             var buy = plan.Where(p => p.BomId is null).ToArray();
             if (buy.Length > 0)
                 await documents.CreateStepAsync("purchase-requisitions", new JsonObject

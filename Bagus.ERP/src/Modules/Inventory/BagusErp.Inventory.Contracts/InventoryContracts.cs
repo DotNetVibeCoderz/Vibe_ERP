@@ -14,10 +14,14 @@ public sealed record StockRequest(string SourceType, Guid SourceId, string Sourc
 /// <summary>Stock ledger. Each call locks the item/warehouse balance, so it must run inside the document's transaction.</summary>
 public interface IStockLedger
 {
+    /// <summary>Locks the balances a document will move, in one step. Optional, but call it first when a document has more than a few lines: it shortens the time others wait.</summary>
+    Task PrepareAsync(IEnumerable<(Guid ItemId, Guid WarehouseId)> places, CancellationToken ct = default);
     /// <summary>Adds stock with the given total value in base currency.</summary>
     Task ReceiveAsync(StockRequest request, decimal value, CancellationToken ct = default);
     /// <summary>Removes stock and returns its cost (moving average or FIFO). Never lets stock go negative.</summary>
     Task<decimal> IssueAsync(StockRequest request, CancellationToken ct = default);
+    /// <summary>Net quantity and value a source moved for one item. Both are negative for a delivery.</summary>
+    Task<(decimal Qty, decimal Value)> MovedAsync(string sourceType, Guid sourceId, Guid itemId, CancellationToken ct = default);
     /// <summary>Writes opposite movements for everything the source moved.</summary>
     Task ReverseAsync(string sourceType, Guid sourceId, DateOnly date, CancellationToken ct = default);
 }

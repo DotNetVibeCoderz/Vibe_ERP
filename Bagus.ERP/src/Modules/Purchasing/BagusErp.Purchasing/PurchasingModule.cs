@@ -53,7 +53,7 @@ public sealed class PurchasingQueries(ErpDbContext db, ErpContext ctx) : IPurcha
 
 public sealed class PurchasingModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("purchasing", "Purchasing", "0.1.0", "finance", "inventory") { Icon = "ShoppingBag", Order = 30 };
+    public ModuleManifest Manifest { get; } = new("purchasing", "Purchasing", "0.2.0", "finance", "inventory") { Icon = "ShoppingBag", Order = 30 };
 
     private static DocumentConversion FromRequisition<T>(string to, string label) where T : TradeDocument, new() => new("purchase-requisitions", to, label, (_, doc, _) =>
     {
@@ -66,11 +66,14 @@ public sealed class PurchasingModule : IErpModule
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddDocumentHandler<PurchaseRequisition, RequisitionHandler>().AddDocumentHandler<Rfq, RfqHandler>().AddDocumentHandler<PurchaseOrder, PurchaseOrderHandler>()
-            .AddDocumentHandler<GoodsReceipt, GoodsReceiptHandler>().AddDocumentHandler<PurchaseInvoice, PurchaseInvoiceHandler>();
+            .AddDocumentHandler<GoodsReceipt, GoodsReceiptHandler>().AddDocumentHandler<PurchaseInvoice, PurchaseInvoiceHandler>()
+            .AddDocumentHandler<PurchaseReturn, PurchaseReturnHandler>().AddDocumentHandler<DebitNote, DebitNoteHandler>();
         s.AddSingleton(FromRequisition<Rfq>("rfqs", "Create request for quotation")).AddSingleton(FromRequisition<PurchaseOrder>("purchase-orders", "Create purchase order"));
         s.AddConversion<Rfq, PurchaseOrder>("rfqs", "purchase-orders", "Create purchase order", l => l.Qty);
         s.AddConversion<PurchaseOrder, GoodsReceipt>("purchase-orders", "goods-receipts", "Receive goods", l => l.Qty - l.FulfilledQty);
-        s.AddConversion<GoodsReceipt, PurchaseInvoice>("goods-receipts", "purchase-invoices", "Create invoice", l => l.Qty - l.InvoicedQty);
+        s.AddConversion<GoodsReceipt, PurchaseInvoice>("goods-receipts", "purchase-invoices", "Create invoice", l => l.Qty - l.ReturnedQty - l.InvoicedQty);
+        s.AddConversion<GoodsReceipt, PurchaseReturn>("goods-receipts", "purchase-returns", "Return goods", l => l.Qty - l.ReturnedQty, (g, r) => r.ReceiptId = g.Id);
+        s.AddConversion<PurchaseInvoice, DebitNote>("purchase-invoices", "debit-notes", "Create debit note", l => l.Qty - l.ReturnedQty, (i, d) => d.InvoiceId = i.Id);
         s.AddScoped<PurchasingQueries>().AddScoped<IPurchasingQueries>(sp => sp.GetRequiredService<PurchasingQueries>());
         s.AddReport<PurchasingQueries>("vendor-evaluation", "Vendor evaluation", "purchasing.reports.read", (r, f, t, c) => r.VendorsAsync(f, t, c));
         s.AddDashboard<PurchasingQueries>("purchasing", "Purchasing", "purchasing.reports.read", 35, (r, f, t, c) => r.DashboardAsync(f, t, c));

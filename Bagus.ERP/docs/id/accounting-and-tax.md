@@ -14,6 +14,10 @@
 | Pembayaran keluar | 2110 Utang usaha | Kas atau bank, serta 2230 untuk PPh yang Anda potong |
 | Perintah kerja, bahan | 1320 Barang dalam proses | 1310 Persediaan, serta 5140 untuk biaya konversi |
 | Perintah kerja, barang jadi | 1310 Persediaan | 1320 Barang dalam proses |
+| Retur penjualan | 1310 Persediaan, sebesar harga pokok pengirimannya | 5110 Harga pokok penjualan |
+| Nota kredit | 4110/4120 Pendapatan dan 2210 PPN keluaran | 1210 Piutang usaha. Kelebihan dari sisa tagihan menjadi utang kepada pelanggan |
+| Retur pembelian | 2120 Barang diterima belum difaktur | 1310 Persediaan; selisih harga pokok masuk ke 5120 |
+| Nota debit | 2110 Utang usaha. Kelebihan dari sisa utang menjadi tagihan kepada pemasok | 2120 atau beban, serta 1410 PPN masukan |
 | Penyusutan | 6310 Beban penyusutan | Akumulasi penyusutan |
 | Penggajian | 6110, 6120 Beban | 2310, 2220, 2320 Utang |
 

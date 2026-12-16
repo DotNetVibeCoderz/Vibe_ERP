@@ -6,7 +6,7 @@
 @if (_loaded && _items.Count == 0) { <div class="empty"><p>@T("Nothing is waiting for you.")</p></div> }
 @foreach (var t in _items)
 {
-    <section class="card approval"><div><a href="/d/@t.TypeKey/@t.DocumentId"><b>@t.DocNo</b></a><br /><span class="quiet">@T(Types.Get(t.TypeKey).Meta.Title) · @T("by {0}", t.RequestedBy) · @Services.Ui.Time(t.At)</span></div><strong>@t.Amount.ToString("N0")</strong>
+    <section class="card approval"><div><a href="/d/@t.TypeKey/@t.DocumentId"><b>@t.DocNo</b></a><br /><span class="quiet">@T(Types.Get(t.TypeKey).Meta.Title) · @T("by {0}", t.RequestedBy) · @Ui.Time(t.At)</span></div><strong>@t.Amount.ToString("N0")</strong>
         <span class="grow"></span><MudButton Variant="Variant.Outlined" Href="@($"/d/{t.TypeKey}/{t.DocumentId}")">@T("Review")</MudButton><MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => ApproveAsync(t)">@T("Approve")</MudButton></section>
 }
 @code {

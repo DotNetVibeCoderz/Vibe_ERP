@@ -6,7 +6,7 @@
 | Menengah | Dua node web atau lebih, worker terpisah, basis data terpisah, Redis atau Valkey |
 | Besar | Kubernetes dengan Helm chart dan basis data terkelola |
 
-Yang sudah dicoba: hasil publish berjalan di mode produksi dengan PostgreSQL, worker terpisah mengirimkan event, dan Helm chart lolos `helm lint` serta bisa dirender. Image Docker, berkas compose, unit systemd, dan klaster sungguhan belum pernah dijalankan.
+Yang sudah dicoba: hasil publish berjalan di mode produksi dengan PostgreSQL, worker terpisah mengirimkan event, CI membangun image Docker dan menjalankan berkas compose, dan Helm chart lolos `helm lint` serta bisa dirender. Unit systemd dan klaster sungguhan belum pernah dijalankan.
 
 ## Docker Compose
 
@@ -62,7 +62,7 @@ Log ditulis ke keluaran standar. Isi `OTEL_EXPORTER_OTLP_ENDPOINT` untuk trace d
 
 ## Cadangan dan pemulihan
 
-Cadangkan tiga hal bersamaan: basis data, penyimpanan berkas, dan folder `DataProtection:Path` (tanpa folder ini semua orang harus masuk ulang).
+Cadangkan tiga hal bersamaan: basis data, penyimpanan berkas, dan folder `DataProtection:Path` (tanpa folder ini semua orang harus masuk ulang dan memasang lagi verifikasi dua langkahnya).
 
 ```bash
 pg_dump -Fc bagus > bagus-$(date +%F).dump
@@ -85,4 +85,6 @@ Migrasi hanya berjalan maju. Untuk kembali ke versi lama, pulihkan cadangan.
 - Kata sandi administrator pertama sudah diganti, mode demo mati.
 - Rahasia disimpan di variabel lingkungan atau penyimpanan rahasia, bukan di berkas yang masuk kontrol versi.
 - `Plugins:Trusted` hanya berisi plugin yang sudah Anda periksa.
-- Autentikasi multi-faktor dan single sign-on belum tersedia. Sementara itu, batasi akses dengan VPN atau identity-aware proxy bila server menghadap internet.
+- `Security:RequireMfa` aktif, atau single sign-on dengan langkah kedua di penyedianya.
+- `Email:AllowedDomains` diisi bila laporan dikirim lewat email, dan `Antivirus:Host` diisi bila banyak orang mengunggah berkas.
+- `DataProtection:Path` hanya bisa dibaca akun layanan: kuncinya tidak dienkripsi di disk.

@@ -1,0 +1,41 @@
+@inherits ErpPage
+@using QRCoder
+<section class="card pad"><h2>@T("Second factor")</h2>
+    @if (Ui.Ctx.MustEnrollMfa) { <p class="form-error" role="alert">@T("Your company requires a second factor. Set it up here to continue.")</p> }
+    @if (_codes.Length > 0)
+    {
+        <p><b>@T("Keep these recovery codes somewhere safe. Each works once, and they are not shown again.")</b></p>
+        <pre id="recovery">@string.Join("\n", _codes)</pre>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Done">@T("I have saved them")</MudButton>
+    }
+    else if (_status is { Enabled: true } s)
+    {
+        <p>@T("The second factor is on. {0} recovery codes are left.", s.RecoveryCodesLeft)</p>
+        <div class="form"><MudTextField @bind-Value="_code" Label="@T("Code")" Margin="Margin.Dense" Variant="Variant.Outlined" autocomplete="one-time-code" /></div>
+        <MudButton Variant="Variant.Outlined" OnClick="RenewAsync">@T("New recovery codes")</MudButton>
+        @if (!s.Required) { <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="DisableAsync">@T("Turn off")</MudButton> }
+    }
+    else if (_secret is null)
+    {
+        <p>@T("With a second factor, a stolen password is not enough to sign in. You need an authenticator app on your phone.")</p>
+        <MudButton Variant="Variant.Outlined" OnClick="() => _secret = Totp.NewSecret()">@T("Set up second factor")</MudButton>
+    }
+    else
+    {
+        <p>@T("Scan this code with the authenticator app, then type the six digits it shows.")</p>
+        <div class="qr" role="img" aria-label="@T("QR code for the authenticator app")">@((MarkupString)Qr(Totp.Uri(_secret, Ui.Ctx.UserName)))</div>
+        <p class="quiet">@T("Cannot scan? Type this key:") <code id="mfa-secret">@string.Join(" ", _secret.Chunk(4).Select(c => new string(c)))</code></p>
+        <div class="form"><MudTextField @bind-Value="_code" Label="@T("Code")" Margin="Margin.Dense" Variant="Variant.Outlined" autocomplete="one-time-code" /></div>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="EnableAsync">@T("Turn on")</MudButton>
+    }
+</section>
+@code {
+    private MfaStatus? _status; private string? _secret; private string _code = ""; private string[] _codes = [];
+    protected override Task OnInitializedAsync() => Ui.Try(LoadAsync);
+    private async Task LoadAsync(IServiceProvider sp) => _status = await sp.GetRequiredService<MfaService>().StatusAsync();
+    private static string Qr(string text) { using var g = new QRCodeGenerator(); using var d = g.CreateQrCode(text, QRCodeGenerator.ECCLevel.M); return new SvgQRCode(d).GetGraphic(5); }
+    private Task EnableAsync() => Ui.Try(async sp => { _codes = await sp.GetRequiredService<MfaService>().EnableAsync(_secret!, _code); (_secret, _code) = (null, ""); await LoadAsync(sp); });
+    private Task RenewAsync() => Ui.Try(async sp => { _codes = await sp.GetRequiredService<MfaService>().RenewRecoveryCodesAsync(_code); _code = ""; await LoadAsync(sp); });
+    private Task DisableAsync() => Ui.Try(async sp => { await sp.GetRequiredService<MfaService>().DisableAsync(_code); _code = ""; await LoadAsync(sp); }, "Saved");
+    private void Done() { _codes = []; if (Ui.Ctx.MustEnrollMfa) Nav.NavigateTo("/", true); }
+}

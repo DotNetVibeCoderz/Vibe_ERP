@@ -5,4 +5,5 @@
 <section class="card pad"><p>@T("Creates the bulk XML for output tax invoices. Check it against the current DJP template before uploading.")</p>
     <PeriodPicker From="_from" To="_to" Changed="p => (_from, _to) = p" />
     <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@($"/api/v1/indonesia/efaktur?from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}")" download>@T("Download XML")</MudButton></section>
-@code { private DateOnly _from = new DateOnly(Today.Year, Today.Month, 1).AddMonths(-1), _to = new DateOnly(Today.Year, Today.Month, 1).AddDays(-1); }
+@code { private DateOnly _from, _to;
+    protected override void OnInitialized() { var month = new DateOnly(Today.Year, Today.Month, 1); (_from, _to) = (month.AddMonths(-1), month.AddDays(-1)); } }

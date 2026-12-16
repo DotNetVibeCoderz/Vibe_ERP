@@ -13,12 +13,14 @@ Sasaran: satu perusahaan nyata berjalan berdampingan dengan sistem lamanya selam
 
 - ⬜ Tax consultant reviews rates, e-Faktur XML and PPh 21 · Konsultan pajak memeriksa tarif, XML e-Faktur, dan PPh 21
 - ⬜ Import an e-Faktur file into Coretax · Mengimpor berkas e-Faktur ke Coretax
-- ⬜ Sales and purchase returns, credit and debit notes · Retur dan nota kredit/debit
-- ⬜ Multi-factor sign-in, then OIDC single sign-on · Autentikasi multi-faktor, lalu SSO OIDC
-- ⬜ Run the containers, compose file and S3/Azure storage · Menjalankan kontainer, compose, dan penyimpanan S3/Azure
-- ⬜ Load test with 300 users and 50-line documents · Uji beban 300 pengguna dan dokumen 50 baris
-- ⬜ Time zone per company · Zona waktu per perusahaan
-- ⬜ E-mail for notifications and scheduled reports · Email untuk notifikasi dan laporan terjadwal
+- ✅ Sales and purchase returns, credit and debit notes · Retur dan nota kredit/debit
+- ✅ Multi-factor sign-in, then OIDC single sign-on · Autentikasi multi-faktor, lalu SSO OIDC
+- ✅ Run the containers, compose file and S3/Azure storage · Menjalankan kontainer, compose, dan penyimpanan S3/Azure
+- ✅ Load test with 300 users and 50-line documents · Uji beban 300 pengguna dan dokumen 50 baris
+- ✅ Time zone per company · Zona waktu per perusahaan
+- ✅ E-mail for notifications and scheduled reports · Email untuk notifikasi dan laporan terjadwal
+- ✅ Sort, filter, group, page and continuous scrolling per column in every list · Urut, filter, kelompok, halaman, dan gulir terus per kolom di setiap daftar
+- ✅ Antivirus check on uploads · Pemindaian antivirus pada unggahan
 - ⬜ Independent security review · Tinjauan keamanan independen
 
 ## 0.3 Deeper · Pendalaman
@@ -28,8 +30,81 @@ Sasaran: satu perusahaan nyata berjalan berdampingan dengan sistem lamanya selam
 - ⬜ Eliminations in consolidation · Eliminasi konsolidasi
 - ⬜ Serial numbers, landed cost, production scheduling · Nomor seri, biaya perolehan, penjadwalan produksi
 - ⬜ Print templates, saved list views, calendar · Templat cetak, tampilan daftar tersimpan, kalender
-- ⬜ Antivirus check on uploads · Pemindaian antivirus pada unggahan
 - ⬜ Offline point of sale · Kasir luring
+
+- ⬜ Sales commission · Komisi penjualan
+
+## 0.4 Custom Development Support · Dukungan pengembangan kustom
+
+Goal: a developer builds, tests and deploys a solution on Bagus ERP without reading its source.
+Sasaran: pengembang membangun, menguji, dan memasang solusi di atas Bagus ERP tanpa membaca kode sumbernya.
+
+Rules for all of it: custom code gets the rights of the signed-in user or of a scoped API key, never more; it calls the public SDK or the plugin contracts, never the database of another module; generated code is shown and confirmed before it is written or run; secrets are kept encrypted, not in plain project files.
+Aturan untuk semuanya: kode kustom hanya mendapat hak pengguna yang masuk atau kunci API berlingkup; memakai SDK publik atau kontrak plugin, bukan basis data modul lain; kode hasil generate ditampilkan dan disetujui sebelum ditulis atau dijalankan; rahasia disimpan terenkripsi.
+
+**Templates · Templat**
+- ⬜ Independent solutions through the SDK or API, in C#, TypeScript, Python, Go and Java: web app, service, console job, webhook receiver · Solusi mandiri lewat SDK/API dalam lima bahasa
+- ⬜ Modules on Bagus ERP: web part (component, widget), function, page, workflow · Modul di atas Bagus ERP: webpart (komponen, widget), fungsi, halaman, alur kerja
+- ⬜ The extension points these need: dashboard widgets, page zones, functions and workflow steps from a plugin · Titik ekstensi yang dibutuhkan
+
+**Custom Development Gallery**
+- ⬜ Web (Blazor) and desktop for Windows, macOS and Linux (Avalonia), with running examples and their source · Web (Blazor) dan desktop (Avalonia), berisi contoh yang berjalan beserta kodenya
+
+**Bagus App Generator (BagusAppGen)**, an Avalonia code editor with the assistant *Jack - The Code Bender*
+- ⬜ Editor: folders and files, line numbers on or off, go to line, language choice (default C#), status bar, log panel · Editor: folder dan berkas, nomor baris, ke baris, pilihan bahasa, bilah status, panel log
+- ⬜ New project (blank or from a template), open, close, build, run, deploy · Proyek baru (kosong atau dari templat), buka, tutup, build, run, deploy
+- ⬜ Chat panel on the right: resize, hide, attach images, Ctrl+Enter, clear thread, choose the model · Panel chat di kanan: ubah lebar, sembunyikan, lampirkan gambar, Ctrl+Enter, bersihkan, pilih model
+- ⬜ Microsoft.Extensions.AI with Azure OpenAI, OpenAI, Claude, Gemini, Ollama and DeepSeek; model, key, endpoint, temperature and system prompt in app.config, editable in the app · Enam penyedia LLM, pengaturan di app.config dan bisa diubah di aplikasi
+- ⬜ AI functions: project files, build and errors, Bagus ERP types, endpoints and SDK samples, SearchInternet (Tavily), ScrapeWebPage, MathCalculation, date and time · Fungsi AI untuk berkas proyek, build, metadata ERP, pencarian internet, baca halaman web, hitung, tanggal dan waktu
+
+**Extensions for VS Code and Visual Studio · Ekstensi VS Code dan Visual Studio**, with the useful ideas of SharePoint Designer
+- ⬜ Connect to one or more ERP sites; site summary with status, version, modules, users and health · Sambungan ke beberapa situs ERP; ringkasan status, versi, modul, kesehatan
+- ⬜ Navigation of record types, fields, permissions, pages, reports, workflows and plugins · Navigasi tipe, field, izin, halaman, laporan, alur kerja, plugin
+- ⬜ Data browser: query, filter, view, edit as the signed-in user, copy as SDK code · Peramban data: kueri, filter, ubah sebagai pengguna yang masuk, salin sebagai kode SDK
+- ⬜ New plugin, type, page, widget, function and workflow from templates; designer for custom fields and workflows · Item baru dari templat; perancang field kustom dan alur kerja
+- ⬜ Debug: start a local ERP with the plugin loaded and attach; watch events, webhooks, logs and the outbox · Debug: jalankan ERP lokal dengan plugin lalu attach; pantau event, webhook, log, outbox
+- ⬜ Test: run plugin tests against a throwaway database, API console, sample data · Uji dengan basis data sementara, konsol API, data contoh
+- ⬜ Package, check compatibility, deploy to a site, roll back · Paketkan, periksa kecocokan, pasang, kembalikan
+- ⬜ Snippets, completion for type keys and field names, warnings for broken rules such as a tax rate in code · Cuplikan, pelengkapan kunci tipe dan field, peringatan aturan
+
+## Closing the gap · Mengejar kelengkapan
+
+What Odoo or ERPNext have and Bagus ERP does not, from the [comparison](docs/en/comparison.md). Order may change with what pilot users need.
+Yang ada di Odoo atau ERPNext dan belum ada di sini, dari [perbandingan](docs/id/comparison.md). Urutan bisa berubah mengikuti kebutuhan pengguna uji coba.
+
+### 0.5 Finance and sales · Keuangan dan penjualan
+
+- ⬜ Cost centers and accounting dimensions · Pusat biaya dan dimensi akuntansi
+- ⬜ Deferred revenue and expense, recurring journals and invoices, subscriptions · Pendapatan/beban ditangguhkan, jurnal dan faktur berulang, langganan
+- ⬜ Instalment terms, reminders, payment requests, online payments (QRIS, virtual account) · Termin cicilan, penagihan, permintaan pembayaran, pembayaran daring
+- ⬜ Bank matching rules, batch payment files, loans, bank guarantees, shareholders · Aturan pencocokan bank, berkas pembayaran massal, pinjaman, garansi bank, pemegang saham
+- ⬜ Expense claims and cash advances · Klaim biaya dan uang muka
+- ⬜ Promotions, coupons, loyalty, bundles, blanket orders, contracts · Promosi, kupon, loyalitas, paket, kontrak payung
+- ⬜ Salespeople, territories, targets; cashier shifts and restaurant tables · Wiraniaga, wilayah, target; sif kasir dan meja restoran
+
+### 0.6 Supply chain · Rantai pasok
+
+- ⬜ Variants, several units per item, expiry dates · Varian, beberapa satuan, tanggal kedaluwarsa
+- ⬜ Reservation, picking, packing, putaway, barcode screen, carriers · Reservasi, picking, packing, putaway, layar barcode, kurir
+- ⬜ Dropshipping, consignment, subcontracting, by-products, disassembly · Dropship, konsinyasi, subkontrak, produk samping, pembongkaran
+- ⬜ Comparison of supplier quotations, supplier scorecard · Perbandingan penawaran dan penilaian pemasok
+- ⬜ Job cards, shop floor screen, downtime, master production schedule, engineering changes · Kartu kerja, layar produksi, waktu henti, jadwal induk, perubahan rekayasa
+- ⬜ Equipment maintenance, repairs, non-conformance and corrective action · Pemeliharaan, perbaikan, ketidaksesuaian dan tindakan korektif
+
+### 0.7 People and services · Karyawan dan jasa
+
+- ⬜ THR, employee loans, pay components, shifts, overtime approval, leave rules · THR, pinjaman, komponen gaji, sif, persetujuan lembur, aturan cuti
+- ⬜ Recruitment, onboarding, exit, appraisals, training, skills, self-service portal · Rekrutmen, orientasi, keluar, penilaian, pelatihan, keahlian, portal mandiri
+- ⬜ Service levels, warranty, staff planning, appointments, field service · Tingkat layanan, garansi, perencanaan staf, janji temu, layanan lapangan
+- ⬜ Fleet, rental, electronic signature · Armada, penyewaan, tanda tangan elektronik
+
+### 0.8 Outside the company · Ke luar perusahaan
+
+- ⬜ Customer and supplier portal, web shop · Portal pelanggan dan pemasok, toko daring
+- ⬜ Campaigns by e-mail, surveys, WhatsApp connector · Kampanye email, survei, konektor WhatsApp
+- ⬜ Document management, knowledge base · Manajemen dokumen, basis pengetahuan
+
+Not planned · Tidak direncanakan: website builder, blog, forum, e-learning, telephone exchange, spreadsheet editor. Connect existing products through the API · Hubungkan produk yang ada lewat API.
 
 ## 1.0 Platform
 

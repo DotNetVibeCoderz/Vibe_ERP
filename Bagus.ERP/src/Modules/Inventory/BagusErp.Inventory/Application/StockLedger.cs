@@ -4,6 +4,10 @@ using BagusErp.Inventory.Domain;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Platform;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage;
+using System.Text;
 
 namespace BagusErp.Inventory.Application;
 
@@ -11,27 +15,90 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
 {
     private string? _currency;
 
-    /// <summary>Takes the row lock on the balance. The lock is held until the transaction ends, so the values read here cannot go stale.</summary>
+    private readonly Dictionary<(Guid Item, Guid Warehouse), (Item Item, StockBalance Balance)> _locked = [];
+    private readonly HashSet<Guid> _unsaved = [];
+    private Guid _transaction;
+
+    /// <summary>
+    /// Takes the row locks on the balances. They are held until the transaction ends, so the values read here cannot go stale and later lines reuse them.
+    /// Locks are always taken in the same order, otherwise two documents that share items could wait for each other.
+    /// </summary>
+    public async Task PrepareAsync(IEnumerable<(Guid ItemId, Guid WarehouseId)> places, CancellationToken ct = default)
+    {
+        var tx = db.Database.CurrentTransaction?.TransactionId ?? throw new InvalidOperationException("Stock movements need the document's transaction.");
+        if (tx != _transaction) { _locked.Clear(); _unsaved.Clear(); _transaction = tx; }
+        // A rolled back savepoint releases the locks and clears the change tracker.
+        var open = places.Distinct().Where(p => !_locked.TryGetValue(p, out var l) || db.Entry(l.Balance).State == EntityState.Detached).OrderBy(p => p.ItemId).ThenBy(p => p.WarehouseId).ToArray();
+        if (open.Length == 0) return;
+        if (db.ChangeTracker.HasChanges()) await db.SaveChangesAsync(ct); // before the locks, not while others wait for them
+        _currency ??= await db.Set<Company>().Where(c => c.Id == ctx.CompanyId).Select(c => c.Currency).FirstAsync(ct);
+
+        foreach (var part in open.Chunk(500))
+        {
+            Guid[] itemIds = [.. part.Select(p => p.ItemId).Distinct()], warehouseIds = [.. part.Select(p => p.WarehouseId).Distinct()];
+            var items = await db.Set<Item>().AsNoTracking().Where(i => itemIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
+            foreach (var id in itemIds)
+            {
+                if (!items.TryGetValue(id, out var item)) throw new ValidationException("The item was not found.");
+                if (item.Type != ItemType.Stock) throw new ValidationException($"{item.Code} is not a stock item.");
+            }
+            var rows = db.Set<StockBalance>().Where(b => itemIds.Contains(b.ItemId) && warehouseIds.Contains(b.WarehouseId));
+            var ids = (await rows.Select(b => new { b.Id, b.ItemId, b.WarehouseId }).ToListAsync(ct)).ToDictionary(b => (b.ItemId, b.WarehouseId), b => b.Id);
+            Guid[] found = [.. part.Where(ids.ContainsKey).Select(p => ids[p])];
+            Array.Sort(found);
+            await LockAsync(found, ct);
+            foreach (var b in await db.Set<StockBalance>().Where(b => found.Contains(b.Id)).ToListAsync(ct)) _locked[(b.ItemId, b.WarehouseId)] = (items[b.ItemId], b);
+
+            foreach (var p in part.Where(p => !ids.ContainsKey(p)))
+            {
+                if (!await db.Set<Warehouse>().AnyAsync(w => w.Id == p.WarehouseId, ct)) throw new ValidationException("The warehouse was not found.");
+                var created = new StockBalance { CompanyId = ctx.CompanyId, ItemId = p.ItemId, WarehouseId = p.WarehouseId };
+                db.Add(created);
+                await db.SaveChangesAsync(ct);
+                _locked[p] = (items[p.ItemId], created);
+            }
+        }
+    }
+
+    /// <summary>One UPDATE per row, sent as one command: a single UPDATE for all rows would lock them in an order the database chooses.</summary>
+    private async Task LockAsync(Guid[] ids, CancellationToken ct)
+    {
+        if (ids.Length == 0) return;
+        var type = db.Model.FindEntityType(typeof(StockBalance))!;
+        var table = StoreObjectIdentifier.Table(type.GetTableName()!, type.GetSchema());
+        var key = type.FindProperty(nameof(StockBalance.Id))!;
+        var sql = db.GetService<ISqlGenerationHelper>();
+        string id = sql.DelimitIdentifier(key.GetColumnName(table)!), count = sql.DelimitIdentifier(type.FindProperty(nameof(StockBalance.LockCount))!.GetColumnName(table)!);
+        var update = $"UPDATE {sql.DelimitIdentifier(table.Name, table.Schema)} SET {count} = {count} + 1 WHERE {id} = ";
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.Transaction = db.Database.CurrentTransaction!.GetDbTransaction();
+        command.CommandTimeout = db.Database.GetCommandTimeout() ?? command.CommandTimeout;
+        // PostgreSQL locks rows after sorting them. That is one statement, and leaves no dead rows behind as an UPDATE does.
+        var forUpdate = db.Database.ProviderName!.Contains("PostgreSQL");
+        var text = new StringBuilder();
+        for (var i = 0; i < ids.Length; i++)
+        {
+            if (forUpdate) text.Append(i == 0 ? $"SELECT {id} FROM {sql.DelimitIdentifier(table.Name, table.Schema)} WHERE {id} IN (" : ", ").Append("@p").Append(i);
+            else text.Append(update).Append("@p").Append(i).Append(";\n");
+            command.Parameters.Add(key.GetRelationalTypeMapping().CreateParameter(command, "@p" + i, ids[i]));
+        }
+        if (forUpdate) text.Append($") ORDER BY {id} FOR UPDATE");
+        command.CommandText = text.ToString();
+        await command.ExecuteNonQueryAsync(ct);
+    }
+
     private async Task<(Item Item, StockBalance Balance)> LockAsync(Guid itemId, Guid warehouseId, CancellationToken ct)
     {
-        if (db.Database.CurrentTransaction is null) throw new InvalidOperationException("Stock movements need the document's transaction.");
-        var item = await db.Set<Item>().AsNoTracking().FirstOrDefaultAsync(i => i.Id == itemId, ct) ?? throw new ValidationException("The item was not found.");
-        if (item.Type != ItemType.Stock) throw new ValidationException($"{item.Code} is not a stock item.");
-        if (_currency is null)
-        {
-            var company = ctx.CompanyId;
-            _currency = await db.Set<Company>().Where(c => c.Id == company).Select(c => c.Currency).FirstAsync(ct);
-        }
-        var row = db.Set<StockBalance>().Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId);
-        if (await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.LockCount, x => x.LockCount + 1), ct) == 0)
-        {
-            if (!await db.Set<Warehouse>().AnyAsync(w => w.Id == warehouseId, ct)) throw new ValidationException("The warehouse was not found.");
-            var created = new StockBalance { CompanyId = ctx.CompanyId, ItemId = itemId, WarehouseId = warehouseId };
-            db.Add(created);
-            await db.SaveChangesAsync(ct);
-            return (item, created);
-        }
-        return (item, await row.SingleAsync(ct));
+        await PrepareAsync([(itemId, warehouseId)], ct);
+        return _locked[(itemId, warehouseId)];
+    }
+
+    /// <summary>Lines are saved together with the document. Queries on layers and batches need the earlier lines of the same item first.</summary>
+    private async Task FlushAsync(Guid itemId, CancellationToken ct)
+    {
+        if (!_unsaved.Contains(itemId)) return;
+        await db.SaveChangesAsync(ct);
+        _unsaved.Clear();
     }
 
     public async Task ReceiveAsync(StockRequest r, decimal value, CancellationToken ct = default)
@@ -43,7 +110,6 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         value = Money.RoundFor(value, _currency!);
         var move = Add(r, r.Qty, value, null);
         Receive(item, balance, move, r.Qty, value);
-        await db.SaveChangesAsync(ct);
     }
 
     private void Receive(Item item, StockBalance b, StockMove move, decimal qty, decimal value)
@@ -59,6 +125,7 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         Check(r);
         var (item, balance) = await LockAsync(r.ItemId, r.WarehouseId, ct);
         if (balance.Qty < r.Qty) throw new BusinessRuleException($"{item.Code} {item.Name}: {balance.Qty:0.####} in stock, {r.Qty:0.####} needed.");
+        if (item.TrackBatch || item.Costing == CostingMethod.Fifo) await FlushAsync(item.Id, ct);
         if (item.TrackBatch) await CheckBatchAsync(item, r, ct);
         decimal value;
         if (r.Qty == balance.Qty) value = balance.Value; // the last unit takes the rounding remainder
@@ -68,7 +135,6 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         balance.Qty -= r.Qty;
         balance.Value -= value;
         Add(r, -r.Qty, -value, null);
-        await db.SaveChangesAsync(ct);
         return value;
     }
 
@@ -100,6 +166,7 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
     {
         var moves = await db.Set<StockMove>().AsNoTracking().Where(m => m.SourceType == sourceType && m.SourceId == sourceId).ToListAsync(ct);
         var done = moves.Where(m => m.ReversalOfId is not null).Select(m => m.ReversalOfId).ToHashSet();
+        await PrepareAsync(moves.Select(m => (m.ItemId, m.WarehouseId)), ct);
         // Put issued stock back before removing received stock, so a cancelled transfer or work order does not run short.
         foreach (var m in moves.Where(m => m.ReversalOfId is null && !done.Contains(m.Id)).OrderBy(m => m.Qty))
         {
@@ -117,8 +184,16 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
                     throw new BusinessRuleException($"{item.Code} from {m.SourceNo} has already been used. Adjust the stock instead of cancelling.");
                 if (layer is not null) layer.Remaining = layer.RemainingValue = 0;
             }
-            await db.SaveChangesAsync(ct);
         }
+        await db.SaveChangesAsync(ct);
+        _unsaved.Clear();
+    }
+
+    public async Task<(decimal Qty, decimal Value)> MovedAsync(string sourceType, Guid sourceId, Guid itemId, CancellationToken ct = default)
+    {
+        await FlushAsync(itemId, ct);
+        var moves = await db.Set<StockMove>().AsNoTracking().Where(m => m.SourceType == sourceType && m.SourceId == sourceId && m.ItemId == itemId).Select(m => new { m.Qty, m.Value }).ToListAsync(ct);
+        return (moves.Sum(m => m.Qty), moves.Sum(m => m.Value));
     }
 
     private static void Check(StockRequest r) { if (r.Qty <= 0) throw new ValidationException("Quantity must be greater than zero."); }
@@ -131,6 +206,7 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
             Qty = qty, Value = value, SourceType = r.SourceType, SourceId = r.SourceId, SourceNo = r.SourceNo, ReversalOfId = reversalOf
         };
         db.Add(m);
+        _unsaved.Add(r.ItemId);
         return m;
     }
 }

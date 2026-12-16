@@ -1,3 +1,4 @@
+using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using BagusErp.Abstractions;
@@ -29,7 +30,12 @@ public static class S3Setup
     {
         var s = config.GetSection("Storage:S3");
         var options = new AmazonS3Config();
-        if (s["ServiceUrl"] is { Length: > 0 } url) { options.ServiceURL = url; options.ForcePathStyle = true; }
+        if (s["ServiceUrl"] is { Length: > 0 } url) 
+        {
+            (options.ServiceURL, options.ForcePathStyle) = (url, true);
+            // Older compatible servers, such as Ceph, refuse the checksum trailers that the SDK adds by default.
+            (options.RequestChecksumCalculation, options.ResponseChecksumValidation) = (RequestChecksumCalculation.WHEN_REQUIRED, ResponseChecksumValidation.WHEN_REQUIRED);
+        }
         else options.RegionEndpoint = Amazon.RegionEndpoint.GetBySystemName(s["Region"] ?? "ap-southeast-3");
         var client = s["AccessKey"] is { Length: > 0 } key ? new AmazonS3Client(key, s["SecretKey"], options) : new AmazonS3Client(options);
         return new S3Storage(client, s["Bucket"] ?? throw new InvalidOperationException("Set Storage:S3:Bucket."));

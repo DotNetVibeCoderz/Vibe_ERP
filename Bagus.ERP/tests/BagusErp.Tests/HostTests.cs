@@ -31,7 +31,7 @@ using WebProgram = BagusErp.Web.Components.App;
 namespace BagusErp.Tests;
 
 /// <summary>The real host over HTTP, with SQLite and one administrator.</summary>
-public sealed class HostFixture : WebApplicationFactory<WebProgram>, IAsyncLifetime
+public class HostFixture : WebApplicationFactory<WebProgram>, IAsyncLifetime
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bagus_host_" + Guid.NewGuid().ToString("N")[..10]);
     public const string Password = "Host12345!";
@@ -44,8 +44,10 @@ public sealed class HostFixture : WebApplicationFactory<WebProgram>, IAsyncLifet
         {
             ["ConnectionStrings:Default"] = $"Data Source={_root}/erp.db", ["Demo:Enabled"] = "false", ["Setup:AdminPassword"] = Password, ["Storage:Path"] = _root + "/files",
             ["DataProtection:Path"] = _root + "/keys", ["RateLimit:LoginPerMinute"] = "40", ["Plugins:Path"] = _root + "/none"
-        }) builder.UseSetting(k, v);
+        }.Concat(Extra)) builder.UseSetting(k, v);
     }
+
+    protected virtual Dictionary<string, string> Extra => [];
 
     public ValueTask InitializeAsync() { _ = Server; return ValueTask.CompletedTask; }
 

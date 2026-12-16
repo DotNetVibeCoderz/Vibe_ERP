@@ -18,6 +18,12 @@ public sealed class ErpContext
     public decimal? ApprovalLimit { get; set; } = 0;
     public bool IsSystem { get; set; }
     public string Channel { get; set; } = "system";
+    /// <summary>The installation requires a second factor and this user has not set one up: no permissions until then.</summary>
+    public bool MustEnrollMfa { get; set; }
+    /// <summary>IANA time zone of the company.</summary>
+    public string TimeZone { get; set; } = ErpClock.DefaultTimeZone;
+    /// <summary>The date where the company is. At 06:00 in Jakarta it is still yesterday in UTC.</summary>
+    public DateOnly Today => DateOnly.FromDateTime(ErpClock.ToLocal(DateTime.UtcNow, TimeZone));
 
     public bool Can(string permission) => IsSystem || Permissions.Any(p => Matches(p, permission));
 
@@ -30,7 +36,7 @@ public sealed class ErpContext
     {
         TenantId = o.TenantId; CompanyId = o.CompanyId; BranchId = o.BranchId; UserId = o.UserId; UserName = o.UserName;
         DisplayName = o.DisplayName; Permissions = o.Permissions; RoleIds = o.RoleIds; ApprovalLimit = o.ApprovalLimit;
-        IsSystem = o.IsSystem; Channel = o.Channel;
+        IsSystem = o.IsSystem; Channel = o.Channel; TimeZone = o.TimeZone; MustEnrollMfa = o.MustEnrollMfa;
     }
 
     /// <summary>Segment-wise wildcard match. A trailing "*" matches everything that remains.</summary>
@@ -44,6 +50,32 @@ public sealed class ErpContext
             if (i >= t.Length || (p[i] != "*" && !p[i].Equals(t[i], StringComparison.OrdinalIgnoreCase))) return false;
         }
         return p.Length == t.Length;
+    }
+}
+
+/// <summary>Timestamps are stored in UTC. Dates and displayed times follow the company's time zone.</summary>
+public static class ErpClock
+{
+    public const string DefaultTimeZone = "Asia/Jakarta";
+    /// <summary>Initial value of date fields; services replace it with the company's own date.</summary>
+    public static DateOnly DefaultToday => DateOnly.FromDateTime(ToLocal(DateTime.UtcNow, DefaultTimeZone));
+
+    public static bool IsValid(string? zone) => zone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _);
+    public static DateTime ToLocal(DateTime utc, string zone) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById(zone));
+    public static DateTime ToUtc(DateTime local, string zone)
+    {
+        var tz = TimeZoneInfo.FindSystemTimeZoneById(zone);
+        local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        return TimeZoneInfo.ConvertTimeToUtc(tz.IsInvalidTime(local) ? local.AddHours(1) : local, tz);
+    }
+
+    /// <summary>"16 Dec 2026 08:15 WIB". Zones without a common short name show their offset.</summary>
+    public static string Show(DateTime utc, string zone)
+    {
+        var local = ToLocal(utc, zone);
+        var name = zone switch { "Asia/Jakarta" or "Asia/Pontianak" => "WIB", "Asia/Makassar" => "WITA", "Asia/Jayapura" => "WIT", _ => null };
+        if (name is null) { var o = TimeZoneInfo.FindSystemTimeZoneById(zone).GetUtcOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)); name = $"UTC{(o < TimeSpan.Zero ? "-" : "+")}{o:hh\\:mm}"; }
+        return $"{local:dd MMM yyyy HH:mm} {name}";
     }
 }
 

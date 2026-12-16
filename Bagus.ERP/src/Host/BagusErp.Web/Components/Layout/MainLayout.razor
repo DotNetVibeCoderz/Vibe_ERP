@@ -11,6 +11,7 @@
 @inject IJSRuntime Js
 
 <MudThemeProvider Theme="_theme" IsDarkMode="_dark" />
+@if (_dark) { <style>:root { color-scheme: dark; }</style> }
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
@@ -48,7 +49,7 @@
                     <ActivatorContent><button class="icon-btn" aria-label="@Ui.T("Notifications")" title="@Ui.T("Notifications")"><MudIcon Icon="@Icons.Material.Outlined.Notifications" />@if (_unread > 0) { <i class="badge">@_unread</i> }</button></ActivatorContent>
                     <ChildContent>
                         @if (_notes.Count == 0) { <div class="quiet pad">@Ui.T("No notifications yet.")</div> }
-                        @foreach (var n in _notes) { <MudMenuItem OnClick="() => ReadAsync(n)"><div class="@(n.Read ? "quiet" : "")">@n.Title<br /><small class="quiet">@Services.Ui.Time(n.At)</small></div></MudMenuItem> }
+                        @foreach (var n in _notes) { <MudMenuItem OnClick="() => ReadAsync(n)"><div class="@(n.Read ? "quiet" : "")">@n.Title<br /><small class="quiet">@Ui.Time(n.At)</small></div></MudMenuItem> }
                     </ChildContent>
                 </MudMenu>
                 <button class="icon-btn" @onclick="ToggleDarkAsync" aria-label="@Ui.T("Dark mode")" title="@Ui.T("Dark mode")"><MudIcon Icon="@(_dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)" /></button>
@@ -117,6 +118,7 @@
     protected override async Task OnInitializedAsync()
     {
         if (!await Ui.InitAsync()) return;
+        EnrollFirst();
         await Ui.Run(async sp =>
         {
             var p = sp.GetRequiredService<ParameterService>();
@@ -164,7 +166,9 @@
         _notes = await sp.GetRequiredService<CollaborationService>().NotificationsAsync();
     }
 
-    private void OnLocation(object? s, LocationChangedEventArgs e) => InvokeAsync(() => { _errors?.Recover(); StateHasChanged(); });
+    private void OnLocation(object? s, LocationChangedEventArgs e) => InvokeAsync(() => { EnrollFirst(); _errors?.Recover(); StateHasChanged(); });
+
+    private void EnrollFirst() { if (Ui.Ctx.MustEnrollMfa && !Nav.ToBaseRelativePath(Nav.Uri).StartsWith("settings")) Nav.NavigateTo("/settings"); }
 
     private void OnEvent(ErpEvent e)
     {

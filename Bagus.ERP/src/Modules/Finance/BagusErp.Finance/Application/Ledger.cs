@@ -57,6 +57,8 @@ public sealed class Ledger(ErpDbContext db, ErpContext ctx, NumberingService num
         };
         for (var i = 0; i < j.Lines.Count; i++) j.Lines[i].LineNo = i + 1;
         j.Total = j.Lines.Sum(l => l.Debit);
+        // The number is shared by everyone who posts. Write everything else first, so it is locked for as short as possible.
+        if (db.ChangeTracker.HasChanges()) await db.SaveChangesAsync(ct);
         j.DocNo = await numbers.NextAsync("journals", "JV", date, ct);
         db.Add(j);
         await db.SaveChangesAsync(ct);
@@ -151,6 +153,16 @@ public sealed class Subledger(ErpDbContext db) : ISubledger
         item.Amount = 0;
         item.Active = false;
         await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<decimal> SettleAsync(string docType, Guid docId, decimal amount, CancellationToken ct = default)
+    {
+        if (amount == 0 || await db.Set<OpenItem>().FirstOrDefaultAsync(i => i.DocType == docType && i.DocId == docId, ct) is not { } item) return 0;
+        var settled = amount > 0 ? Math.Min(amount, item.Amount - item.Paid) : amount;
+        item.Paid += settled;
+        item.Active = item.Paid < item.Amount;
+        await db.SaveChangesAsync(ct);
+        return settled;
     }
 
     public async Task<Guid?> FindAsync(string docType, Guid docId, CancellationToken ct = default) =>

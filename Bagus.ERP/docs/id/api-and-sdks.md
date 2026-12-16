@@ -21,7 +21,8 @@ Jawabannya berisi `accessToken` dan `expiresIn` (satu jam). Kirim `Authorization
 | `POST /api/v1/{type}/{id}/{action}` | `submit`, `approve`, `reject`, `post`, `cancel`; isi `{ "reason": "..." }` |
 | `POST /api/v1/{type}/{id}/convert/{target}` | Dokumen berikutnya sebagai draf |
 | `GET /api/v1/{type}/{id}/history`, `/comments`, `/attachments` | Informasi pendamping |
-| `GET /api/v1/{type}/export?format=xlsx` | Data master sebagai `xlsx` atau `csv` |
+| `GET /api/v1/{type}/groups?by={kolom}` | Jumlah catatan per nilai: `[{ value, filter, count }]`. Menerima filter yang sama |
+| `GET /api/v1/{type}/export?format=xlsx` | Data master sebagai `xlsx` atau `csv`. Menerima filter dan urutan yang sama |
 | `GET /api/v1/{type}/import-template` | Templat kosong |
 | `POST /api/v1/{type}/import?dryRun=true` | Isian formulir `file` |
 | `GET /api/v1/reports/{key}`, `/export?format=pdf` | Laporan sebagai JSON atau berkas |
@@ -29,7 +30,17 @@ Jawabannya berisi `accessToken` dan `expiresIn` (satu jam). Kirim `Authorization
 | `GET /api/v1/meta/types` | Semua jenis beserta kolomnya |
 | `GET /api/v1/custom/{key}` | Jenis catatan buatan Anda |
 
-Parameter daftar: `search`, `take` (maksimal 200), `cursor`, `sort`, `desc`, `total=true`, `from`, `to`, dan `f.{kolom}=nilai` untuk filter persis.
+Parameter daftar: `search`, `take` (maksimal 200), `cursor`, `sort`, `desc`, `total=true`, `from`, `to`, dan `f.{kolom}=syarat`.
+
+| Syarat | Yang ditemukan |
+| --- | --- |
+| `f.name=toko` | Teks yang memuatnya, tanpa membedakan huruf besar. `=Toko Maju` persis sama, `=` kosong |
+| `f.total=>1000`, `>=`, `<`, `<=` | Angka dan tanggal |
+| `f.date=2026-01-01..2026-01-31` | Rentang; kosongkan satu sisi untuk batas terbuka |
+| `f.status=Posted` | Pilihan, true atau false |
+| `f.partnerId={id atau teks}` | Rujukan lewat id, atau sebagian kode atau namanya |
+
+Gabungkan beberapa syarat pada satu kolom dengan ` && `. Encode nilainya untuk URL.
 
 - **Pengulangan yang aman.** Kirim `Idempotency-Key` pada POST. Pengulangan dengan kunci yang sama mengembalikan jawaban pertama, bukan membuat catatan kedua. Kunci disimpan tujuh hari.
 - **Perubahan bersamaan.** Kirim `version` catatan pada PUT. Bila orang lain lebih dulu menyimpan, Anda menerima 409.
@@ -103,7 +114,7 @@ for (var invoice : erp.all("sales-invoices", BagusClient.Query.all())) System.ou
 ```
 </details>
 
-Paketnya belum ada di registri publik; pakai langsung dari repositori ini.
+Klien .NET ada di nuget.org sebagai `BagusErp.Client`, dan Go bisa mengambil `github.com/DotNetVibeCoderz/Vibe_ERP/Bagus.ERP/sdk/go`. Klien JavaScript, Python, dan Java belum ada di registri publik; pakai langsung dari repositori ini.
 
 ## Baris perintah
 

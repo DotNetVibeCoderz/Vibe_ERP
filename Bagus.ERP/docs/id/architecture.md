@@ -53,7 +53,9 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](../../solution-des
 | Layanan aplikasi dan outbox kecil, bukan Mediator dan Wolverine | Semua kanal sudah memakai layanan yang sama. Outbox-nya cukup sekitar 100 baris tanpa broker |
 | Blazor Interactive Server, bukan Auto | Satu cara memuat data dan satu tempat untuk izin. Konsekuensinya: satu koneksi per pengguna, tidak bisa luring |
 | Kueri EF Core untuk laporan, bukan Dapper | Filter tenant dan perusahaan berlaku otomatis. Waktu laporan jauh di bawah target |
-| Cookie, bearer token, dan client credentials, bukan OpenIddict | Cukup untuk satu instalasi. OIDC ada di peta jalan |
+| Cookie, bearer token, dan client credentials, bukan OpenIddict | Cukup untuk satu instalasi. Pengguna bisa masuk lewat penyedia OIDC luar; Bagus ERP sendiri bukan penyedia |
+| Saldo stok dikunci sekaligus, dengan urutan tetap, di awal posting | Dengan satu kunci per baris, 300 orang yang berbagi 200 barang menunggu sampai 30 detik. Lihat [Progress.md](../../Progress.md) |
+| Layanan tambahan memakai protokol umum (SMTP, ClamAV INSTREAM, OIDC) | Tidak ada SDK vendor di kernel; tes memakai tiruan kecil, CI memakai program aslinya |
 | MigraDoc dan PDFsharp **6.2** | Lisensi MIT. Versi sesudahnya beralih ke AGPL, jadi jangan diperbarui |
 | Id dari `SequentialId` | UUIDv7 yang selalu naik dalam satu proses. Lapisan FIFO dan cursor bergantung pada urutannya |
 | SQL Server menyimpan id sebagai `binary(16)` | `uniqueidentifier` diurutkan dari byte terakhir, sehingga urutan waktunya hilang |

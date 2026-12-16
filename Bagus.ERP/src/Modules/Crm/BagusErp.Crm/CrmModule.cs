@@ -74,7 +74,7 @@ public sealed record MoveRequest(LeadStage Stage);
 
 public sealed class CrmModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("crm", "CRM and projects", "0.1.0") { Icon = "Groups", Order = 70 };
+    public ModuleManifest Manifest { get; } = new("crm", "CRM and projects", "0.2.0") { Icon = "Groups", Order = 70 };
 
     /// <summary>Bills hours at the project rate. The invoice type belongs to Sales, so it is created through the type registry.</summary>
     private static async Task<Document> BillAsync(IServiceProvider sp, Document doc, CancellationToken ct)

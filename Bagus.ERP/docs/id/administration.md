@@ -13,6 +13,14 @@ Anda hanya bisa memberikan hak yang Anda miliki sendiri. Akun dikunci sementara 
 
 Peran standar: Administrator, Direktur, Manajer Keuangan, Akuntan, Manajer Penjualan, Penjualan, Pembelian, Gudang, Produksi, Manajer SDM, Kasir, dan Auditor.
 
+## Faktor kedua (verifikasi dua langkah)
+
+Setiap orang mengaktifkannya di **Pengaturan > Faktor kedua**, pada menu di bawah namanya: pindai kode dengan aplikasi autentikator, masukkan satu kode, lalu simpan kode pemulihan di tempat aman. Setiap kode pemulihan hanya berlaku sekali. `Security:RequireMfa` mewajibkannya untuk semua orang. Bila seseorang kehilangan ponsel dan kodenya, atur ulang lewat **Pengguna dan peran**; tindakan ini tercatat di jejak audit.
+
+## Laporan terjadwal
+
+**Administrasi > Laporan terjadwal** mengirim laporan lewat email setiap hari, minggu, atau bulan. Laporan dijalankan dengan hak pembuat jadwal, jadi berhenti bila orang itu kehilangan akses. Untuk langsung mencobanya, panggil `POST /api/v1/report-schedules/{id}/run`. Email harus [dikonfigurasi](configuration.md#email) dulu.
+
 ## Aturan persetujuan
 
 **Administrasi > Aturan persetujuan** menentukan siapa menyetujui apa. Satu aturan berisi jenis dokumen, nilai minimum, tingkat, dan peran. Dokumen melewati tingkat secara berurutan. Bila tidak ada aturan yang cocok, dokumen langsung disetujui saat diajukan. Secara bawaan, pembuat dokumen tidak boleh menyetujui dokumennya sendiri.

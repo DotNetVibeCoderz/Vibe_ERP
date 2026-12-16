@@ -13,7 +13,10 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json` and envi
 | `Cache:Redis` | | Redis or Valkey address, for example `localhost:6379` |
 | `Storage:Provider` | `File` | `File`, `S3` or `Azure` |
 | `Storage:Path` | `App_Data/files` | Folder for `File` |
-| `DataProtection:Path` | `App_Data/keys` | Keys for sign-in cookies. All nodes need the same folder |
+| `DataProtection:Path` | `App_Data/keys` | Keys for sign-in cookies and for the secrets of two-step sign-in. All nodes need the same folder; include it in backups |
+| `App:BaseUrl` | | Public address, for links in e-mails |
+| `Security:RequireMfa` | `false` | Everyone has to set up two-step sign-in |
+| `Oidc:*`, `Email:*`, `Antivirus:*` | | See below |
 | `Workers:Enabled` | `true` | Run background work in the web host |
 | `Plugins:Path`, `Plugins:Trusted` | `plugins` | See [Plugins](plugins.md) |
 | `Modules:Disabled` | `[]` | Optional modules to leave out, for example `["iot"]` |
@@ -34,7 +37,7 @@ dotnet tool restore
 dotnet ef migrations script --idempotent --project src/Providers/BagusErp.Data.PostgreSql -o upgrade.sql
 ```
 
-Times are stored in UTC and shown in WIB (UTC+7). Other time zones are not configurable yet.
+Times are stored in UTC and shown in the time zone of the company, `Asia/Jakarta` unless you change it under **Administration > Companies**. "Today" on a new document and in a report is the date in that zone.
 
 ## Cache
 
@@ -69,7 +72,41 @@ Storage__Azure__ConnectionString=...
 Storage__Azure__Container=bagus
 ```
 
-The S3 and Azure adapters compile but have not been run against a real service yet. Try them with your bucket before relying on them.
+Tested against Azure Blob Storage, MinIO and a Ceph server. AWS S3 itself has not been tried. With a compatible server, `ServiceUrl` is the address without the bucket name.
+
+## Single sign-on
+
+Any OpenID Connect provider works, such as Entra ID, Google Workspace or Keycloak. Register the address `https://erp.example.com/signin-oidc` there.
+
+```bash
+Oidc__Authority=https://login.microsoftonline.com/{tenant}/v2.0
+Oidc__ClientId=...
+Oidc__ClientSecret=...
+Oidc__Name="Company account"    # text on the button
+Oidc__AutoCreateRole=           # role code for unknown people; empty refuses them
+Oidc__TrustEmail=false          # true only if the provider checks addresses but does not send email_verified
+```
+
+The first sign-in links the account to the user with the same verified e-mail address. Roles stay in Bagus ERP. Two-step sign-in of Bagus ERP is not asked after single sign-on: require it at the provider.
+
+## E-mail
+
+```bash
+Email__Host=smtp.example.com
+Email__Port=587
+Email__Security=StartTls        # StartTls, SslOnConnect or None
+Email__UserName=...
+Email__Password=...
+Email__From=erp@example.com
+Email__AllowedDomains__0=example.com   # optional: scheduled reports go to these domains only
+App__BaseUrl=https://erp.example.com
+```
+
+Without `Email:Host` nothing is sent. Notifications go to people who left e-mail on in their settings. Set `Email:AllowedDomains` in production, so a schedule cannot send figures outside the company.
+
+## Antivirus
+
+Set `Antivirus:Host` and `Antivirus:Port` (3310) to a ClamAV daemon to check every attachment before it is stored. When the scanner does not answer, uploads are refused.
 
 ## AI
 

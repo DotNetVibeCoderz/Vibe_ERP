@@ -14,7 +14,7 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
 {
     protected ErpDbContext Db => db;
     protected IItemCatalog Items => items;
-    protected static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    protected DateOnly Today => db.Today;
 
     protected override async Task BeforeSaveAsync(T doc, CancellationToken ct)
     {
@@ -30,8 +30,11 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
         }
         if (doc.DueDate is null && doc.PartnerId != Guid.Empty)
             doc.DueDate = doc.Date.AddDays(await db.Set<Partner>().Where(p => p.Id == doc.PartnerId).Select(p => p.PaymentTermDays).FirstOrDefaultAsync(ct));
-        await TradeSupport.CalculateAsync(doc, tax, ct);
+        await TradeSupport.CalculateAsync(doc, tax, ct, await TaxDateAsync(doc, ct));
     }
+
+    /// <summary>Date that decides the tax rate.</summary>
+    protected virtual Task<DateOnly> TaxDateAsync(T doc, CancellationToken ct) => Task.FromResult(doc.Date);
 
     private async Task<List<PriceList>> PricesAsync(T doc, CancellationToken ct)
     {
@@ -65,13 +68,13 @@ public sealed class SalesOrderHandler(ErpDbContext db, IItemCatalog items, ITaxC
 
     protected override async Task PostAsync(SalesOrder doc, CancellationToken ct)
     {
-        if (doc.SourceType == "quotations" && await Db.Set<Quotation>().FirstOrDefaultAsync(q => q.Id == doc.SourceId, ct) is { } q) TradeSupport.Advance(q, doc, 1, false);
+        if (doc.SourceType == "quotations" && await Db.Set<Quotation>().FirstOrDefaultAsync(q => q.Id == doc.SourceId, ct) is { } q) TradeSupport.Advance(q, doc, 1, LineProgress.Fulfilled);
     }
 
     protected override async Task CancelAsync(SalesOrder doc, CancellationToken ct)
     {
         if (doc.Lines.Any(l => l.FulfilledQty != 0 || l.InvoicedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} is partly processed. Cancel its deliveries and invoices first.");
-        if (doc.SourceType == "quotations" && await Db.Set<Quotation>().FirstOrDefaultAsync(q => q.Id == doc.SourceId, ct) is { } q) TradeSupport.Advance(q, doc, -1, false);
+        if (doc.SourceType == "quotations" && await Db.Set<Quotation>().FirstOrDefaultAsync(q => q.Id == doc.SourceId, ct) is { } q) TradeSupport.Advance(q, doc, -1, LineProgress.Fulfilled);
     }
 }
 
@@ -87,11 +90,12 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
 
     protected override async Task PostAsync(Delivery doc, CancellationToken ct)
     {
-        if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, 1, false);
+        if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, 1, LineProgress.Fulfilled);
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var cost = 0m;
-        // A fixed lock order prevents deadlocks between documents that share items.
-        foreach (var l in doc.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).OrderBy(l => l.ItemId))
+        var goods = doc.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).ToList();
+        await stock.PrepareAsync(goods.Select(l => (l.ItemId!.Value, doc.WarehouseId!.Value)), ct);
+        foreach (var l in goods)
             cost += await stock.IssueAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo), ct);
         await ledger.PostAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, $"Delivery {doc.DocNo}", [new(AccountKeys.Cogs, cost), new(AccountKeys.Inventory, -cost)]), ct);
     }
@@ -99,7 +103,8 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
     protected override async Task CancelAsync(Delivery doc, CancellationToken ct)
     {
         if (doc.Lines.Any(l => l.InvoicedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} is already invoiced. Cancel the invoice first.");
-        if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, -1, false);
+        if (doc.Lines.Any(l => l.ReturnedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} has returns. Cancel them first.");
+        if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, -1, LineProgress.Fulfilled);
         await stock.ReverseAsync("deliveries", doc.Id, Today, ct);
         await ledger.ReverseAsync("deliveries", doc.Id, Today, ct);
     }
@@ -109,9 +114,9 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
 {
     private async Task AdvanceAsync(SalesInvoice doc, int sign, CancellationToken ct)
     {
-        if (doc.SourceType == "sales-orders" && await Db.Set<SalesOrder>().FirstOrDefaultAsync(o => o.Id == doc.SourceId, ct) is { } order) TradeSupport.Advance(order, doc, sign, true);
+        if (doc.SourceType == "sales-orders" && await Db.Set<SalesOrder>().FirstOrDefaultAsync(o => o.Id == doc.SourceId, ct) is { } order) TradeSupport.Advance(order, doc, sign, LineProgress.Invoiced);
         if (doc.SourceType != "deliveries" || await Db.Set<Delivery>().FirstOrDefaultAsync(d => d.Id == doc.SourceId, ct) is not { } delivery) return;
-        TradeSupport.Advance(delivery, doc, sign, true);
+        TradeSupport.Advance(delivery, doc, sign, LineProgress.Invoiced);
         if (delivery.SourceType != "sales-orders" || await Db.Set<SalesOrder>().FirstOrDefaultAsync(o => o.Id == delivery.SourceId, ct) is not { } origin) return;
         // Also count it on the order, so the same goods cannot be invoiced again from there.
         foreach (var l in doc.Lines)
@@ -135,6 +140,7 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
 
     protected override async Task CancelAsync(SalesInvoice doc, CancellationToken ct)
     {
+        if (doc.Credited != 0) throw new BusinessRuleException($"{doc.DocNo} has credit notes. Cancel them first.");
         await subledger.VoidAsync("sales-invoices", doc.Id, ct);
         await AdvanceAsync(doc, -1, ct);
         await ledger.ReverseAsync("sales-invoices", doc.Id, Today, ct);

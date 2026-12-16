@@ -51,6 +51,7 @@
     <Project Path="src/Providers/BagusErp.Data.SqlServer/BagusErp.Data.SqlServer.csproj" />
     <Project Path="src/Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />
     <Project Path="src/Providers/BagusErp.Storage.AzureBlob/BagusErp.Storage.AzureBlob.csproj" />
+    <Project Path="src/Providers/BagusErp.Email.Smtp/BagusErp.Email.Smtp.csproj" />
     <Project Path="src/Providers/BagusErp.Storage.S3/BagusErp.Storage.S3.csproj" />
   </Folder>
   <Folder Name="/templates/">

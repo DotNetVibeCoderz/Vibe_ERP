@@ -14,6 +14,10 @@
 | Payment made | 2110 Payables | Cash or bank, and 2230 for tax you withheld |
 | Work order, materials | 1320 Work in process | 1310 Inventory, and 5140 for conversion cost |
 | Work order, finished item | 1310 Inventory | 1320 Work in process |
+| Sales return | 1310 Inventory, at the cost of the delivery | 5110 Cost of goods sold |
+| Credit note | 4110/4120 Revenue and 2210 Output VAT | 1210 Receivables. What exceeds the open amount becomes a payable to the customer |
+| Purchase return | 2120 Goods received, not invoiced | 1310 Inventory; a difference in cost goes to 5120 |
+| Debit note | 2110 Payables. What exceeds the open amount becomes a claim on the supplier | 2120 or expense, and 1410 Input VAT |
 | Depreciation | 6310 Depreciation | Accumulated depreciation |
 | Payroll | 6110, 6120 Expense | 2310, 2220, 2320 Liabilities |
 
@@ -34,7 +38,7 @@ Each item uses moving average or FIFO. Stock cannot become negative: a delivery 
 | `PPN-EKSPOR` | 0% | |
 | `NON-PPN` | None | 08 |
 
-Open **Finance > Tax rules** to see the lines. To apply a new rate, **add a line** with its start date. The document's date decides which line counts. Never edit an old line: past documents would no longer match their filing.
+Open **Finance > Tax rules** to see the lines. To apply a new rate, **add a line** with its start date. The document's date decides which line counts. Never edit an old line: past documents would no longer match their filing. Credit and debit notes use the rule of the date of the original invoice.
 
 PPnBM (luxury goods sales tax) is not calculated.
 

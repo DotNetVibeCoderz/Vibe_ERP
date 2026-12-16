@@ -27,6 +27,21 @@ public interface IFileStorage
     Task<Uri?> GetTemporaryUrlAsync(FileRef file, TimeSpan ttl, CancellationToken ct);
 }
 
+/// <summary>Checks uploaded files. Returns the name of the threat, or null when the file is clean. Throws when it cannot tell.</summary>
+public interface IFileScanner
+{
+    Task<string?> ScanAsync(Stream data, CancellationToken ct);
+}
+
+public sealed record EmailAttachment(string FileName, string ContentType, byte[] Data);
+public sealed record EmailMessage(IReadOnlyList<string> To, string Subject, string Text, IReadOnlyList<EmailAttachment>? Attachments = null);
+
+/// <summary>Registered only when email is configured.</summary>
+public interface IEmailSender
+{
+    Task SendAsync(EmailMessage message, CancellationToken ct);
+}
+
 /// <summary>Event written to the outbox in the same transaction as the change that caused it.</summary>
 public sealed record ErpEvent(Guid Id, Guid TenantId, Guid CompanyId, string Type, string Payload, DateTime OccurredAt);
 

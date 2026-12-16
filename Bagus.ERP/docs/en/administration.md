@@ -13,6 +13,14 @@ You can only hand out rights that you hold yourself. After several wrong passwor
 
 The standard roles are Administrator, Director, Finance Manager, Accountant, Sales Manager, Sales, Purchasing, Warehouse, Production, HR Manager, Cashier and Auditor.
 
+## Second factor (two-step sign-in)
+
+Each person turns it on under **Settings > Second factor**, in the menu under their name: scan the code with an authenticator app, confirm one code, and keep the recovery codes somewhere safe. Each recovery code works once. `Security:RequireMfa` makes it compulsory. If someone loses their phone and codes, reset it for them under **Users and roles**; the reset is recorded in the audit trail.
+
+## Scheduled reports
+
+**Administration > Scheduled reports** sends a report by e-mail every day, week or month. The report runs with the rights of the person who made the schedule, so it stops when that person loses access. To try it at once, call `POST /api/v1/report-schedules/{id}/run`. E-mail must be [configured](configuration.md#e-mail).
+
 ## Approval rules
 
 **Administration > Approval rules** decides who approves what. A rule has a document type, a minimum amount, a level and a role. A document passes the levels in order. Without a matching rule, a submitted document is approved at once. By default authors cannot approve their own documents.

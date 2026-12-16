@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using BagusErp.Abstractions;
 using BagusErp.Kernel.Data;
+using BagusErp.Kernel.Email;
 using BagusErp.Kernel.Platform;
 using BagusErp.Kernel.Security;
 using Microsoft.EntityFrameworkCore;
@@ -102,7 +103,10 @@ public sealed class OutboxDispatcher(ErpScopeFactory scopes, IHttpClientFactory 
     private async Task DeliverAsync(ErpEvent e, CancellationToken ct)
     {
         await using var scope = scopes.CreateSystem(e.TenantId, e.CompanyId);
+        if (await scope.ServiceProvider.GetRequiredService<ErpDbContext>().Set<Company>().Where(c => c.Id == e.CompanyId).Select(c => c.TimeZone).FirstOrDefaultAsync(ct) is { } zone)
+            scope.ServiceProvider.GetRequiredService<ErpContext>().TimeZone = zone;
         foreach (var h in scope.ServiceProvider.GetServices<IEventHandler>().Where(h => h.Handles(e.Type))) await h.HandleAsync(e, ct);
+        if (e.Type.StartsWith(InternalEvents.Prefix)) return;
         var hooks = await scope.ServiceProvider.GetRequiredService<ErpDbContext>().Set<WebhookSubscription>().AsNoTracking().Where(w => w.Active).ToListAsync(ct);
         foreach (var w in hooks.Where(w => Matches(w.EventPattern, e.Type))) await SendAsync(w, e, ct);
     }

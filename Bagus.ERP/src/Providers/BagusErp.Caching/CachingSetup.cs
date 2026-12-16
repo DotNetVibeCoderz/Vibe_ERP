@@ -22,7 +22,8 @@ public static class CachingSetup
 
         if (provider == CacheProvider.Hybrid) { services.AddHybridCache(); return services; }
 
-        var fusion = services.AddFusionCache().WithDefaultEntryOptions(o =>
+        var fusion = services.AddFusionCache().WithOptions(o => o.WaitForInitialBackplaneSubscribe = true) // otherwise a node that just started can miss a change
+            .WithDefaultEntryOptions(o =>
         {
             // Serve the last known value while the database or Redis is slow or down.
             o.IsFailSafeEnabled = true;

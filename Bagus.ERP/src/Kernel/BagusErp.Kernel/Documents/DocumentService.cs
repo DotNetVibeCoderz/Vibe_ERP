@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using BagusErp.Abstractions;
 using BagusErp.Kernel.Data;
+using BagusErp.Kernel.Email;
 using BagusErp.Kernel.Metadata;
 using BagusErp.Kernel.Platform;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,7 @@ public sealed class DocumentService(ErpDbContext db, ErpContext ctx, TypeRegistr
         if (type.Meta.ReadOnly) throw new BusinessRuleException($"{type.Meta.Title} cannot be edited directly.");
         ctx.Require(type.Permission("create"));
         var doc = (Document)Activator.CreateInstance(type.ClrType)!;
+        doc.Date = ctx.Today;
         await binder.ApplyAsync(type, doc, input, ct);
         await InsertAsync(doc, ct);
         return binder.ToJson(type, doc);
@@ -39,6 +41,7 @@ public sealed class DocumentService(ErpDbContext db, ErpContext ctx, TypeRegistr
     {
         var type = DocumentType(key);
         var doc = (Document)Activator.CreateInstance(type.ClrType)!;
+        doc.Date = ctx.Today;
         await binder.ApplyAsync(type, doc, input, ct);
         await InsertAsync(doc, ct);
         return doc;
@@ -160,7 +163,7 @@ public sealed class DocumentService(ErpDbContext db, ErpContext ctx, TypeRegistr
             var roleId = role.Id;
             var approvers = await db.Set<User>().AsNoTracking().Where(u => u.Active && u.RoleIds.Contains(roleId) && u.Id != ctx.UserId).Select(u => u.Id).ToListAsync(ct);
             foreach (var u in approvers)
-                db.Add(new Notification { UserId = u, Title = $"{doc.DocNo} · {amount:N0}", Href = $"/d/{type.Key}/{doc.Id}", At = DateTime.UtcNow });
+                Notifications.Add(db, u, $"{doc.DocNo} · {amount:N0}", $"/d/{type.Key}/{doc.Id}");
         }
         return rules.Count > 0;
     }
@@ -186,7 +189,7 @@ public sealed class DocumentService(ErpDbContext db, ErpContext ctx, TypeRegistr
         if (decision == ApprovalState.Rejected)
         {
             foreach (var t in open.Where(t => t != mine)) t.State = ApprovalState.Void;
-            db.Add(new Notification { UserId = doc.CreatedByUserId, Title = $"{doc.DocNo}: {comment}", Href = $"/d/{types.Get(doc.GetType()).Key}/{doc.Id}", At = DateTime.UtcNow });
+            Notifications.Add(db, doc.CreatedByUserId, $"{doc.DocNo}: {comment}", $"/d/{types.Get(doc.GetType()).Key}/{doc.Id}");
         }
         return open.All(t => t.State != ApprovalState.Pending);
     }
@@ -209,6 +212,7 @@ public sealed class DocumentService(ErpDbContext db, ErpContext ctx, TypeRegistr
         var doc = (Document)await entities.LoadAsync(source, id, ct);
         if (doc.Status != DocumentStatus.Posted) throw new BusinessRuleException($"Post {doc.DocNo} first.");
         var result = await conversion.Convert(sp, doc, ct);
+        result.Date = ctx.Today;
         result.SourceType = from;
         result.SourceId = id;
         await InsertAsync(result, ct);

@@ -86,7 +86,7 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
 
     public async Task SeedDemoAsync(CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = ctx.Today;
         var start = new DateOnly(today.Year, today.Month, 1).AddMonths(-11);
         await UsersAsync(ct);
         await MastersAsync(start, ct);
@@ -171,7 +171,7 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
         foreach (var (code, name, cost, life, asset, accumulated) in new[] { ("FA-001", "Mesin CNC router", 480_000_000m, 96, "1510", "1511"), ("FA-002", "Kompresor dan spray booth", 96_000_000m, 60, "1510", "1511"), ("FA-003", "Truk box", 385_000_000m, 96, "1520", "1521") })
             await MasterAsync("fixed-assets", new { code, name, acquiredOn = start, cost, salvage = cost * 0.1m, lifeMonths = life, assetAccountId = _account[asset], accumulatedAccountId = _account[accumulated], expenseAccountId = _account["6310"] }, ct);
         foreach (var (account, amount) in new[] { ("4110", 5_200_000_000m), ("6110", 2_700_000_000m), ("6210", 300_000_000m), ("6220", 120_000_000m), ("6230", 180_000_000m), ("6240", 90_000_000m) })
-            await MasterAsync("budgets", new { code = $"B-{account}", name = $"Anggaran {account}", accountId = _account[account], year = DateTime.UtcNow.Year, amount }, ct);
+            await MasterAsync("budgets", new { code = $"B-{account}", name = $"Anggaran {account}", accountId = _account[account], year = ctx.Today.Year, amount }, ct);
 
         string[] rack = ["FG-001", "FG-002", "FG-003", "FG-004", "FG-005", "TG-001", "TG-002", "TG-003", "RM-001", "RM-002", "RM-003", "RM-004", "RM-005", "RM-006"];
         for (int x = 0, n = 0; x < 6; x++) for (var z = 0; z < 5; z++) for (var y = 0; y < 3; y++, n++)

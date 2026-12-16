@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BagusErp.Inventory.Application;
 
-public sealed class StockTransferHandler(IStockLedger stock) : DocumentHandler<StockTransfer>
+public sealed class StockTransferHandler(ErpContext ctx, IStockLedger stock) : DocumentHandler<StockTransfer>
 {
     protected override Task ValidateAsync(StockTransfer t, CancellationToken ct)
     {
@@ -18,6 +18,7 @@ public sealed class StockTransferHandler(IStockLedger stock) : DocumentHandler<S
 
     protected override async Task PostAsync(StockTransfer t, CancellationToken ct)
     {
+        await stock.PrepareAsync(t.Lines.SelectMany(l => new[] { (l.ItemId, t.FromWarehouseId), (l.ItemId, t.ToWarehouseId) }), ct);
         foreach (var l in t.Lines)
         {
             var r = new StockRequest("stock-transfers", t.Id, t.DocNo, t.Date, l.ItemId, t.FromWarehouseId, l.Qty, l.BatchNo);
@@ -25,7 +26,7 @@ public sealed class StockTransferHandler(IStockLedger stock) : DocumentHandler<S
         }
     }
 
-    protected override Task CancelAsync(StockTransfer t, CancellationToken ct) => stock.ReverseAsync("stock-transfers", t.Id, DateOnly.FromDateTime(DateTime.UtcNow), ct);
+    protected override Task CancelAsync(StockTransfer t, CancellationToken ct) => stock.ReverseAsync("stock-transfers", t.Id, ctx.Today, ct);
 }
 
 public sealed class StockCountHandler(ErpDbContext db, IStockLedger stock, ILedger ledger) : DocumentHandler<StockCount>
@@ -59,6 +60,7 @@ public sealed class StockCountHandler(ErpDbContext db, IStockLedger stock, ILedg
     protected override async Task PostAsync(StockCount c, CancellationToken ct)
     {
         var before = c.Lines.ToDictionary(l => l.Id, l => l.SystemQty);
+        await stock.PrepareAsync(c.Lines.Select(l => (l.ItemId, c.WarehouseId)), ct); // from here on the quantities cannot change any more
         await RefreshAsync(c, ct);
         if (c.Lines.Find(l => before[l.Id] != l.SystemQty) is { } moved) throw new ConflictException($"Line {moved.LineNo}: the stock moved after the count. Count it again.");
         var total = 0m;
@@ -79,7 +81,7 @@ public sealed class StockCountHandler(ErpDbContext db, IStockLedger stock, ILedg
 
     protected override async Task CancelAsync(StockCount c, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = db.Today;
         await stock.ReverseAsync("stock-counts", c.Id, today, ct);
         await ledger.ReverseAsync("stock-counts", c.Id, today, ct);
     }
@@ -128,7 +130,7 @@ public sealed class InventoryQueries(ErpDbContext db, ErpContext ctx) : IItemCat
 
     public async Task<IReadOnlyList<(DateOnly Month, decimal Qty)>> MonthlyUsageAsync(Guid itemId, int months, CancellationToken ct = default)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = db.Today;
         var from = new DateOnly(today.Year, today.Month, 1).AddMonths(-months);
         var data = await db.Set<StockMove>().AsNoTracking().Where(m => m.ItemId == itemId && m.Date >= from && (m.SourceType == "deliveries" || m.SourceType == "work-orders") && (m.Qty < 0 || m.ReversalOfId != null))
             .Select(m => new { m.Date, m.Qty }).ToListAsync(ct);

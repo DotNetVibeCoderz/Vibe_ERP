@@ -14,7 +14,8 @@
         <div class="login-box">
             <div class="brand dark"><img src="favicon.png" alt="" width="40" height="40" /><span>Bagus <b>ERP</b></span></div>
             <h1>@L["Sign in"]</h1>
-            @if (Failed is not null) { <p class="form-error" role="alert">@L["The user name or password is wrong. After five failed attempts the account is locked for a while."]</p> }
+            @if (Failed == "sso") { <p class="form-error" role="alert">@L["Single sign-on worked, but no active user matches this account. Ask your administrator."]</p> }
+            else if (Failed is not null) { <p class="form-error" role="alert">@L["The user name or password is wrong. After five failed attempts the account is locked for a while."]</p> }
             <form method="post" action="/account/login">
                 <AntiforgeryToken />
                 <input type="hidden" name="returnUrl" value="@ReturnUrl" />
@@ -22,6 +23,7 @@
                 <label>@L["Password"]<input name="password" id="password" type="password" autocomplete="current-password" required /></label>
                 <button type="submit">@L["Sign in"]</button>
             </form>
+            @if (Sso.Enabled(Config)) { <a class="sso" href="/account/sso?returnUrl=@Uri.EscapeDataString(ReturnUrl ?? "/")" data-enhance-nav="false">@L["Sign in with {0}", Config["Oidc:Name"] ?? "SSO"]</a> }
             @if (Config.GetValue("Demo:Enabled", false))
             {
                 <div class="demo"><p>@L["Demo: choose a role, the password is filled in."]</p>

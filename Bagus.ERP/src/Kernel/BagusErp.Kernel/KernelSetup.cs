@@ -3,6 +3,7 @@ using BagusErp.Abstractions;
 using BagusErp.Kernel.Api;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Documents;
+using BagusErp.Kernel.Email;
 using BagusErp.Kernel.Localization;
 using BagusErp.Kernel.Messaging;
 using BagusErp.Kernel.Metadata;
@@ -10,6 +11,7 @@ using BagusErp.Kernel.Platform;
 using BagusErp.Kernel.Reporting;
 using BagusErp.Kernel.Security;
 using BagusErp.Kernel.Storage;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -44,13 +46,17 @@ public static class KernelSetup
             // Plugin tables are not in the migrations; PluginLoader.CreateTablesAsync creates them.
             o.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
+        services.AddDataProtection();
         services.AddSingleton<ErpCache>();
         services.AddMemoryCache().AddHttpClient("webhooks", c => c.Timeout = TimeSpan.FromSeconds(10));
-        services.AddScoped<ErpContext>().AddSingleton<ErpScopeFactory>().AddSingleton<AuthService>().AddScoped<UserService>().AddScoped<AuditService>();
+        services.AddScoped<ErpContext>().AddSingleton<ErpScopeFactory>().AddSingleton<AuthService>().AddSingleton<MfaProtector>().AddScoped<UserService>().AddScoped<MfaService>().AddScoped<AuditService>();
         services.AddScoped<RecordBinder>().AddScoped<EntityService>().AddScoped<DocumentService>().AddScoped<NumberingService>().AddScoped<ParameterService>();
         services.AddScoped<CollaborationService>().AddScoped<DataTransferService>().AddScoped<DynamicEntityService>();
         services.AddScoped<ReportEngine>().AddScoped<DashboardService>().AddScoped<ReportRunner>().AddScoped<Exporter>();
-        services.AddSingleton<LiveFeed>().AddSingleton<OutboxDispatcher>();
+        services.AddSingleton<LiveFeed>().AddSingleton<OutboxDispatcher>().AddSingleton<ReportScheduler>();
+        services.AddScoped<IEventHandler, NotificationEmail>().AddScoped<IEventHandler, ReportEmail>();
+        services.AddRecordRule<Company, CompanyRule>().AddRecordRule<ReportSchedule, ReportScheduleRule>();
+        if (config["Antivirus:Host"] is { Length: > 0 }) services.AddSingleton<IFileScanner, ClamAvScanner>();
         services.AddSingleton<TranslationStore>().AddScoped<Localizer>().AddScoped<IStringLocalizer>(sp => sp.GetRequiredService<Localizer>());
         services.TryAddSingleton<IFileStorage, FileSystemStorage>();
         var ui = new UiRegistry();
@@ -61,7 +67,7 @@ public static class KernelSetup
 
     /// <summary>Background work: outbox, webhooks, audit sealing. Runs in the web host or in a separate worker.</summary>
     public static IServiceCollection AddErpWorkers(this IServiceCollection services) =>
-        services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>()).AddHostedService<HousekeepingService>();
+        services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>()).AddHostedService(sp => sp.GetRequiredService<ReportScheduler>()).AddHostedService<HousekeepingService>();
 
     public static IServiceCollection AddDocumentHandler<TDocument, THandler>(this IServiceCollection services) where TDocument : Document where THandler : DocumentHandler<TDocument> =>
         services.AddKeyedScoped<IDocumentHandler, THandler>(typeof(TDocument));

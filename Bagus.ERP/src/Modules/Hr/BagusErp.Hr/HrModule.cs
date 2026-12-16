@@ -106,7 +106,7 @@ public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalc
             [new(AccountKeys.SalaryExpense, run.Gross), new(AccountKeys.BpjsExpense, employer), new(AccountKeys.BpjsPayable, -(employee + employer)), new(AccountKeys.Pph21Payable, -run.Tax), new(AccountKeys.SalaryPayable, -run.Net)]), ct);
     }
 
-    protected override Task CancelAsync(PayrollRun run, CancellationToken ct) => ledger.ReverseAsync("payrolls", run.Id, DateOnly.FromDateTime(DateTime.UtcNow), ct);
+    protected override Task CancelAsync(PayrollRun run, CancellationToken ct) => ledger.ReverseAsync("payrolls", run.Id, db.Today, ct);
 }
 
 public sealed class HrQueries(ErpDbContext db, ErpContext ctx)
@@ -140,7 +140,7 @@ public sealed class HrQueries(ErpDbContext db, ErpContext ctx)
 
 public sealed class HrModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("hr", "Human resources", "0.1.0", "finance") { Icon = "Badge", Order = 60 };
+    public ModuleManifest Manifest { get; } = new("hr", "Human resources", "0.2.0", "finance") { Icon = "Badge", Order = 60 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {

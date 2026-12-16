@@ -12,7 +12,27 @@ public sealed class SalesOrder : TradeDocument;
 public sealed class Delivery : TradeDocument;
 
 [ErpType("sales-invoices", "Sales invoices", Prefix = "INV", Icon = "Receipt")]
-public sealed class SalesInvoice : TradeDocument;
+public sealed class SalesInvoice : TradeDocument
+{
+    [Field("Credited", Order = 103, ReadOnly = true)] public decimal Credited { get; set; }
+}
+
+/// <summary>Goods that come back from a customer. Stock returns at the cost it left with.</summary>
+[ErpType("sales-returns", "Sales returns", Prefix = "SR", Icon = "AssignmentReturn")]
+public sealed class SalesReturn : TradeDocument
+{
+    [Field("Delivery", Order = 0, List = true, Required = true, Ref = "deliveries")] public Guid DeliveryId { get; set; }
+}
+
+/// <summary>
+/// Reduces an invoice. The open invoice is settled first; anything above it becomes payable to the customer and can be refunded with a payment.
+/// </summary>
+[ErpType("credit-notes", "Credit notes", Prefix = "CN", Icon = "CreditScore")]
+public sealed class CreditNote : TradeDocument
+{
+    [Field("Invoice", Order = 0, List = true, Required = true, Ref = "sales-invoices")] public Guid InvoiceId { get; set; }
+    [Field("Settled against invoice", Order = 103, ReadOnly = true)] public decimal Applied { get; set; }
+}
 
 /// <summary>Prices for one customer, or for everyone when no customer is set.</summary>
 [ErpType("price-lists", "Price lists", Icon = "Sell")]

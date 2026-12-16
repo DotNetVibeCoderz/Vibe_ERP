@@ -28,4 +28,22 @@ public sealed class PurchaseOrder : TradeDocument;
 public sealed class GoodsReceipt : TradeDocument;
 
 [ErpType("purchase-invoices", "Purchase invoices", Prefix = "PINV", Icon = "ReceiptLong")]
-public sealed class PurchaseInvoice : TradeDocument;
+public sealed class PurchaseInvoice : TradeDocument
+{
+    [Field("Debited", Order = 103, ReadOnly = true)] public decimal Debited { get; set; }
+}
+
+/// <summary>Goods sent back to a vendor.</summary>
+[ErpType("purchase-returns", "Purchase returns", Prefix = "PRT", Icon = "AssignmentReturn")]
+public sealed class PurchaseReturn : TradeDocument
+{
+    [Field("Goods receipt", Order = 0, List = true, Required = true, Ref = "goods-receipts")] public Guid ReceiptId { get; set; }
+}
+
+/// <summary>Reduces a purchase invoice. An amount above the open balance becomes receivable from the vendor.</summary>
+[ErpType("debit-notes", "Debit notes", Prefix = "DN", Icon = "RequestPage")]
+public sealed class DebitNote : TradeDocument
+{
+    [Field("Invoice", Order = 0, List = true, Required = true, Ref = "purchase-invoices")] public Guid InvoiceId { get; set; }
+    [Field("Settled against invoice", Order = 103, ReadOnly = true)] public decimal Applied { get; set; }
+}

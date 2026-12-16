@@ -132,7 +132,7 @@ public sealed class PaymentLine : DocumentLine
 public sealed class FixedAsset : MasterEntity, ICompanyOwned
 {
     public Guid CompanyId { get; set; }
-    [Field("Acquired on", Order = 1, List = true, Required = true)] public DateOnly AcquiredOn { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    [Field("Acquired on", Order = 1, List = true, Required = true)] public DateOnly AcquiredOn { get; set; } = ErpClock.DefaultToday;
     [Field("Cost", Order = 2, List = true)] public decimal Cost { get; set; }
     [Field("Residual value", Order = 3)] public decimal Salvage { get; set; }
     [Field("Useful life (months)", Order = 4)] public int LifeMonths { get; set; } = 48;

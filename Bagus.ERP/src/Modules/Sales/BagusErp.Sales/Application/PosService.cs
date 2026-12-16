@@ -27,12 +27,12 @@ public sealed class PosService(ErpDbContext db, ErpContext ctx, DocumentService 
             var partner = sale.PartnerId ?? await db.Set<Partner>().Where(p => p.Code == WalkInCode).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
                 ?? throw new BusinessRuleException($"Create a customer with code {WalkInCode} for point of sale.");
             List<TradeLine> Lines() => [.. sale.Lines.Select(l => new TradeLine { ItemId = l.ItemId, Qty = l.Qty > 0 ? l.Qty : throw new ValidationException("Quantity must be greater than zero."), DiscountPct = l.DiscountPct })];
-            var invoice = new SalesInvoice { PartnerId = partner, WarehouseId = sale.WarehouseId, Reference = "POS", Lines = Lines() };
+            var invoice = new SalesInvoice { Date = ctx.Today, PartnerId = partner, WarehouseId = sale.WarehouseId, Reference = "POS", Lines = Lines() };
             await documents.InsertAsync(invoice, ct);
             if (sale.Received < invoice.Total) throw new ValidationException($"The cash received is less than {invoice.Total:N0}.");
             await documents.SubmitAndPostAsync(invoice, ct);
 
-            var delivery = new Delivery { PartnerId = partner, WarehouseId = sale.WarehouseId, Reference = invoice.DocNo, SourceType = "sales-invoices", SourceId = invoice.Id, Lines = Lines() };
+            var delivery = new Delivery { Date = ctx.Today, PartnerId = partner, WarehouseId = sale.WarehouseId, Reference = invoice.DocNo, SourceType = "sales-invoices", SourceId = invoice.Id, Lines = Lines() };
             await documents.InsertAsync(delivery, ct);
             foreach (var l in delivery.Lines) l.InvoicedQty = l.Qty;
             await documents.SubmitAndPostAsync(delivery, ct);

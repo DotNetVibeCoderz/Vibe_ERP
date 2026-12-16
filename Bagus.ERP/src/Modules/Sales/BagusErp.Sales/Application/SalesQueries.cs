@@ -20,15 +20,20 @@ public sealed class SalesQueries(ErpDbContext db, ErpContext ctx, IItemCatalog i
     public async Task<SalesSummary> SummaryAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         var posted = db.Set<SalesInvoice>().AsNoTracking().Where(i => i.Status == DocumentStatus.Posted && i.Date >= from && i.Date <= to);
+        var credits = db.Set<CreditNote>().AsNoTracking().Where(i => i.Status == DocumentStatus.Posted && i.Date >= from && i.Date <= to);
         var heads = await posted.Select(i => new { i.PartnerId, i.Date, i.Subtotal, i.ExchangeRate }).ToListAsync(ct);
+        var invoices = heads.Count;
         var lines = await posted.SelectMany(i => i.Lines.Where(l => l.ItemId != null), (i, l) => new { l.ItemId, l.LineTotal, i.ExchangeRate }).ToListAsync(ct);
+        // Net sales: a credit note counts as negative sales in its own period.
+        heads.AddRange((await credits.Select(i => new { i.PartnerId, i.Date, i.Subtotal, i.ExchangeRate }).ToListAsync(ct)).Select(i => i with { Subtotal = -i.Subtotal }));
+        lines.AddRange((await credits.SelectMany(i => i.Lines.Where(l => l.ItemId != null), (i, l) => new { l.ItemId, l.LineTotal, i.ExchangeRate }).ToListAsync(ct)).Select(i => i with { LineTotal = -i.LineTotal }));
         var ids = heads.Select(h => h.PartnerId).Distinct().ToArray();
         var names = await db.Set<Partner>().AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
         var topItems = lines.GroupBy(l => l.ItemId!.Value).Select(g => (g.Key, Total: g.Sum(x => x.LineTotal * x.ExchangeRate))).OrderByDescending(x => x.Total).Take(8).ToArray();
         var info = await items.GetAsync(topItems.Select(x => x.Key), ct);
         var months = new List<(DateOnly, decimal)>();
         for (var m = new DateOnly(from.Year, from.Month, 1); m <= to; m = m.AddMonths(1)) months.Add((m, heads.Where(h => h.Date.Year == m.Year && h.Date.Month == m.Month).Sum(h => h.Subtotal * h.ExchangeRate)));
-        return new SalesSummary(heads.Sum(h => h.Subtotal * h.ExchangeRate), heads.Count, months,
+        return new SalesSummary(heads.Sum(h => h.Subtotal * h.ExchangeRate), invoices, months,
             [.. heads.GroupBy(h => h.PartnerId).Select(g => (names.GetValueOrDefault(g.Key, "?"), g.Sum(x => x.Subtotal * x.ExchangeRate))).OrderByDescending(x => x.Item2).Take(8)],
             [.. topItems.Select(x => (info.TryGetValue(x.Key, out var i) ? i.Name : "?", x.Total))]);
     }
