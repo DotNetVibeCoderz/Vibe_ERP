@@ -1,0 +1,54 @@
+@page "/pos"
+@using BagusErp.Finance.Domain
+@using BagusErp.Inventory.Contracts
+@using BagusErp.Sales.Application
+@inherits ErpPage
+@inject IJSRuntime Js
+<PageTitle>@T("Point of sale") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Point of sale")</h1><span class="grow"></span><div style="width:280px"><RefPicker Type="warehouses" Label="@T("Warehouse")" Value="@_warehouse" ValueChanged="v => _warehouse = v" Required /></div></div>
+<div class="pos">
+    <section>
+        <MudTextField T="string" Value="_search" ValueChanged="FindAsync" Immediate DebounceInterval="200" OnKeyDown="ScanAsync" Placeholder="@T("Scan a barcode or type a name")" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.QrCodeScanner" Variant="Variant.Outlined" AutoFocus aria-label="@T("Scan a barcode or type a name")" />
+        <div class="tiles">@foreach (var i in _items) { <button @onclick="() => Add(i)"><small>@i.Code</small><b>@i.Name</b><span>@i.SalesPrice.ToString("N0")</span></button> }</div>
+    </section>
+    <section class="card cart">
+        @if (_receipt is { } r)
+        {
+            <div class="receipt"><h2>@T("Change")</h2><strong class="change">@r.Change.ToString("N0")</strong><p>@T("Total") @r.Total.ToString("N0") · <a href="/d/sales-invoices/@r.InvoiceId">@r.InvoiceNo</a></p><MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth OnClick="() => _receipt = null">@T("Next customer")</MudButton><MudButton FullWidth Href="@($"/print/sales-invoices/{r.InvoiceId}")" Target="_blank">@T("Print receipt")</MudButton></div>
+        }
+        else
+        {
+            <div class="cart-lines">@foreach (var l in _cart) { <div class="cart-line" @key="l"><span>@l.Item.Name<br /><small class="quiet">@l.Item.SalesPrice.ToString("N0")</small></span><button class="icon-btn small" @onclick="() => Change(l, -1)" aria-label="@T("Less")">−</button><b>@l.Qty</b><button class="icon-btn small" @onclick="() => Change(l, 1)" aria-label="@T("More")">+</button><strong>@((l.Qty * l.Item.SalesPrice).ToString("N0"))</strong></div> }
+            @if (_cart.Count == 0) { <p class="quiet pad">@T("Choose items to start the sale.")</p> }</div>
+            <dl class="totals"><dt>@T("Subtotal")</dt><dd>@Subtotal.ToString("N0")</dd><dt>@T("Tax")</dt><dd>@_tax.ToString("N0")</dd><dt>@T("Total")</dt><dd class="grand">@Total.ToString("N0")</dd></dl>
+            <MudNumericField T="decimal" @bind-Value="_cash" Label="@T("Cash received")" Format="#,##0" Culture="System.Globalization.CultureInfo.CurrentCulture" Variant="Variant.Outlined" HideSpinButtons Immediate />
+            <div class="chips">@foreach (var c in Quick) { <button @onclick="() => _cash = c">@c.ToString("N0")</button> }</div>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth Disabled="_busy || _cart.Count == 0 || _cash < Total || _warehouse is null" OnClick="PayAsync">@T("Take payment")</MudButton>
+        }
+    </section>
+</div>
+@code {
+    private sealed class Line(ItemInfo i) { public ItemInfo Item { get; } = i; public int Qty { get; set; } = 1; }
+    private IReadOnlyList<ItemInfo> _items = []; private readonly List<Line> _cart = []; private string? _warehouse, _search; private decimal _cash, _tax; private Guid _account; private bool _busy; private PosReceipt? _receipt;
+    private decimal Subtotal => _cart.Sum(l => l.Qty * l.Item.SalesPrice);
+    private decimal Total => Subtotal + _tax;
+    private IEnumerable<decimal> Quick => Total <= 0 ? [] : new[] { Total, Math.Ceiling(Total / 50_000) * 50_000, Math.Ceiling(Total / 100_000) * 100_000, Math.Ceiling(Total / 500_000) * 500_000 }.Distinct();
+    protected override Task OnInitializedAsync() => Ui.Try(async sp =>
+    {
+        _account = await sp.GetRequiredService<ErpDbContext>().Set<BagusErp.Finance.Domain.Account>().Where(a => a.IsCash && a.Active).OrderBy(a => a.Code).Select(a => a.Id).FirstOrDefaultAsync();
+        _warehouse = (await sp.GetRequiredService<EntityService>().LookupAsync("warehouses", null, 1)).FirstOrDefault()?.Id.ToString();
+        await LoadAsync(sp);
+    });
+    private async Task LoadAsync(IServiceProvider sp) => _items = [.. (await sp.GetRequiredService<IItemCatalog>().SearchAsync(_search, 60)).Where(i => i.SalesPrice > 0 && i.IsStock)];
+    private Task FindAsync(string? s) { _search = s; return Ui.Try(LoadAsync); }
+    private async Task ScanAsync(KeyboardEventArgs e) { if (e.Key != "Enter" || _items.Count != 1) return; await Add(_items[0]); await FindAsync(null); }
+    private Task Add(ItemInfo i) { _receipt = null; if (_cart.Find(l => l.Item.Id == i.Id) is { } l) l.Qty++; else _cart.Add(new(i)); return TaxAsync(); }
+    private Task Change(Line l, int d) { l.Qty += d; if (l.Qty <= 0) _cart.Remove(l); return TaxAsync(); }
+    private Task TaxAsync() => Ui.Try(async sp => { var t = sp.GetRequiredService<ITaxCalculator>(); decimal sum = 0; foreach (var l in _cart.Where(l => l.Item.TaxCode is not null)) sum += (await t.CalculateAsync(l.Item.TaxCode!, l.Qty * l.Item.SalesPrice, DateOnly.FromDateTime(DateTime.UtcNow), "IDR")).Tax; _tax = sum; });
+    private async Task PayAsync()
+    {
+        _busy = true;
+        if (await Ui.Try(async sp => _receipt = await sp.GetRequiredService<PosService>().CheckoutAsync(new(Guid.Parse(_warehouse!), _account, [.. _cart.Select(l => new PosLine(l.Item.Id, l.Qty))], _cash)))) { _cart.Clear(); (_cash, _tax) = (0, 0); }
+        _busy = false;
+    }
+}

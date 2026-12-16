@@ -1,0 +1,6 @@
+@page "/about"
+@inherits ErpPage
+@inject ModuleCatalog Modules
+<PageTitle>@T("About Bagus ERP") · Bagus ERP</PageTitle>
+<section class="card about"><img src="favicon.png" width="96" height="96" alt="" /><div><h1>Bagus ERP</h1><p>@T("Version {0}", typeof(Program).Assembly.GetName().Version!.ToString(3))</p><p class="lead"><b>Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil</b></p><p><a href="/api-docs" target="_blank">@T("API documentation")</a></p></div></section>
+<section class="card"><header><h2>@T("Installed modules")</h2></header><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Module")</th><th>@T("Version")</th><th>@T("Needs")</th></tr></thead><tbody>@foreach (var m in Modules.Modules) { <tr><td>@T(m.Manifest.Name) @if (Modules.IsPlugin(m)) { <span class="status submitted">plugin</span> }</td><td>@m.Manifest.Version</td><td>@string.Join(", ", m.Manifest.DependsOn)</td></tr> }</tbody></table></div></section>

@@ -1,0 +1,78 @@
+using BagusErp.Abstractions;
+using BagusErp.Kernel;
+using BagusErp.Kernel.Data;
+using BagusErp.Kernel.Platform;
+using BagusErp.Kernel.Reporting;
+using BagusErp.Purchasing.Application;
+using BagusErp.Purchasing.Contracts;
+using BagusErp.Purchasing.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+
+namespace BagusErp.Purchasing;
+
+public sealed class PurchasingQueries(ErpDbContext db, ErpContext ctx) : IPurchasingQueries
+{
+    public async Task<IReadOnlyList<OpenSupply>> OpenSupplyAsync(CancellationToken ct = default)
+    {
+        var rows = await db.Set<PurchaseOrder>().AsNoTracking().Where(o => o.Status == DocumentStatus.Posted)
+            .SelectMany(o => o.Lines.Where(l => l.ItemId != null && l.FulfilledQty < l.Qty), (o, l) => new { l.ItemId, l.Qty, l.FulfilledQty, o.DueDate, o.Date, o.DocNo }).ToListAsync(ct);
+        return [.. rows.Select(r => new OpenSupply(r.ItemId!.Value, r.Qty - r.FulfilledQty, r.DueDate ?? r.Date, r.DocNo))];
+    }
+
+    /// <summary>On-time delivery and received value per vendor.</summary>
+    public async Task<TableModel> VendorsAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var receipts = await db.Set<GoodsReceipt>().AsNoTracking().Where(r => r.Status == DocumentStatus.Posted && r.Date >= from && r.Date <= to).Select(r => new { r.PartnerId, r.Date, r.Subtotal, r.ExchangeRate, r.SourceId }).ToListAsync(ct);
+        var orderIds = receipts.Select(r => r.SourceId).OfType<Guid>().Distinct().ToArray();
+        var due = await db.Set<PurchaseOrder>().AsNoTracking().Where(o => orderIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.DueDate, ct);
+        var names = await db.Set<Partner>().AsNoTracking().Where(p => p.IsVendor).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
+        var rows = receipts.GroupBy(r => r.PartnerId).Select(g =>
+        {
+            var dated = g.Where(r => r.SourceId is { } id && due.GetValueOrDefault(id) is not null).ToArray();
+            return new object?[] { names.GetValueOrDefault(g.Key, "?"), g.Count(), g.Sum(r => r.Subtotal * r.ExchangeRate), dated.Length == 0 ? null : Money.Round(100m * dated.Count(r => r.Date <= due[r.SourceId!.Value]) / dated.Length, 1) };
+        }).OrderByDescending(r => (decimal)r[2]!).ToList();
+        return new("", [new("Vendor", "Vendor"), new("Receipts", "Receipts", true), new("Value", "Value", true), new("OnTime", "On time %", true)], rows);
+    }
+
+    public async Task<DashboardModel> DashboardAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        ctx.Require("purchasing.reports.read");
+        var orders = await db.Set<PurchaseOrder>().AsNoTracking().Where(o => o.Status == DocumentStatus.Posted && o.Date >= from && o.Date <= to).Select(o => new { o.Date, o.Subtotal, o.ExchangeRate }).ToListAsync(ct);
+        var vendors = await VendorsAsync(from, to, ct);
+        var open = await OpenSupplyAsync(ct);
+        var months = new List<DateOnly>();
+        for (var m = new DateOnly(from.Year, from.Month, 1); m <= to; m = m.AddMonths(1)) months.Add(m);
+        return new DashboardModel("Purchasing", from, to,
+            [new("Ordered", orders.Sum(o => o.Subtotal * o.ExchangeRate), Href: "/d/purchase-orders"), new("Purchase orders", orders.Count, Href: "/d/purchase-orders"), new("Orders to receive", open.Select(o => o.DocNo).Distinct().Count())],
+            [new("Ordered per month", ChartKind.Column, [.. months.Select(m => m.ToString("MMM yy"))], [new("Ordered", [.. months.Select(m => orders.Where(o => o.Date.Year == m.Year && o.Date.Month == m.Month).Sum(o => o.Subtotal * o.ExchangeRate))])], "/d/purchase-orders"),
+             new("Received by vendor", ChartKind.Bar, [.. vendors.Rows.Take(8).Select(r => (string)r[0]!)], [new("Value", [.. vendors.Rows.Take(8).Select(r => (decimal)r[2]!)])], "/reports/vendor-evaluation")],
+            [vendors with { Title = "Vendor evaluation" }]);
+    }
+}
+
+public sealed class PurchasingModule : IErpModule
+{
+    public ModuleManifest Manifest { get; } = new("purchasing", "Purchasing", "0.1.0", "finance", "inventory") { Icon = "ShoppingBag", Order = 30 };
+
+    private static DocumentConversion FromRequisition<T>(string to, string label) where T : TradeDocument, new() => new("purchase-requisitions", to, label, (_, doc, _) =>
+    {
+        var r = (PurchaseRequisition)doc;
+        var lines = r.Lines.Where(l => l.OrderedQty < l.Qty).OrderBy(l => l.LineNo).Select(l => new TradeLine { ItemId = l.ItemId, Qty = l.Qty - l.OrderedQty, SourceLineId = l.Id }).ToList();
+        if (lines.Count == 0) throw new BusinessRuleException($"{r.DocNo} has nothing left to process.");
+        return Task.FromResult<Document>(new T { Reference = r.DocNo, DueDate = r.NeededBy, BranchId = r.BranchId, Lines = lines });
+    });
+
+    public void ConfigureServices(IServiceCollection s, IConfiguration config)
+    {
+        s.AddDocumentHandler<PurchaseRequisition, RequisitionHandler>().AddDocumentHandler<Rfq, RfqHandler>().AddDocumentHandler<PurchaseOrder, PurchaseOrderHandler>()
+            .AddDocumentHandler<GoodsReceipt, GoodsReceiptHandler>().AddDocumentHandler<PurchaseInvoice, PurchaseInvoiceHandler>();
+        s.AddSingleton(FromRequisition<Rfq>("rfqs", "Create request for quotation")).AddSingleton(FromRequisition<PurchaseOrder>("purchase-orders", "Create purchase order"));
+        s.AddConversion<Rfq, PurchaseOrder>("rfqs", "purchase-orders", "Create purchase order", l => l.Qty);
+        s.AddConversion<PurchaseOrder, GoodsReceipt>("purchase-orders", "goods-receipts", "Receive goods", l => l.Qty - l.FulfilledQty);
+        s.AddConversion<GoodsReceipt, PurchaseInvoice>("goods-receipts", "purchase-invoices", "Create invoice", l => l.Qty - l.InvoicedQty);
+        s.AddScoped<PurchasingQueries>().AddScoped<IPurchasingQueries>(sp => sp.GetRequiredService<PurchasingQueries>());
+        s.AddReport<PurchasingQueries>("vendor-evaluation", "Vendor evaluation", "purchasing.reports.read", (r, f, t, c) => r.VendorsAsync(f, t, c));
+        s.AddDashboard<PurchasingQueries>("purchasing", "Purchasing", "purchasing.reports.read", 35, (r, f, t, c) => r.DashboardAsync(f, t, c));
+    }
+}

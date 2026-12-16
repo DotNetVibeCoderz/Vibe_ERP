@@ -1,0 +1,19 @@
+syntax = "proto3";
+option csharp_namespace = "BagusErp.Web.Grpc";
+package bagus.erp.v1;
+import "google/protobuf/struct.proto";
+
+// Generic access to every registered type. Uses the same handlers and permissions as REST.
+service Erp {
+  rpc Get (GetRequest) returns (google.protobuf.Struct);
+  rpc List (ListRequest) returns (stream google.protobuf.Struct);
+  rpc Save (SaveRequest) returns (google.protobuf.Struct);
+  rpc Transition (TransitionRequest) returns (google.protobuf.Struct);
+}
+
+message GetRequest { string type = 1; string id = 2; }
+message ListRequest { string type = 1; string search = 2; map<string, string> filters = 3; int32 limit = 4; }
+// Leave id empty to create a record.
+message SaveRequest { string type = 1; string id = 2; google.protobuf.Struct data = 3; }
+// action: submit, approve, reject, post or cancel.
+message TransitionRequest { string type = 1; string id = 2; string action = 3; string reason = 4; }

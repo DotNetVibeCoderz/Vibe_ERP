@@ -1,0 +1,56 @@
+@inherits ErpPage
+<MudDialog Visible="Visible" VisibleChanged="VisibleChanged" Options="new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true }">
+    <TitleContent><b>@T("Import {0}", T(Type.Meta.Title))</b></TitleContent>
+    <DialogContent>
+        <p>@T("Rows with an existing code are updated, others are added. If one row is wrong, nothing is saved.")</p>
+        <p>@T("Start from the template:") <a href="/api/v1/@Type.Key/import-template?format=Xlsx" download>Excel</a> · <a href="/api/v1/@Type.Key/import-template?format=Csv" download>CSV</a></p>
+        <label class="drop"><InputFile OnChange="CheckAsync" accept=".xlsx,.csv" />@(_name ?? T("Choose an Excel or CSV file"))</label>
+        @if (_busy) { <MudProgressLinear Indeterminate Color="Color.Primary" /> }
+        @if (_result is { } r)
+        {
+            @if (r.Errors.Count == 0) { <p class="form-ok">@T("{0} rows are ready: {1} new, {2} updated.", r.Rows, r.Created, r.Updated)</p> }
+            else
+            {
+                <p class="form-error">@T("{0} problems found. Correct the file and choose it again.", r.Errors.Count)</p>
+                <div class="table-wrap short"><table class="grid"><thead><tr><th>@T("Row")</th><th>@T("Problem")</th></tr></thead><tbody>@foreach (var e in r.Errors.Take(50)) { <tr><td>@e.Row</td><td>@e.Message</td></tr> }</tbody></table></div>
+            }
+        }
+    </DialogContent>
+    <DialogActions><MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy || _result is not { Errors.Count: 0, Rows: > 0 }" OnClick="ApplyAsync">@T("Import rows")</MudButton></DialogActions>
+</MudDialog>
+@code {
+    [Parameter, EditorRequired] public ErpTypeDescriptor Type { get; set; } = null!;
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public EventCallback Imported { get; set; }
+    private byte[]? _data; private string? _name; private ImportResult? _result; private bool _busy;
+
+    private Task<bool> RunAsync(bool dryRun) => Ui.Try(async sp => _result = await sp.GetRequiredService<DataTransferService>().ImportAsync(Type.Key, new MemoryStream(_data!), _name!.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ? FileFormat.Csv : FileFormat.Xlsx, dryRun));
+
+    private async Task CheckAsync(InputFileChangeEventArgs e)
+    {
+        (_busy, _result, _name) = (true, null, e.File.Name);
+        StateHasChanged();
+        try
+        {
+            using var ms = new MemoryStream();
+            await e.File.OpenReadStream(CollaborationService.MaxFileSize).CopyToAsync(ms);
+            _data = ms.ToArray();
+            await RunAsync(true);
+        }
+        catch (IOException) { Ui.Notify(T("The file is larger than 20 MB."), Severity.Error); }
+        _busy = false;
+    }
+
+    private async Task ApplyAsync()
+    {
+        _busy = true;
+        var ok = await RunAsync(false) && _result!.Applied;
+        _busy = false;
+        if (!ok) return;
+        Ui.Notify(T("{0} rows imported.", _result!.Rows));
+        (_data, _name, _result) = (null, null, null);
+        await VisibleChanged.InvokeAsync(false);
+        await Imported.InvokeAsync();
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "bagus-erp",
+  "version": "0.1.0",
+  "description": "JavaScript and TypeScript client for the Bagus ERP API",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "files": ["index.js", "index.d.ts", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" },
+  "author": "Gravicode Studios",
+  "license": "Apache-2.0"
+}

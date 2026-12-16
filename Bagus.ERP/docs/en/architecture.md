@@ -1,0 +1,76 @@
+# Architecture
+
+Bagus ERP is a modular monolith: one process and one database, divided into modules with enforced borders.
+
+```mermaid
+flowchart TB
+  subgraph Channels
+    UI[Blazor screens] --- REST --- gRPC --- CLI[CLI and SDKs]
+  end
+  Channels --> Kernel
+  subgraph Modules
+    Finance --- Sales --- Purchasing --- Inventory --- Manufacturing --- Hr --- Crm
+  end
+  Kernel[Kernel: documents, metadata, permissions, audit, outbox, reports] --> Modules
+  Modules -- "Contracts only" --> Modules
+  Kernel --> DB[(PostgreSQL / SQL Server / SQLite)]
+  Kernel --> Outbox[[Outbox]]
+  Outbox --> Worker[Worker: handlers, webhooks]
+  Outbox --> Live[Live updates]
+  Ext[Extensions: AI, IoT, 3D] --> Kernel
+```
+
+| Folder | Contents |
+| --- | --- |
+| `src/Kernel` | `Abstractions` (what modules and plugins see) and `Kernel` (how it works) |
+| `src/Modules/{Name}` | The module, and its `Contracts` for others |
+| `src/Localization` | Indonesian tax and payroll |
+| `src/Extensions` | AI, IoT, 3D. Nothing depends on them |
+| `src/Providers` | Databases, cache, file storage |
+| `src/Host` | `Web`, `Worker`, shared `Hosting` and `Composition` (module list, sample data) |
+| `sdk`, `tools`, `templates`, `samples` | Clients, CLI, `dotnet new` templates, example plugin |
+| `tests` | Tests, browser test, performance tool |
+
+## How a document is posted
+
+1. A screen, REST or gRPC calls `DocumentService`. It checks the permission, company, status and version.
+2. One database transaction starts. The document's handler runs its rules and calls other modules through their contracts: `ILedger` writes the journal, the inventory service writes stock movements under a lock.
+3. In the same transaction the audit entry and the event in the outbox are written. If anything fails, nothing is saved.
+4. After the commit the worker takes the event from the outbox, runs the handlers and calls the webhooks. Each web node also follows the outbox to refresh live screens.
+
+## Metadata
+
+`[ErpType]` and `[Field]` describe a record once. From them come the table, list, form, REST endpoints, OpenAPI, permissions, import, export and report source. Journals, stock and tax are ordinary tested code, not metadata.
+
+## Decisions
+
+Where the build differs from [solution-design.md](../../solution-design.md), this is why.
+
+| Decision | Reason |
+| --- | --- |
+| Two projects per module instead of five | The border that matters is between modules, and it is tested. Layers inside a module are folders |
+| One `DbContext` for all modules | Posting spans modules and must be one transaction |
+| Application services and a small outbox instead of Mediator and Wolverine | Every channel already shares the services. The outbox needs about 100 lines and no broker |
+| Blazor Interactive Server instead of Auto | One way to load data and one place for permissions. Cost: a live connection per user, no offline use |
+| EF Core queries instead of Dapper for reports | Tenant and company filters apply automatically. Reports measure well below the target |
+| Cookie, bearer token and client credentials instead of OpenIddict | Enough for one installation. OIDC is on the roadmap |
+| MigraDoc and PDFsharp **6.2** | MIT licence. Later versions changed to AGPL, so do not upgrade |
+| Ids from `SequentialId` | UUIDv7 that always increases within a process. FIFO layers and cursors rely on the order |
+| SQL Server stores ids as `binary(16)` | It sorts `uniqueidentifier` by its last bytes, which would lose the time order |
+| Split queries | Documents with lines otherwise multiply rows |
+| The API refuses unknown and system fields | A typo or an attempt to set `companyId` is reported, not ignored |
+| Every web node reads the outbox for live updates | Works with any number of nodes and a separate worker, without Redis |
+| Cache is optional and wraps `HybridCache` | FusionCache, HybridCache and Redis are a setting, not a code change |
+| No Rust | Nothing measured needed it. EF Core and the database take most of the time |
+
+## Tests
+
+```bash
+dotnet run --project tests/BagusErp.Tests                                   # all, on SQLite
+dotnet run --project tests/BagusErp.Tests -- -class "*FlowTests"            # one class
+dotnet run --project tests/BagusErp.Tests -- -method "*Order_to_cash"       # one test
+BAGUS_TEST_DB=PostgreSql BAGUS_TEST_CONNECTION="Host=localhost;Username=...;Password=...;Database={db}" dotnet run --project tests/BagusErp.Tests
+python tests/e2e/e2e.py                                                     # browser test, needs a running demo
+```
+
+`{db}` is replaced by a new database name for each run. The live AI tests run when `BAGUS_AI_KEY` and `BAGUS_AI_MODEL` are set.

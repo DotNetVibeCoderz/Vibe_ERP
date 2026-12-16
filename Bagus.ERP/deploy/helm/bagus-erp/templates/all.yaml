@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: {{ .Release.Name }}-data }
+spec:
+  accessModes: [ReadWriteMany]
+  {{- with .Values.data.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: { requests: { storage: {{ .Values.data.size }} } }
+---
+{{- range $role := list "web" "worker" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $role }}
+  labels: { app.kubernetes.io/name: bagus-erp, app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/component: {{ $role }} }
+spec:
+  replicas: {{ index $.Values (printf "%sReplicas" $role) }}
+  selector: { matchLabels: { app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/component: {{ $role }} } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: bagus-erp, app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/component: {{ $role }} }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1654, fsGroup: 1654 }
+      containers:
+        - name: {{ $role }}
+          image: "{{ index $.Values.image $role }}:{{ $.Values.image.tag | default $.Chart.AppVersion }}"
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          envFrom: [{ secretRef: { name: {{ $.Values.existingSecret }} } }]
+          env:
+            {{- range $k, $v := $.Values.env }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+            {{- if eq $role "web" }}
+            - { name: Workers__Enabled, value: "false" }
+            - { name: ASPNETCORE_FORWARDEDHEADERS_ENABLED, value: "true" }
+          ports: [{ name: http, containerPort: 8080 }]
+          startupProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http } }
+          livenessProbe: { httpGet: { path: /health/live, port: http } }
+            {{- end }}
+          resources: {{ index $.Values.resources $role | toJson }}
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: {{ $.Release.Name }}-data } }]
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata: { name: {{ .Release.Name }}-web }
+spec:
+  selector: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: web }
+  ports: [{ name: http, port: 80, targetPort: http }]
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+  annotations: {{ .Values.ingress.annotations | toJson }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls: [{ hosts: [{{ .Values.ingress.host }}], secretName: {{ .Values.ingress.tlsSecret }} }]
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: {{ .Release.Name }}-web, port: { name: http } } } }] }
+{{- end }}

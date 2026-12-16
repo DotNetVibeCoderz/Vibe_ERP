@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.Garnet" />
+    <PackageReference Include="System.Text.Json" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="MQTTnet.Server" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Grpc.Net.Client" />
+    <ProjectReference Include="../../src/Host/BagusErp.Web/BagusErp.Web.csproj"></ProjectReference>
+    <!-- Built, but loaded from its own folder the way a real plugin is. -->
+    <ProjectReference Include="../../samples/BagusErp.Plugin.Loyalty/BagusErp.Plugin.Loyalty.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />
+    <ProjectReference Include="../../src/Providers/BagusErp.Data.PostgreSql/BagusErp.Data.PostgreSql.csproj" />
+    <ProjectReference Include="../../src/Providers/BagusErp.Data.SqlServer/BagusErp.Data.SqlServer.csproj" />
+    <ProjectReference Include="../../src/Providers/BagusErp.Caching/BagusErp.Caching.csproj" />
+    <Using Include="Xunit" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+</Project>

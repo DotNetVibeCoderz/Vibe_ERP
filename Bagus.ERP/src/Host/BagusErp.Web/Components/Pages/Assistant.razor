@@ -1,0 +1,33 @@
+@page "/assistant"
+@using BagusErp.Ai
+@inherits ErpPage
+<PageTitle>@T("Assistant") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Assistant")</h1></div>
+@if (_ready && !_available) { <p class="form-error">@T("No model is configured. Set Ai:Model and Ai:ApiKey, or Ai:Endpoint for a local model.")</p> }
+<section class="card chat">
+    <div class="chat-log">
+        @if (_turns.Count == 0) { <div class="pad"><p>@T("Ask about your data. The assistant sees only what your role may see, and changes nothing without your confirmation.")</p><div class="chips">@foreach (var q in new[] { "How are sales this month compared with last month?", "Which items should be reordered?", "Which customers are overdue?" }) { <button @onclick="() => AskAsync(T(q))">@T(q)</button> }</div></div> }
+        @foreach (var t in _turns)
+        {
+            <div class="turn @(t.Mine ? "mine" : "")"><p>@t.Text</p>@if (t.Tools.Length > 0) { <small class="quiet">@T("Sources: {0}", string.Join(", ", t.Tools))</small> }
+            @if (t.Proposal is { } p) { <div class="proposal"><b>@T("Create a draft?")</b><p>@p.Summary</p>@if (t.Link is null) { <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => ConfirmAsync(t)">@T("Create draft")</MudButton> } else { <a href="@t.Link">@T("Open the draft")</a> }</div> }</div>
+        }
+        @if (_busy) { <div class="turn"><MudProgressCircular Indeterminate Size="Size.Small" /> @T("Reading the data…")</div> }
+    </div>
+    <form class="chat-input" @onsubmit="() => AskAsync(_text)"><input @bind="_text" @bind:event="oninput" placeholder="@T("Write a question")" aria-label="@T("Write a question")" disabled="@(_busy || !_available)" /><MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy || !_available || string.IsNullOrWhiteSpace(_text)">@T("Ask")</MudButton></form>
+</section>
+@code {
+    private sealed class Turn { public bool Mine; public string Text = ""; public string[] Tools = []; public Proposal? Proposal; public string? Link; }
+    private readonly List<Turn> _turns = []; private string _text = ""; private bool _busy, _available, _ready;
+    protected override async Task OnInitializedAsync() { await Ui.Try(sp => { _available = sp.GetRequiredService<AssistantService>().Available; return Task.CompletedTask; }); _ready = true; }
+    private async Task AskAsync(string q)
+    {
+        if (_busy || !_available || string.IsNullOrWhiteSpace(q)) return;
+        _turns.Add(new() { Mine = true, Text = q });
+        (_text, _busy) = ("", true);
+        StateHasChanged();
+        await Ui.Try(async sp => { var r = await sp.GetRequiredService<AssistantService>().AskAsync([.. _turns.Select(t => new ChatTurn(t.Mine, t.Text))]); _turns.Add(new() { Text = r.Text, Tools = r.ToolsUsed, Proposal = r.Proposal }); });
+        _busy = false;
+    }
+    private Task ConfirmAsync(Turn t) => Ui.Try(async sp => { var d = await sp.GetRequiredService<AssistantService>().ConfirmAsync(t.Proposal!); t.Link = $"/d/{t.Proposal!.Type}/{J.Id(d!["id"])}"; }, "Draft created");
+}

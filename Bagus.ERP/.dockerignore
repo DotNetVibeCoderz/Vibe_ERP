@@ -1,0 +1,13 @@
+**/bin
+**/obj
+**/App_Data
+**/node_modules
+**/target
+.git
+.vs
+artifacts
+docs
+tests
+sdk
+**/*.user
+**/.env

@@ -1,0 +1,49 @@
+@inherits ErpPage
+@switch (Kind)
+{
+    case FieldKind.Bool:
+        <MudSwitch T="bool" Value="J.Bool(Data[Name])" ValueChanged="v => Set(v)" Color="Color.Primary" ReadOnly="ReadOnly" Label="@Caption" aria-label="@Aria" />
+        break;
+    case FieldKind.Integer:
+        <MudNumericField T="int?" Value="(int?)J.Dec(Data[Name])" ValueChanged="v => Set(v)" Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" HideSpinButtons aria-label="@Aria" />
+        break;
+    case FieldKind.Decimal:
+        <MudNumericField T="decimal?" Value="J.Dec(Data[Name])" ValueChanged="v => Set(v)" Format="#,##0.####" Culture="System.Globalization.CultureInfo.CurrentCulture" Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" HideSpinButtons Class="num" aria-label="@Aria" />
+        break;
+    case FieldKind.Date:
+        <MudDatePicker Date="J.Date(Data[Name])" DateChanged="@(v => Set(v?.ToString("yyyy-MM-dd")))" DateFormat="dd/MM/yyyy" Editable Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@Aria" />
+        break;
+    case FieldKind.DateTime:
+        <MudTextField T="string" Value="@(DateTime.TryParse(J.Str(Data[Name]), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal, out var d) ? Services.Ui.Time(d) : "")" Label="@Caption" ReadOnly Margin="Margin.Dense" Variant="Variant.Outlined" />
+        break;
+    case FieldKind.Choice:
+        <MudSelect T="string" Value="J.Str(Data[Name])" ValueChanged="v => Set(v)" Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => v is null ? "" : T(v))" aria-label="@Aria">
+            @foreach (var c in Choices) { <MudSelectItem T="string" Value="c">@T(c)</MudSelectItem> }
+        </MudSelect>
+        break;
+    case FieldKind.Reference:
+        <RefPicker Type="@(Ref ?? "")" ByCode="RefByCode" Value="@J.Str(Data[Name])" ValueChanged="v => Set(v)" Label="@Caption" AriaLabel="@Aria" Required="Required" ReadOnly="ReadOnly" />
+        break;
+    default:
+        <MudTextField T="string" Value="J.Str(Data[Name])" ValueChanged="v => Set(v)" Label="@Caption" Required="Required" ReadOnly="ReadOnly" Lines="@(Multiline ? 3 : 1)" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@Aria" />
+        break;
+}
+@code {
+    [Parameter, EditorRequired] public JsonObject Data { get; set; } = [];
+    [Parameter] public FieldDescriptor? Field { get; set; }
+    [Parameter] public DynamicField? Custom { get; set; }
+    [Parameter] public bool ReadOnlyForm { get; set; }
+    [Parameter] public bool InTable { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    private string Name => Field?.Name ?? Custom!.Name;
+    private FieldKind Kind => Field?.Kind ?? Custom!.Kind;
+    private string? Ref => Field?.Meta.Ref;
+    private bool RefByCode => Field?.Meta.RefByCode ?? false;
+    private bool Multiline => Field?.Meta.Multiline ?? false;
+    private bool Required => Field?.Meta.Required ?? Custom!.Required;
+    private bool ReadOnly => ReadOnlyForm || (Field?.Meta.ReadOnly ?? !string.IsNullOrEmpty(Custom!.Formula));
+    private string[] Choices => Field?.Choices ?? Custom!.Choices ?? [];
+    private string Aria => T(Field?.Meta.Label ?? Custom!.Label);
+    private string? Caption => InTable ? null : Aria;
+    private Task Set<TValue>(TValue v) { Data[Name] = v is null ? null : JsonValue.Create(v); return Changed.InvokeAsync(); }
+}

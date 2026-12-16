@@ -1,0 +1,158 @@
+using BagusErp.Abstractions;
+using BagusErp.Finance.Contracts;
+using BagusErp.Inventory.Contracts;
+using BagusErp.Kernel.Data;
+using BagusErp.Kernel.Documents;
+using BagusErp.Kernel.Platform;
+using BagusErp.Purchasing.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace BagusErp.Purchasing.Application;
+
+public sealed class RequisitionHandler : DocumentHandler<PurchaseRequisition>
+{
+    protected override Task ValidateAsync(PurchaseRequisition doc, CancellationToken ct) => doc.Lines.Count == 0 ? throw new ValidationException("Add at least one line.") : Task.CompletedTask;
+
+    protected override Task CancelAsync(PurchaseRequisition doc, CancellationToken ct) =>
+        doc.Lines.Any(l => l.OrderedQty != 0) ? throw new BusinessRuleException($"{doc.DocNo} is already ordered. Cancel the purchase order first.") : Task.CompletedTask;
+}
+
+public abstract class PurchaseHandler<T>(ErpDbContext db, IItemCatalog items, ITaxCalculator tax) : DocumentHandler<T> where T : TradeDocument
+{
+    protected ErpDbContext Db => db;
+    protected IItemCatalog Items => items;
+    protected static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    protected override async Task BeforeSaveAsync(T doc, CancellationToken ct)
+    {
+        var found = await items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
+        foreach (var l in doc.Lines)
+        {
+            if (l.ItemId is null) { if (string.IsNullOrWhiteSpace(l.Description)) throw new ValidationException($"Line {l.LineNo}: choose an item or enter a description."); continue; }
+            if (!found.TryGetValue(l.ItemId.Value, out var item)) throw new ValidationException($"Line {l.LineNo}: the item was not found.");
+            if (string.IsNullOrWhiteSpace(l.Description)) l.Description = item.Name;
+            l.TaxCode ??= item.TaxCode;
+            if (l.UnitPrice == 0) l.UnitPrice = Money.Round(item.PurchasePrice / doc.ExchangeRate);
+        }
+        if (doc is PurchaseInvoice && doc.DueDate is null) doc.DueDate = doc.Date.AddDays(await db.Set<Partner>().Where(p => p.Id == doc.PartnerId).Select(p => p.PaymentTermDays).FirstOrDefaultAsync(ct));
+        await TradeSupport.CalculateAsync(doc, tax, ct);
+    }
+
+    protected override async Task ValidateAsync(T doc, CancellationToken ct)
+    {
+        TradeSupport.RequireLines(doc);
+        if (!await db.Set<Partner>().AnyAsync(p => p.Id == doc.PartnerId && p.Active && p.IsVendor, ct)) throw new ValidationException("Choose an active vendor.");
+    }
+}
+
+public sealed class RfqHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax) : PurchaseHandler<Rfq>(db, items, tax);
+
+public sealed class PurchaseOrderHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax) : PurchaseHandler<PurchaseOrder>(db, items, tax)
+{
+    private async Task AdvanceRequisitionAsync(PurchaseOrder doc, int sign, CancellationToken ct)
+    {
+        if (doc.SourceType != "purchase-requisitions" || await Db.Set<PurchaseRequisition>().FirstOrDefaultAsync(r => r.Id == doc.SourceId, ct) is not { } r) return;
+        foreach (var l in doc.Lines)
+            if (r.Lines.Find(x => x.Id == l.SourceLineId) is { } source) source.OrderedQty += sign * l.Qty;
+    }
+
+    protected override Task PostAsync(PurchaseOrder doc, CancellationToken ct) => AdvanceRequisitionAsync(doc, 1, ct);
+
+    protected override Task CancelAsync(PurchaseOrder doc, CancellationToken ct) =>
+        doc.Lines.Any(l => l.FulfilledQty != 0) ? throw new BusinessRuleException($"{doc.DocNo} is partly received. Cancel its receipts first.") : AdvanceRequisitionAsync(doc, -1, ct);
+}
+
+public sealed class GoodsReceiptHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax, IStockLedger stock, ILedger ledger) : PurchaseHandler<GoodsReceipt>(db, items, tax)
+{
+    protected override async Task ValidateAsync(GoodsReceipt doc, CancellationToken ct)
+    {
+        await base.ValidateAsync(doc, ct);
+        if (doc.WarehouseId is null) throw new ValidationException("Choose a warehouse.");
+    }
+
+    private Task<PurchaseOrder?> OrderAsync(GoodsReceipt doc, CancellationToken ct) => doc.SourceType == "purchase-orders" ? Db.Set<PurchaseOrder>().FirstOrDefaultAsync(o => o.Id == doc.SourceId, ct) : Task.FromResult<PurchaseOrder?>(null);
+
+    protected override async Task PostAsync(GoodsReceipt doc, CancellationToken ct)
+    {
+        if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, 1, false);
+        var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
+        var lines = new List<PostingLine>();
+        foreach (var l in doc.Lines.OrderBy(l => l.ItemId))
+        {
+            var value = Money.Round(l.LineTotal * doc.ExchangeRate, 0);
+            var isStock = l.ItemId is { } id && found[id].IsStock;
+            if (isStock) await stock.ReceiveAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo), value, ct);
+            lines.Add(new(isStock ? AccountKeys.Inventory : AccountKeys.Expense, value));
+            lines.Add(new(AccountKeys.GoodsReceivedNotInvoiced, -value));
+        }
+        await ledger.PostAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, $"Goods receipt {doc.DocNo}", lines), ct);
+    }
+
+    protected override async Task CancelAsync(GoodsReceipt doc, CancellationToken ct)
+    {
+        if (doc.Lines.Any(l => l.InvoicedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} is already invoiced. Cancel the invoice first.");
+        if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, -1, false);
+        await stock.ReverseAsync("goods-receipts", doc.Id, Today, ct);
+        await ledger.ReverseAsync("goods-receipts", doc.Id, Today, ct);
+    }
+}
+
+/// <summary>Three-way match: the invoice may not exceed what was received, nor the agreed price plus a tolerance.</summary>
+public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax, ILedger ledger, ISubledger subledger, ParameterService parameters) : PurchaseHandler<PurchaseInvoice>(db, items, tax)
+{
+    private Task<GoodsReceipt?> ReceiptAsync(PurchaseInvoice doc, CancellationToken ct) => doc.SourceType == "goods-receipts" ? Db.Set<GoodsReceipt>().FirstOrDefaultAsync(r => r.Id == doc.SourceId, ct) : Task.FromResult<GoodsReceipt?>(null);
+
+    protected override async Task ValidateAsync(PurchaseInvoice doc, CancellationToken ct)
+    {
+        await base.ValidateAsync(doc, ct);
+        var receipt = await ReceiptAsync(doc, ct);
+        var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
+        var tolerance = await parameters.GetDecimalAsync("purchasing.price-tolerance-percent", 2, doc.Date, ct);
+        foreach (var l in doc.Lines)
+        {
+            var r = receipt?.Lines.Find(x => x.Id == l.SourceLineId);
+            if (r is null)
+            {
+                if (l.ItemId is { } id && found[id].IsStock) throw new BusinessRuleException($"Line {l.LineNo}: stock items can only be invoiced from a goods receipt.");
+                continue;
+            }
+            if (l.Qty > r.Qty - r.InvoicedQty) throw new BusinessRuleException($"Line {l.LineNo}: only {r.Qty - r.InvoicedQty:0.####} of {receipt!.DocNo} is left to invoice.");
+            var agreed = r.LineTotal / r.Qty;
+            if (l.LineTotal / l.Qty > agreed * (1 + tolerance / 100)) throw new BusinessRuleException($"Line {l.LineNo}: the price {l.LineTotal / l.Qty:N2} is more than {tolerance:0.##}% above the agreed {agreed:N2}.");
+        }
+    }
+
+    private async Task AdvanceAsync(PurchaseInvoice doc, GoodsReceipt receipt, int sign, CancellationToken ct)
+    {
+        TradeSupport.Advance(receipt, doc, sign, true);
+        if (receipt.SourceType != "purchase-orders" || await Db.Set<PurchaseOrder>().FirstOrDefaultAsync(o => o.Id == receipt.SourceId, ct) is not { } order) return;
+        foreach (var l in doc.Lines)
+            if (order.Lines.Find(o => o.Id == receipt.Lines.Find(r => r.Id == l.SourceLineId)?.SourceLineId) is { } o) o.InvoicedQty += sign * l.Qty;
+    }
+
+    protected override async Task PostAsync(PurchaseInvoice doc, CancellationToken ct)
+    {
+        var receipt = await ReceiptAsync(doc, ct);
+        var rate = doc.ExchangeRate;
+        var lines = new List<PostingLine> { new(AccountKeys.Payable, -doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatIn, doc.TaxTotal * rate) };
+        foreach (var l in doc.Lines)
+        {
+            if (receipt?.Lines.Find(x => x.Id == l.SourceLineId) is not { } r) { lines.Add(new(AccountKeys.Expense, l.LineTotal * rate)); continue; }
+            var received = Money.Round(r.LineTotal * receipt.ExchangeRate, 0) * l.Qty / r.Qty;
+            var atReceiptRate = l.LineTotal * receipt.ExchangeRate;
+            lines.Add(new(AccountKeys.GoodsReceivedNotInvoiced, received));
+            lines.Add(new(AccountKeys.PriceVariance, atReceiptRate - received));
+            lines.Add(new(AccountKeys.FxGainLoss, l.LineTotal * rate - atReceiptRate));
+        }
+        if (receipt is not null) await AdvanceAsync(doc, receipt, 1, ct);
+        await ledger.PostAsync(new("purchase-invoices", doc.Id, doc.DocNo, doc.Date, $"Purchase invoice {doc.DocNo}", lines), ct);
+        await subledger.OpenAsync(new(OpenItemKind.Payable, doc.PartnerId, "purchase-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total), ct);
+    }
+
+    protected override async Task CancelAsync(PurchaseInvoice doc, CancellationToken ct)
+    {
+        await subledger.VoidAsync("purchase-invoices", doc.Id, ct);
+        if (await ReceiptAsync(doc, ct) is { } receipt) await AdvanceAsync(doc, receipt, -1, ct);
+        await ledger.ReverseAsync("purchase-invoices", doc.Id, Today, ct);
+    }
+}

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Azure Blob file storage for Bagus ERP.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/BagusErp.Abstractions/BagusErp.Abstractions.csproj" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+  </ItemGroup>
+</Project>

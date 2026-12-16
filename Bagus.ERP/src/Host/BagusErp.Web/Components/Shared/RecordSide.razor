@@ -1,0 +1,41 @@
+@inherits ErpPage
+<aside class="card side-panel">
+    <div class="tabs" role="tablist">@foreach (var t in new[] { "Discussion", "Files", "History" }) { <button role="tab" aria-selected="@(_tab == t ? "true" : "false")" class="@(_tab == t ? "on" : "")" @onclick="() => _tab = t">@T(t)@(t == "Files" && _files.Count > 0 ? $" ({_files.Count})" : t == "Discussion" && _comments.Count > 0 ? $" ({_comments.Count})" : "")</button> }</div>
+    @if (_tab == "Discussion")
+    {
+        @foreach (var c in _comments) { <div class="note"><b>@c.Author</b> <small class="quiet">@Services.Ui.Time(c.At)</small><p>@c.Text</p></div> }
+        @if (_comments.Count == 0) { <p class="quiet">@T("No discussion yet. Notes here stay with the record.")</p> }
+        <MudTextField @bind-Value="_text" Placeholder="@T("Write a note")" Lines="2" Variant="Variant.Outlined" Immediate aria-label="@T("Write a note")" />
+        <MudButton Color="Color.Primary" Disabled="string.IsNullOrWhiteSpace(_text)" OnClick="CommentAsync">@T("Add note")</MudButton>
+    }
+    else if (_tab == "Files")
+    {
+        @foreach (var f in _files) { <p><a href="/api/v1/attachments/@f.Id" download>@f.FileName</a><br /><small class="quiet">@((f.Size / 1024m).ToString("N0")) KB · @f.UploadedBy · @Services.Ui.Time(f.At)</small></p> }
+        <label class="drop"><InputFile OnChange="UploadAsync" />@T("Attach a file (up to 20 MB)")</label>
+    }
+    else
+    {
+        @foreach (var h in _history)
+        {
+            <details class="note"><summary><b>@T(h.Action)</b> · @h.UserName <small class="quiet">@Services.Ui.Time(h.At)</small></summary>
+            @foreach (var (k, v) in JsonNode.Parse(h.Changes)!.AsObject().Where(x => x.Key != "Lines")) { <div class="diff"><span>@k</span> @(v is JsonArray { Count: 2 } a ? $"{a[0]} → {a[1]}" : v?.ToString())</div> }</details>
+        }
+    }
+</aside>
+@code {
+    [Parameter] public string Type { get; set; } = "";
+    [Parameter] public Guid Id { get; set; }
+    private string _tab = "Discussion", _text = "";
+    private List<Comment> _comments = []; private List<Attachment> _files = []; private List<AuditEntry> _history = [];
+    protected override Task OnInitializedAsync() => LoadAsync();
+    private Task LoadAsync() => Ui.Try(async sp => { var s = sp.GetRequiredService<CollaborationService>(); _comments = await s.CommentsAsync(Type, Id); _files = await s.AttachmentsAsync(Type, Id); _history = await s.HistoryAsync(Type, Id); });
+    private async Task CommentAsync() { if (await Ui.Try(sp => sp.GetRequiredService<CollaborationService>().CommentAsync(Type, Id, _text))) { _text = ""; await LoadAsync(); } }
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        if (e.File.Size > CollaborationService.MaxFileSize) { Ui.Notify(T("The file is larger than 20 MB."), Severity.Error); return; }
+        using var ms = new MemoryStream();
+        await e.File.OpenReadStream(CollaborationService.MaxFileSize).CopyToAsync(ms);
+        ms.Position = 0;
+        if (await Ui.Try(sp => sp.GetRequiredService<CollaborationService>().AttachAsync(Type, Id, e.File.Name, e.File.ContentType, ms, ms.Length), "File attached")) await LoadAsync();
+    }
+}

@@ -1,0 +1,12 @@
+@attribute [AllowAnonymous]
+@inject ModuleCatalog Modules
+<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="_plugins" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="route">
+        <AuthorizeRouteView RouteData="route" DefaultLayout="typeof(MainLayout)"><NotAuthorized><ToLogin /></NotAuthorized></AuthorizeRouteView>
+        <FocusOnNavigate RouteData="route" Selector="h1" />
+    </Found>
+</Router>
+@code {
+    private System.Reflection.Assembly[] _plugins = [];
+    protected override void OnInitialized() => _plugins = [.. Modules.Modules.Where(Modules.IsPlugin).Select(m => m.GetType().Assembly).Distinct()];
+}

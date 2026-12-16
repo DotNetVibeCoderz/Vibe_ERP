@@ -1,0 +1,60 @@
+# Plugin
+
+Sebelum menulis plugin, periksa dulu apakah kolom tambahan, jenis catatan buatan sendiri, aturan persetujuan, atau webhook sudah cukup. Semua itu tidak perlu kode dan tetap aman saat versi diperbarui.
+
+## Membuat plugin
+
+```bash
+dotnet new bagus-plugin -n Armada
+cd Armada
+dotnet publish -c Release -o /path/ke/erp/plugins/Armada
+```
+
+Jalankan ulang host. Nama folder dan DLL harus sama. Host membuat tabel plugin serta menambahkan menu, formulir, API, dan izinnya. Contoh lengkap ada di [samples/BagusErp.Plugin.Loyalty](../../samples/BagusErp.Plugin.Loyalty).
+
+## Jenis catatan
+
+```csharp
+[ErpType("armada-vehicles", "Vehicles", Icon = "LocalShipping")]
+public sealed class Vehicle : MasterEntity
+{
+    [Field("Plate number", List = true, Required = true)] public string PlateNumber { get; set; } = "";
+    [Field("Capacity (kg)", List = true)] public decimal CapacityKg { get; set; }
+    [Field("Driver", Ref = "employees")] public Guid? DriverId { get; set; }
+}
+```
+
+Dari atribut ini terbentuk tabel, daftar, formulir, endpoint REST, izin (`armada.armada-vehicles.read` dan seterusnya), impor, ekspor, dan sumber laporan. Turunkan dari `Document` untuk sesuatu yang punya nomor, status, dan persetujuan.
+
+## Titik perluasan
+
+| Untuk | Gunakan |
+| --- | --- |
+| Memeriksa catatan sebelum disimpan | `AddRecordRule<Vehicle, VehicleRule>()` |
+| Bertindak saat dokumen diposting atau dibatalkan, dalam transaksi yang sama | `AddDocumentHandler<Rental, RentalHandler>()` |
+| Bereaksi sesudahnya | `IEventHandler`; bisa berjalan dua kali, jadi buat idempoten |
+| Membukukan jurnal | `ILedger` dari `BagusErp.Finance.Contracts` |
+| Menggerakkan stok | Layanan di `BagusErp.Inventory.Contracts` |
+| Membuat dokumen berikutnya | `AddConversion<From, To>(...)` |
+| Menambah endpoint | `MapEndpoints`; panggil `ctx.Require("izin")` lebih dulu |
+| Menambah menu atau panel di halaman catatan | `ContributeUi`, slot `record.side` |
+| Menambah halaman | Komponen Razor dengan `@page` di dalam plugin |
+| Menambah dasbor atau laporan | `IDashboardProvider`, `IReportProvider` |
+| Menerjemahkan | Embedded resource `i18n/id.json` dengan teks Inggris sebagai kunci |
+
+## Aturan
+
+- Pakai modul lain hanya lewat paket `Contracts`-nya.
+- Jangan pernah menulis jurnal atau stok secara langsung; gunakan kontraknya supaya saldo tetap benar.
+- Nilai uang memakai `decimal`. Jangan `double`.
+- Tabel baru dibuat otomatis, tetapi **tabel yang sudah ada tidak diubah**. Bila versi berikutnya menambah kolom, sertakan skrip SQL-nya.
+
+## Kepercayaan
+
+Plugin berjalan dengan seluruh hak host. Di luar lingkungan pengembangan, host hanya mau berjalan bila SHA-256 setiap DLL plugin terdaftar:
+
+```json
+"Plugins": { "Trusted": [ "9f2c..." ] }
+```
+
+Pesan galat saat mulai menampilkan hash-nya. Periksa pluginnya sebelum Anda daftarkan. Daftar ini melindungi dari berkas yang ditukar, bukan dari plugin yang memang berbahaya.

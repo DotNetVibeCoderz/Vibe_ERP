@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Hr module of Bagus ERP: employees, attendance, leave and payroll.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Hr/BagusErp.Hr.Contracts/BagusErp.Hr.Contracts.csproj" />
+    <ProjectReference Include="../../Finance/BagusErp.Finance.Contracts/BagusErp.Finance.Contracts.csproj" />
+  </ItemGroup>
+</Project>

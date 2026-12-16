@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Gravicode Studios",
+  "classifications": ["ERP", "Bagus"],
+  "identity": "BagusErp.Templates.Webhook",
+  "name": "Bagus ERP webhook receiver",
+  "description": "A minimal API that verifies signed ERP events and ignores repeats",
+  "shortName": "bagus-webhook",
+  "sourceName": "BagusWebhook",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

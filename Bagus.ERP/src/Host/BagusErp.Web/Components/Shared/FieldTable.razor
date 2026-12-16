@@ -1,0 +1,14 @@
+@inherits ErpPage
+<div class="table-wrap"><table class="grid"><thead><tr><th>@T("Label")</th><th>@T("Name")</th><th>@T("Type")</th><th>@T("Required")</th><th>@T("Choices, separated by commas")</th><th>@T("Formula")</th><th></th></tr></thead><tbody>
+@foreach (var r in Rows) { <tr @key="r"><td><input class="cell" @bind="r.Label" aria-label="@T("Label")" /></td><td><input class="cell" @bind="r.Name" aria-label="@T("Name")" /></td><td><select class="cell" @bind="r.Kind" aria-label="@T("Type")">@foreach (var k in Kinds) { <option value="@k">@T(k.ToString())</option> }</select></td><td><input type="checkbox" @bind="r.Required" aria-label="@T("Required")" /></td><td><input class="cell" @bind="r.Choices" disabled="@(r.Kind != FieldKind.Choice)" aria-label="@T("Choices, separated by commas")" /></td><td><input class="cell" @bind="r.Formula" aria-label="@T("Formula")" /></td><td>@if (!Single) { <button class="icon-btn small" @onclick="() => Rows.Remove(r)" aria-label="@T("Remove")">×</button> }</td></tr> }</tbody></table></div>
+@if (!Single) { <MudButton Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => Rows.Add(new())">@T("Add field")</MudButton> }
+@code {
+    [Parameter] public List<Row> Rows { get; set; } = []; [Parameter] public bool Single { get; set; }
+    private static readonly FieldKind[] Kinds = [FieldKind.Text, FieldKind.Integer, FieldKind.Decimal, FieldKind.Date, FieldKind.Bool, FieldKind.Choice];
+    public sealed class Row
+    {
+        public string Label { get; set; } = ""; public string Name { get; set; } = ""; public FieldKind Kind { get; set; } public bool Required { get; set; } public string Choices { get; set; } = ""; public string Formula { get; set; } = "";
+        public DynamicField ToField() => new(Name.Trim(), Label.Trim().Length > 0 ? Label.Trim() : Name.Trim(), Kind, Required, Kind == FieldKind.Choice ? Choices.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : null, Formula.Trim().Length > 0 ? Formula.Trim() : null);
+        public static Row From(DynamicField f) => new() { Label = f.Label, Name = f.Name, Kind = f.Kind, Required = f.Required, Choices = string.Join(", ", f.Choices ?? []), Formula = f.Formula ?? "" };
+    }
+}

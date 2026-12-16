@@ -1,0 +1,29 @@
+@page "/dashboard-designer"
+@inherits ErpPage
+<PageTitle>@T("Dashboard designer") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Dashboard designer")</h1><span class="grow"></span>
+    <MudSelect T="Guid?" Value="_id" ValueChanged="Open" Label="@T("Open a saved dashboard")" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:260px" Clearable ToStringFunc="@(g => _saved.Find(s => s.Id == g)?.Name ?? "")">@foreach (var s in _saved) { <MudSelectItem T="Guid?" Value="s.Id">@s.Name</MudSelectItem> }</MudSelect>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">@T("Save dashboard")</MudButton></div>
+<section class="card pad">
+    <MudTextField @bind-Value="_name" Label="@T("Name")" Margin="Margin.Dense" Variant="Variant.Outlined" />
+    <p class="quiet">@T("Each widget shows a saved report that groups and totals data. Drag to change the order.")</p>
+    <MudDropContainer T="Widget" Items="_widgets" ItemsSelector="(w, z) => true" ItemDropped="Move" Class="widgets">
+        <ChildContent><MudDropZone T="Widget" Identifier="w" AllowReorder Class="widget-zone" /></ChildContent>
+        <ItemRenderer><div class="widget"><MudIcon Icon="@Icons.Material.Outlined.DragIndicator" /><input @bind="context.Title" aria-label="@T("Title")" />
+            <select @bind="context.Report" aria-label="@T("Report")">@foreach (var r in _reports) { <option value="@r.Id">@r.Name</option> }</select>
+            <select @bind="context.Chart" aria-label="@T("Chart")">@foreach (var c in Enum.GetValues<ChartKind>()) { <option value="@c">@T(c.ToString())</option> }</select>
+            <button class="icon-btn small" @onclick="() => _widgets.Remove(context)" aria-label="@T("Remove")">×</button></div></ItemRenderer>
+    </MudDropContainer>
+    <MudButton Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Disabled="_reports.Count == 0" OnClick="@(() => _widgets.Add(new() { Title = _reports[0].Name, Report = _reports[0].Id }))">@T("Add widget")</MudButton>
+    @if (_reports.Count == 0) { <p class="quiet">@T("Save a report first in the report designer.")</p> }
+</section>
+@if (_id is not null) { <a href="/dashboards/@_id">@T("Open this dashboard")</a> }
+@code {
+    private sealed class Widget { public string Title { get; set; } = ""; public Guid Report { get; set; } public ChartKind Chart { get; set; } }
+    private List<DashboardDefinition> _saved = []; private List<ReportDefinition> _reports = []; private List<Widget> _widgets = []; private Guid? _id; private string _name = "";
+    protected override Task OnInitializedAsync() => Ui.Try(LoadAsync);
+    private async Task LoadAsync(IServiceProvider sp) { _reports = await sp.GetRequiredService<ReportEngine>().SavedAsync(); _saved = await sp.GetRequiredService<ErpDbContext>().Set<DashboardDefinition>().AsNoTracking().OrderBy(d => d.Name).ToListAsync(); }
+    private void Open(Guid? id) { _id = id; if (_saved.Find(s => s.Id == id) is { } d) (_name, _widgets) = (d.Name, [.. System.Text.Json.JsonSerializer.Deserialize<WidgetSpec[]>(d.Widgets, RecordBinder.Json)!.Select(w => new Widget { Title = w.Title, Report = w.ReportId, Chart = w.Chart })]); }
+    private void Move(MudItemDropInfo<Widget> e) { if (e.Item is null) return; _widgets.Remove(e.Item); _widgets.Insert(Math.Min(e.IndexInZone, _widgets.Count), e.Item); }
+    private Task SaveAsync() => Ui.Try(async sp => { _id = await sp.GetRequiredService<DashboardService>().SaveAsync(_id, _name, [.. _widgets.Select(w => new WidgetSpec(w.Report, w.Title, w.Chart))]); await LoadAsync(sp); }, "Dashboard saved");
+}

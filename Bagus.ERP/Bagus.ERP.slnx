@@ -1,0 +1,66 @@
+<Solution>
+  <Folder Name="/docs/">
+    <File Path="README.md" />
+    <File Path="PLAN.md" />
+    <File Path="Progress.md" />
+    <File Path="CLAUDE.md" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/BagusErp.Plugin.Loyalty/BagusErp.Plugin.Loyalty.csproj" />
+  </Folder>
+  <Folder Name="/sdk/">
+    <Project Path="sdk/dotnet/BagusErp.Client/BagusErp.Client.csproj" />
+  </Folder>
+  <Folder Name="/src/Extensions/">
+    <Project Path="src/Extensions/BagusErp.Ai/BagusErp.Ai.csproj" />
+    <Project Path="src/Extensions/BagusErp.Iot/BagusErp.Iot.csproj" />
+    <Project Path="src/Extensions/BagusErp.Visual3D/BagusErp.Visual3D.csproj" />
+  </Folder>
+  <Folder Name="/src/Host/">
+    <Project Path="src/Host/BagusErp.Composition/BagusErp.Composition.csproj" />
+    <Project Path="src/Host/BagusErp.Hosting/BagusErp.Hosting.csproj" />
+    <Project Path="src/Host/BagusErp.Web/BagusErp.Web.csproj" />
+    <Project Path="src/Host/BagusErp.Worker/BagusErp.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/Kernel/">
+    <Project Path="src/Kernel/BagusErp.Abstractions/BagusErp.Abstractions.csproj" />
+    <Project Path="src/Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Localization/">
+    <Project Path="src/Localization/BagusErp.Localization.Indonesia/BagusErp.Localization.Indonesia.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Crm/BagusErp.Crm.Contracts/BagusErp.Crm.Contracts.csproj" />
+    <Project Path="src/Modules/Crm/BagusErp.Crm/BagusErp.Crm.csproj" />
+    <Project Path="src/Modules/Finance/BagusErp.Finance.Contracts/BagusErp.Finance.Contracts.csproj" />
+    <Project Path="src/Modules/Finance/BagusErp.Finance/BagusErp.Finance.csproj" />
+    <Project Path="src/Modules/Hr/BagusErp.Hr.Contracts/BagusErp.Hr.Contracts.csproj" />
+    <Project Path="src/Modules/Hr/BagusErp.Hr/BagusErp.Hr.csproj" />
+    <Project Path="src/Modules/Inventory/BagusErp.Inventory.Contracts/BagusErp.Inventory.Contracts.csproj" />
+    <Project Path="src/Modules/Inventory/BagusErp.Inventory/BagusErp.Inventory.csproj" />
+    <Project Path="src/Modules/Manufacturing/BagusErp.Manufacturing.Contracts/BagusErp.Manufacturing.Contracts.csproj" />
+    <Project Path="src/Modules/Manufacturing/BagusErp.Manufacturing/BagusErp.Manufacturing.csproj" />
+    <Project Path="src/Modules/Purchasing/BagusErp.Purchasing.Contracts/BagusErp.Purchasing.Contracts.csproj" />
+    <Project Path="src/Modules/Purchasing/BagusErp.Purchasing/BagusErp.Purchasing.csproj" />
+    <Project Path="src/Modules/Sales/BagusErp.Sales.Contracts/BagusErp.Sales.Contracts.csproj" />
+    <Project Path="src/Modules/Sales/BagusErp.Sales/BagusErp.Sales.csproj" />
+  </Folder>
+  <Folder Name="/src/Providers/">
+    <Project Path="src/Providers/BagusErp.Caching/BagusErp.Caching.csproj" />
+    <Project Path="src/Providers/BagusErp.Data.PostgreSql/BagusErp.Data.PostgreSql.csproj" />
+    <Project Path="src/Providers/BagusErp.Data.SqlServer/BagusErp.Data.SqlServer.csproj" />
+    <Project Path="src/Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />
+    <Project Path="src/Providers/BagusErp.Storage.AzureBlob/BagusErp.Storage.AzureBlob.csproj" />
+    <Project Path="src/Providers/BagusErp.Storage.S3/BagusErp.Storage.S3.csproj" />
+  </Folder>
+  <Folder Name="/templates/">
+    <Project Path="templates/BagusErp.Templates.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BagusErp.Perf/BagusErp.Perf.csproj" />
+    <Project Path="tests/BagusErp.Tests/BagusErp.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/BagusErp.Cli/BagusErp.Cli.csproj" />
+  </Folder>
+</Solution>

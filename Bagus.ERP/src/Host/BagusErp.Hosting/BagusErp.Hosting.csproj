@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>One-line setup of Bagus ERP for ASP.NET Core and worker hosts.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BagusErp.Composition/BagusErp.Composition.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Data.PostgreSql/BagusErp.Data.PostgreSql.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Data.SqlServer/BagusErp.Data.SqlServer.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Caching/BagusErp.Caching.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Storage.S3/BagusErp.Storage.S3.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Storage.AzureBlob/BagusErp.Storage.AzureBlob.csproj" />
+  </ItemGroup>
+</Project>

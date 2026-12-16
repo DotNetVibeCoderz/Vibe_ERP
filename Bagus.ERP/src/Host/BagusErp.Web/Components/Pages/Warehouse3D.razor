@@ -1,0 +1,30 @@
+@page "/warehouse-3d"
+@using BagusErp.Visual3D
+@inherits ErpPage
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+<PageTitle>@T("3D warehouse") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("3D warehouse")</h1><span class="grow"></span><MudButton Variant="Variant.Outlined" OnClick="() => _flat = !_flat">@T(_flat ? "Show in 3D" : "Show as a table")</MudButton><div style="width:280px"><RefPicker Type="warehouses" Label="@T("Warehouse")" Value="@_warehouse" ValueChanged="v => { _warehouse = v; return LoadAsync(); }" /></div></div>
+@if (_scene is { Bins.Length: 0 }) { <div class="empty"><p>@T("This warehouse has no bins yet.")</p><MudButton Href="/m/bins/new" Color="Color.Primary">@T("Add bins")</MudButton></div> }
+else if (_scene is not null)
+{
+    @if (!_flat) { <section class="card scene"><div @ref="_el" class="stage" role="img" aria-label="@T("3D view of the racks")"></div><div class="scene-legend"><span><i class="ramp"></i>@T("empty → full")</span><span>@T("Drag to turn, scroll to zoom, click a bin for details.")</span></div></section> }
+    @if (_selected is { } b) { <section class="card pad"><b>@b.Code</b> · @(b.Item ?? T("Unassigned")) · @Services.Ui.Number(b.Qty) / @Services.Ui.Number(b.Capacity)</section> }
+    @if (_flat) { <section class="card"><DataTable Model="@(new("", [new("", "Bin"), new("", "Item"), new("", "Qty", true), new("", "Capacity", true)], [.. _scene.Bins.OrderBy(x => x.Code).Select(x => new object?[] { x.Code, x.Item, x.Qty, x.Capacity })]))" /></section> }
+}
+@code {
+    [CascadingParameter(Name = "Dark")] public bool Dark { get; set; }
+    private Scene? _scene; private SceneBin? _selected; private string? _warehouse; private bool _flat, _draw; private ElementReference _el; private DotNetObjectReference<Warehouse3D>? _self;
+    protected override async Task OnInitializedAsync() { await Ui.Try(async sp => { var bin = (await sp.GetRequiredService<EntityService>().ListAsync("bins", new() { Take = 1 })).Items.FirstOrDefault(); _warehouse = (bin?.GetValueOrDefault("warehouseId") ?? (await sp.GetRequiredService<EntityService>().LookupAsync("warehouses", null, 1)).FirstOrDefault()?.Id)?.ToString(); }); await LoadAsync(); }
+    private async Task LoadAsync() { if (_warehouse is null) return; _selected = null; await Ui.Try(async sp => _scene = await sp.GetRequiredService<SceneService>().BuildAsync(Guid.Parse(_warehouse))); _draw = true; }
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (_flat) { _draw = true; return; }
+        if (!_draw || _scene is not { Bins.Length: > 0 }) return;
+        _draw = false;
+        _self ??= DotNetObjectReference.Create(this);
+        if (!await Js.InvokeAsync<bool>("bagus.warehouse", _el, _scene, _self, Dark)) { _flat = true; Ui.Notify(T("This browser cannot show 3D. The table is shown instead."), Severity.Info); StateHasChanged(); }
+    }
+    [JSInvokable] public void Select(string code) { _selected = _scene?.Bins.FirstOrDefault(b => b.Code == code); StateHasChanged(); }
+    public async ValueTask DisposeAsync() { try { await Js.InvokeVoidAsync("bagus.warehouseDispose"); } catch (JSDisconnectedException) { } _self?.Dispose(); }
+}

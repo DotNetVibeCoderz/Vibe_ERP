@@ -1,0 +1,41 @@
+@page "/report-designer"
+@inherits ErpPage
+<PageTitle>@T("Report designer") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Report designer")</h1><span class="grow"></span>
+    <MudSelect T="Guid?" Value="_id" ValueChanged="OpenAsync" Label="@T("Open a saved report")" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:260px" Clearable ToStringFunc="@(g => _saved.Find(s => s.Id == g)?.Name ?? "")">@foreach (var s in _saved) { <MudSelectItem T="Guid?" Value="s.Id">@s.Name</MudSelectItem> }</MudSelect>
+    <MudButton Variant="Variant.Outlined" OnClick="PreviewAsync">@T("Preview")</MudButton><MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">@T("Save report")</MudButton></div>
+<section class="card pad">
+    <div class="form">
+        <MudTextField @bind-Value="_name" Label="@T("Name")" Margin="Margin.Dense" Variant="Variant.Outlined" />
+        <MudSelect T="string" Value="_source" ValueChanged="SourceAsync" Label="@T("Data source")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(k => T(_sources.FirstOrDefault(s => s.Key == k).Title ?? ""))">@foreach (var (k, t) in _sources) { <MudSelectItem T="string" Value="k">@T(t)</MudSelectItem> }</MudSelect>
+        <MudSelect T="string" MultiSelection SelectedValues="_groups" SelectedValuesChanged="v => _groups = [.. v]" Label="@T("Group by")" Margin="Margin.Dense" Variant="Variant.Outlined" MultiSelectionTextFunc="v => Names(v)">@foreach (var f in _fields) { <MudSelectItem T="string" Value="f.Name">@T(f.Meta.Label)</MudSelectItem> }</MudSelect>
+        @if (_groups.Count == 0) { <MudSelect T="string" MultiSelection SelectedValues="_columns" SelectedValuesChanged="v => _columns = [.. v]" Label="@T("Columns")" Margin="Margin.Dense" Variant="Variant.Outlined" MultiSelectionTextFunc="v => Names(v)">@foreach (var f in _fields) { <MudSelectItem T="string" Value="f.Name">@T(f.Meta.Label)</MudSelectItem> }</MudSelect> }
+    </div>
+    <div class="triple">
+        <div><h3>@T("Totals")</h3>@foreach (var m in _measures) { <div class="inline" @key="m"><select @bind="m.A" aria-label="@T("Function")">@foreach (var f in new[] { "sum", "avg", "min", "max", "count" }) { <option value="@f">@T(f)</option> }</select><select @bind="m.B" aria-label="@T("Field")">@foreach (var f in _fields.Where(f => f.Kind is FieldKind.Decimal or FieldKind.Integer)) { <option value="@f.Name">@T(f.Meta.Label)</option> }@foreach (var x in _formulas) { <option value="@x.A">@x.A</option> }</select><button class="icon-btn small" @onclick="() => _measures.Remove(m)" aria-label="@T("Remove")">×</button></div> }<MudButton Size="Size.Small" OnClick="@(() => _measures.Add(new("sum", _fields.FirstOrDefault(f => f.Kind == FieldKind.Decimal)?.Name ?? "")))">@T("Add total")</MudButton></div>
+        <div><h3>@T("Filters")</h3>@foreach (var m in _filters) { <div class="inline" @key="m"><select @bind="m.A" aria-label="@T("Field")">@foreach (var f in _fields) { <option value="@f.Name">@T(f.Meta.Label)</option> }</select><select @bind="m.B" aria-label="@T("Operator")">@foreach (var o in new[] { "=", "!=", ">", ">=", "<", "<=", "contains" }) { <option>@o</option> }</select><input @bind="m.C" aria-label="@T("Value")" /><button class="icon-btn small" @onclick="() => _filters.Remove(m)" aria-label="@T("Remove")">×</button></div> }<MudButton Size="Size.Small" OnClick="@(() => _filters.Add(new(_fields.FirstOrDefault()?.Name ?? "", "=")))">@T("Add filter")</MudButton></div>
+        <div><h3>@T("Formulas")</h3>@foreach (var m in _formulas) { <div class="inline" @key="m"><input @bind="m.A" placeholder="margin" aria-label="@T("Name")" /><input @bind="m.B" placeholder="total - taxTotal" aria-label="@T("Expression")" /><button class="icon-btn small" @onclick="() => _formulas.Remove(m)" aria-label="@T("Remove")">×</button></div> }<MudButton Size="Size.Small" OnClick="@(() => _formulas.Add(new("", "")))">@T("Add formula")</MudButton></div>
+    </div>
+</section>
+@if (_preview is not null) { <section class="card"><DataTable Model="_preview" Max="100" /></section> }
+@code {
+    private sealed class Row(string a, string b, string c = "") { public string A { get; set; } = a; public string B { get; set; } = b; public string C { get; set; } = c; }
+    private List<ReportDefinition> _saved = []; private List<(string Key, string Title)> _sources = []; private FieldDescriptor[] _fields = [];
+    private Guid? _id; private string _name = "", _source = ""; private List<string> _groups = [], _columns = []; private List<Row> _measures = [], _filters = [], _formulas = []; private TableModel? _preview;
+    private string Names(IReadOnlyList<string?>? v) => string.Join(", ", (v ?? []).Select(n => T(_fields.FirstOrDefault(f => f.Name == n)?.Meta.Label ?? n ?? "")));
+    protected override Task OnInitializedAsync() => Ui.Try(async sp => { var e = sp.GetRequiredService<ReportEngine>(); _sources = [.. e.Sources()]; _saved = await e.SavedAsync(); });
+    private Task SourceAsync(string? s) { _source = s ?? ""; (_groups, _columns, _measures, _filters, _formulas, _preview) = ([], [], [], [], [], null); return Ui.Try(sp => { _fields = sp.GetRequiredService<ReportEngine>().FieldsOf(_source); return Task.CompletedTask; }); }
+    private ReportSpec Spec => new(_source, [.. _groups.Count == 0 ? _columns : []], [.. _filters.Select(f => new ReportFilter(f.A, f.B, f.C))], [.. _groups], [.. _measures.Select(m => new ReportMeasure(m.B, m.A))], [.. _formulas.Select(f => new ReportFormula(f.A, f.B))], _measures.Count > 0 ? $"{_measures[0].A}_{_measures[0].B}" : null, true);
+    private async Task OpenAsync(Guid? id)
+    {
+        _id = id;
+        if (_saved.Find(s => s.Id == id) is not { } r) return;
+        var s = System.Text.Json.JsonSerializer.Deserialize<ReportSpec>(r.Spec, RecordBinder.Json)!;
+        await SourceAsync(s.Source);
+        (_name, _groups, _columns) = (r.Name, [.. s.GroupBy], [.. s.Columns]);
+        (_measures, _filters, _formulas) = ([.. s.Measures.Select(m => new Row(m.Function, m.Field))], [.. s.Filters.Select(f => new Row(f.Field, f.Op, f.Value))], [.. s.Formulas.Select(f => new Row(f.Name, f.Expression))]);
+        await PreviewAsync();
+    }
+    private Task PreviewAsync() => Ui.Try(async sp => { var (f, t) = PeriodPicker.Default; _preview = await sp.GetRequiredService<ReportEngine>().RunAsync(_name, Spec, f, t); });
+    private Task SaveAsync() => Ui.Try(async sp => { var e = sp.GetRequiredService<ReportEngine>(); _id = await e.SaveAsync(_id, _name, Spec); _saved = await e.SavedAsync(); }, "Report saved");
+}

@@ -1,0 +1,32 @@
+namespace BagusErp.Inventory.Contracts;
+
+public sealed record ItemInfo(Guid Id, string Code, string Name, bool IsStock, decimal SalesPrice, decimal PurchasePrice, string? TaxCode,
+    string Uom, bool IsManufactured, decimal ReorderPoint, decimal ReorderQty, int LeadTimeDays, string? Barcode);
+
+public interface IItemCatalog
+{
+    Task<IReadOnlyDictionary<Guid, ItemInfo>> GetAsync(IEnumerable<Guid> ids, CancellationToken ct = default);
+    Task<IReadOnlyList<ItemInfo>> SearchAsync(string? text, int take, CancellationToken ct = default);
+}
+
+public sealed record StockRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, Guid ItemId, Guid WarehouseId, decimal Qty, string? BatchNo = null);
+
+/// <summary>Stock ledger. Each call locks the item/warehouse balance, so it must run inside the document's transaction.</summary>
+public interface IStockLedger
+{
+    /// <summary>Adds stock with the given total value in base currency.</summary>
+    Task ReceiveAsync(StockRequest request, decimal value, CancellationToken ct = default);
+    /// <summary>Removes stock and returns its cost (moving average or FIFO). Never lets stock go negative.</summary>
+    Task<decimal> IssueAsync(StockRequest request, CancellationToken ct = default);
+    /// <summary>Writes opposite movements for everything the source moved.</summary>
+    Task ReverseAsync(string sourceType, Guid sourceId, DateOnly date, CancellationToken ct = default);
+}
+
+public sealed record StockLevel(Guid ItemId, string Code, string Name, Guid WarehouseId, string Warehouse, decimal Qty, decimal Value, decimal ReorderPoint);
+
+public interface IStockQueries
+{
+    Task<IReadOnlyList<StockLevel>> LevelsAsync(Guid? warehouseId = null, CancellationToken ct = default);
+    /// <summary>Monthly quantity issued per item, oldest first.</summary>
+    Task<IReadOnlyList<(DateOnly Month, decimal Qty)>> MonthlyUsageAsync(Guid itemId, int months, CancellationToken ct = default);
+}

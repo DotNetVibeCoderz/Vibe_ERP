@@ -1,0 +1,99 @@
+<p align="center"><img src="assets/icon.png" width="96" alt="Bagus ERP"></p>
+
+# Bagus ERP
+
+ERP modular sumber terbuka untuk .NET 10 dan Blazor, lengkap dengan akuntansi dan pajak Indonesia. Cakupannya: keuangan, penjualan, pembelian, persediaan, produksi, SDM dan penggajian, serta CRM dan proyek.
+
+[English](README.md) · **Bahasa Indonesia**
+
+![Dasbor eksekutif](docs/images/dashboard-id.png)
+
+> Versi 0.1.0 adalah rilis pertama. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
+
+## Coba sekarang
+
+Anda hanya perlu .NET 10 SDK. Demo memakai SQLite, jadi tidak ada lagi yang harus dipasang.
+
+```bash
+dotnet run --project src/Host/BagusErp.Web --launch-profile demo
+```
+
+Buka <http://localhost:5080>, lalu masuk dengan salah satu pengguna berikut. Kata sandinya `Demo12345!`.
+
+| Pengguna | Peran | Yang bisa dicoba |
+| --- | --- | --- |
+| `admin` | Administrator | Semuanya |
+| `direktur` | Direktur | Dasbor eksekutif, persetujuan bernilai besar |
+| `finance` | Manajer keuangan | Persetujuan, tutup periode |
+| `akuntan` | Akuntan | Faktur, pembayaran, jurnal |
+| `salesmgr`, `sales` | Penjualan | Penawaran, pesanan, pipeline |
+| `purchasing` | Pembelian | Permintaan, pesanan, perbandingan vendor |
+| `gudang` | Gudang | Penerimaan, pengiriman, gudang 3D |
+| `produksi` | Produksi | Perintah kerja, MRP |
+| `hrd` | Manajer SDM | Kehadiran, cuti, penggajian |
+| `kasir` | Kasir | Kasir (POS) |
+| `auditor` | Auditor | Membaca semuanya, tidak mengubah apa pun |
+
+Perusahaan demonya menjual furnitur kantor dan memiliki transaksi saling terkait selama dua belas bulan.
+
+## Kemampuan utama
+
+- **Satu alur dokumen di semua modul.** Draf, Diajukan, Disetujui, Diposting, Dibatalkan. Posting menulis jurnal dan mutasi stok dalam satu transaksi basis data. Koreksi dilakukan dengan jurnal balik; data keuangan tidak pernah dihapus.
+- **Siap untuk Indonesia.** PPN dengan DPP 11/12, PPh 21 (TER dan Pasal 17), PPh 23 dan 4(2), BPJS, XML e-Faktur. Setiap tarif punya tanggal berlaku, jadi transaksi lama tetap memakai aturan lamanya.
+- **Impor dan ekspor.** Semua data master bisa diekspor ke dan diimpor dari Excel maupun CSV. Dasbor bisa diekspor ke PDF dan Excel.
+- **Bisa disesuaikan tanpa kode.** Kolom tambahan, jenis catatan buatan sendiri beserta rumusnya, aturan persetujuan, perancang laporan, perancang dasbor, terjemahan, tema.
+- **Bisa disesuaikan dengan kode.** [Plugin](docs/id/plugins.md) menambah catatan, aturan, layar, dan endpoint tanpa menyentuh inti.
+- **Terbuka.** REST, gRPC, SignalR, webhook bertanda tangan, CLI, dan klien untuk [.NET, JavaScript/TypeScript, Python, Go, dan Java](docs/id/api-and-sdks.md).
+- **Fitur opsional.** Asisten AI, prakiraan permintaan, pemeriksaan transaksi tidak wajar, telemetri IoT lewat MQTT, gudang 3D.
+- **Infrastruktur bebas dipilih.** PostgreSQL, SQL Server, atau SQLite (khusus demo). Cache opsional dengan HybridCache atau FusionCache, dengan atau tanpa Redis. Berkas di disk, S3, atau Azure Blob.
+
+| | |
+| --- | --- |
+| ![Dokumen](docs/images/document-id.png) Jejak status, diskusi, berkas, dan riwayat di setiap dokumen | ![Gudang](docs/images/warehouse-id.png) Gudang 3D yang terhubung ke stok |
+| ![Asisten](docs/images/assistant-id.png) Asisten hanya melihat data yang boleh dilihat peran Anda | ![Mode gelap](docs/images/dark-document.png) Mode gelap |
+| ![Kasir](docs/images/pos-id.png) Kasir (POS) | ![Pipeline](docs/images/pipeline-id.png) Pipeline penjualan |
+
+<p align="center"><img src="docs/images/mobile-dashboard.png" width="220" alt="Dasbor di ponsel"> <img src="docs/images/mobile-document.png" width="220" alt="Dokumen di ponsel"> <img src="docs/images/mobile-pos.png" width="220" alt="Kasir di ponsel"></p>
+
+## Dokumentasi
+
+| Untuk pengguna | Untuk administrator | Untuk pengembang |
+| --- | --- | --- |
+| [Mulai cepat](docs/id/getting-started.md) | [Administrasi](docs/id/administration.md) | [Arsitektur](docs/id/architecture.md) |
+| [Panduan pengguna](docs/id/user-guide.md) | [Konfigurasi](docs/id/configuration.md) | [API dan SDK](docs/id/api-and-sdks.md) |
+| [Akuntansi dan pajak](docs/id/accounting-and-tax.md) | [Deployment](docs/id/deployment.md) | [Plugin](docs/id/plugins.md) |
+
+[Peta jalan](PLAN.md) · [Perkembangan](Progress.md) · [Catatan perubahan](CHANGELOG.md) · [Berkontribusi](CONTRIBUTING.md) · [Keamanan](SECURITY.md)
+
+## Mulai proyek sendiri
+
+```bash
+dotnet new install BagusErp.Templates
+dotnet new bagus-host -n ErpSaya          # ERP tanpa layar, dengan REST API
+dotnet new bagus-plugin -n Armada         # plugin
+dotnet new bagus-integration -n SinkronMalam
+dotnet new bagus-webhook -n Penerima
+dotnet tool install -g BagusErp.Cli       # perintah bagus
+```
+
+Paketnya belum ada di nuget.org. Untuk sementara, jalankan `dotnet pack Bagus.ERP.slnx -c Release -o artifacts` lalu tambahkan `--add-source ./artifacts`.
+
+## Performa terukur
+
+Satu laptop menjalankan web, server PostgreSQL, dan pembangkit beban sekaligus. Delapan pengguna masing-masing menjalankan 25 alur lengkap: pesanan, pengiriman, faktur, jurnal.
+
+| Langkah | p50 | p95 |
+| --- | --- | --- |
+| Posting faktur | 52 ms | 97 ms |
+| Posting pengiriman | 61 ms | 227 ms |
+| Daftar 50 pesanan | 3 ms | 4 ms |
+| Neraca | 7 ms | 24 ms |
+| Dasbor eksekutif, tanpa cache / FusionCache | 39 ms / 1,4 ms | 53 ms / 11 ms |
+
+Sekitar 60 dokumen terposting per detik dengan memori 290 MB. Setiap dokumen hanya berisi satu baris, jadi ini belum menguji target 50 baris di desain. Ulangi dengan `dotnet run -c Release --project tests/BagusErp.Perf -- http://127.0.0.1:5080 8 25`.
+
+## Lisensi dan kredit
+
+Apache-2.0. Lihat [LICENSE](LICENSE) dan [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Desainnya mengambil gagasan dari ERPNext, Odoo, dan iDempiere; tidak ada kode mereka yang dipakai.
+
+**Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.**

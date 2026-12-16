@@ -1,0 +1,150 @@
+using BagusErp.Abstractions;
+using BagusErp.Finance.Contracts;
+using BagusErp.Hr.Contracts;
+using BagusErp.Hr.Domain;
+using BagusErp.Kernel;
+using BagusErp.Kernel.Data;
+using BagusErp.Kernel.Reporting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+
+namespace BagusErp.Hr;
+
+public static class WorkCalendar
+{
+    /// <summary>Monday to Friday. Public holidays are not considered.</summary>
+    public static int WorkingDays(DateOnly from, DateOnly to)
+    {
+        var n = 0;
+        for (var d = from; d <= to; d = d.AddDays(1)) if (d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)) n++;
+        return n;
+    }
+
+    /// <summary>Overtime on a working day: 1.5 × for the first hour, 2 × after that, on 1/173 of the monthly wage.</summary>
+    public static decimal OvertimePay(decimal monthlyWage, decimal hours) => hours <= 0 ? 0 : monthlyWage / 173m * (Math.Min(hours, 1) * 1.5m + Math.Max(hours - 1, 0) * 2m);
+}
+
+public sealed class EmployeeRule : IRecordRule
+{
+    private static readonly string[] Statuses = ["TK/0", "TK/1", "TK/2", "TK/3", "K/0", "K/1", "K/2", "K/3"];
+
+    public Task CheckAsync(AuditableEntity record, CancellationToken ct)
+    {
+        var e = (Employee)record;
+        if (!Statuses.Contains(e.TaxStatus)) throw new ValidationException($"The tax status must be one of {string.Join(", ", Statuses)}.");
+        if (e.BaseSalary < 0 || e.Allowance < 0) throw new ValidationException("Salary cannot be negative.");
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class LeaveHandler(ErpDbContext db) : DocumentHandler<LeaveRequest>
+{
+    protected override Task BeforeSaveAsync(LeaveRequest r, CancellationToken ct)
+    {
+        if (r.To < r.From) throw new ValidationException("The end date is before the start date.");
+        r.Days = WorkCalendar.WorkingDays(r.From, r.To);
+        return Task.CompletedTask;
+    }
+
+    protected override async Task ValidateAsync(LeaveRequest r, CancellationToken ct)
+    {
+        if (r.Days == 0) throw new ValidationException("The period has no working days.");
+        Guid id = r.Id, employee = r.EmployeeId;
+        DateOnly from = r.From, to = r.To, start = new(from.Year, 1, 1), end = new(from.Year, 12, 31);
+        var others = db.Set<LeaveRequest>().AsNoTracking().Where(x => x.Id != id && x.EmployeeId == employee && x.Status != DocumentStatus.Cancelled && x.Status != DocumentStatus.Draft);
+        if (await others.AnyAsync(x => x.From <= to && x.To >= from, ct)) throw new BusinessRuleException("The employee already has leave in this period.");
+        if (r.Type != LeaveType.Annual) return;
+        var used = await others.Where(x => x.Type == LeaveType.Annual && x.From >= start && x.From <= end).SumAsync(x => x.Days, ct);
+        var allowed = await db.Set<Employee>().Where(e => e.Id == employee).Select(e => e.LeaveDays).FirstAsync(ct);
+        if (used + r.Days > allowed) throw new BusinessRuleException($"Only {allowed - used} days of annual leave are left.");
+    }
+}
+
+public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalculator calculator) : DocumentHandler<PayrollRun>
+{
+    protected override async Task BeforeSaveAsync(PayrollRun run, CancellationToken ct)
+    {
+        if (run.Month is < 1 or > 12) throw new ValidationException("The month is not valid.");
+        int year = run.Year, month = run.Month; var self = run.Id;
+        if (await db.Set<PayrollRun>().AnyAsync(p => p.Id != self && p.Year == year && p.Month == month && p.Status != DocumentStatus.Cancelled, ct)) throw new BusinessRuleException($"There is already a payroll for {year}-{month:00}.");
+        DateOnly from = new(year, month, 1), to = from.AddMonths(1).AddDays(-1), januari = new(year, 1, 1);
+        var employees = await db.Set<Employee>().AsNoTracking().Where(e => e.Active && e.JoinedOn <= to && (e.LeftOn == null || e.LeftOn >= from)).OrderBy(e => e.Code).ToListAsync(ct);
+        var overtime = (await db.Set<AttendanceSheet>().AsNoTracking().Where(a => a.Status == DocumentStatus.Posted && a.Date >= from && a.Date <= to).SelectMany(a => a.Lines).Where(l => l.Overtime > 0).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
+        var unpaid = (await db.Set<LeaveRequest>().AsNoTracking().Where(l => l.Status == DocumentStatus.Posted && l.Type == LeaveType.Unpaid && l.From <= to && l.To >= from).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
+        var history = (await db.Set<PayrollRun>().AsNoTracking().Where(p => p.Year == year && p.Month < month && p.Status == DocumentStatus.Posted).SelectMany(p => p.Lines).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
+        var workDays = WorkCalendar.WorkingDays(from, to);
+        run.Lines.Clear();
+        foreach (var e in employees)
+        {
+            // Joining or leaving mid-month is paid pro rata.
+            DateOnly first = e.JoinedOn > from ? e.JoinedOn : from, last = e.LeftOn < to ? e.LeftOn.Value : to;
+            var share = first == from && last == to ? 1m : (decimal)WorkCalendar.WorkingDays(first, last) / workDays;
+            var wage = e.BaseSalary + e.Allowance;
+            var absent = unpaid[e.Id].Sum(l => WorkCalendar.WorkingDays(l.From < from ? from : l.From, l.To > to ? to : l.To));
+            var line = new PayrollLine
+            {
+                LineNo = run.Lines.Count + 1, EmployeeId = e.Id, BaseSalary = Money.Round(e.BaseSalary * share, 0), Allowance = Money.Round(e.Allowance * share, 0),
+                Overtime = Money.Round(overtime[e.Id].Sum(o => WorkCalendar.OvertimePay(wage, o.Overtime)), 0), Deduction = Money.Round(wage * absent / workDays, 0)
+            };
+            var startOfWork = e.JoinedOn > januari ? e.JoinedOn : januari;
+            var r = await calculator.CalculateAsync(new(line.BaseSalary, line.Allowance, line.Overtime, line.Deduction, e.TaxStatus, to, month == 12 || (e.LeftOn >= from && e.LeftOn <= to), month - startOfWork.Month + 1,
+                history[e.Id].Sum(h => h.TaxableGross), history[e.Id].Sum(h => h.Tax), history[e.Id].Sum(h => h.DeductiblePension)), ct);
+            (line.EmployeeBpjs, line.EmployerBpjs, line.Tax, line.Net, line.TaxableGross, line.DeductiblePension) = (r.EmployeeBpjs, r.EmployerBpjs, r.IncomeTax, r.NetPay, r.TaxableGross, r.DeductiblePension);
+            run.Lines.Add(line);
+        }
+        run.Gross = run.Lines.Sum(l => l.BaseSalary + l.Allowance + l.Overtime - l.Deduction);
+        run.Tax = run.Lines.Sum(l => l.Tax);
+        run.Net = run.Lines.Sum(l => l.Net);
+    }
+
+    protected override Task ValidateAsync(PayrollRun run, CancellationToken ct) => run.Lines.Count == 0 ? throw new ValidationException("There are no active employees in this month.") : Task.CompletedTask;
+
+    protected override Task PostAsync(PayrollRun run, CancellationToken ct)
+    {
+        decimal employee = run.Lines.Sum(l => l.EmployeeBpjs), employer = run.Lines.Sum(l => l.EmployerBpjs);
+        return ledger.PostAsync(new("payrolls", run.Id, run.DocNo, new DateOnly(run.Year, run.Month, 1).AddMonths(1).AddDays(-1), $"Payroll {run.Year}-{run.Month:00}",
+            [new(AccountKeys.SalaryExpense, run.Gross), new(AccountKeys.BpjsExpense, employer), new(AccountKeys.BpjsPayable, -(employee + employer)), new(AccountKeys.Pph21Payable, -run.Tax), new(AccountKeys.SalaryPayable, -run.Net)]), ct);
+    }
+
+    protected override Task CancelAsync(PayrollRun run, CancellationToken ct) => ledger.ReverseAsync("payrolls", run.Id, DateOnly.FromDateTime(DateTime.UtcNow), ct);
+}
+
+public sealed class HrQueries(ErpDbContext db, ErpContext ctx)
+{
+    public async Task<DashboardModel> DashboardAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        ctx.Require("hr.reports.read");
+        var staff = await db.Set<Employee>().AsNoTracking().Where(e => e.Active && e.JoinedOn <= to && (e.LeftOn == null || e.LeftOn > to)).Select(e => new { e.DepartmentId, e.JoinedOn }).ToListAsync(ct);
+        var departments = await db.Set<Department>().AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Name, ct);
+        var attendance = await db.Set<AttendanceSheet>().AsNoTracking().Where(a => a.Status == DocumentStatus.Posted && a.Date >= from && a.Date <= to).SelectMany(a => a.Lines).GroupBy(l => l.Attendance).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        var leave = await db.Set<LeaveRequest>().AsNoTracking().CountAsync(l => l.Status == DocumentStatus.Submitted, ct);
+        var total = attendance.Sum(a => a.Count);
+        var present = attendance.Where(a => a.Key is AttendanceStatus.Present or AttendanceStatus.Late).Sum(a => a.Count);
+        var byDepartment = staff.GroupBy(s => s.DepartmentId is { } d ? departments.GetValueOrDefault(d, "–") : "–").OrderByDescending(g => g.Count()).ToArray();
+        var kpis = new List<Kpi> { new("Employees", staff.Count, Href: "/m/employees"), new("Attendance rate", total == 0 ? 0 : (decimal)present / total, "P1", Href: "/d/attendance"), new("Leave to approve", leave, Href: "/d/leave-requests") };
+        var charts = new List<ChartModel>
+        {
+            new("Employees by department", ChartKind.Bar, [.. byDepartment.Select(g => g.Key)], [new("Employees", [.. byDepartment.Select(g => (decimal)g.Count())])], "/m/employees"),
+            new("Attendance", ChartKind.Pie, [.. attendance.Select(a => a.Key.ToString())], [new("Days", [.. attendance.Select(a => (decimal)a.Count)])])
+        };
+        if (ctx.Can(Employee.Sensitive))
+        {
+            int start = from.Year * 100 + from.Month, end = to.Year * 100 + to.Month;
+            var runs = await db.Set<PayrollRun>().AsNoTracking().Where(p => p.Status == DocumentStatus.Posted && p.Year * 100 + p.Month >= start && p.Year * 100 + p.Month <= end).OrderBy(p => p.Year).ThenBy(p => p.Month).Select(p => new { p.Year, p.Month, p.Gross, p.Net }).ToListAsync(ct);
+            kpis.Add(new("Payroll cost", runs.Sum(r => r.Gross), Href: "/d/payrolls"));
+            charts.Add(new("Payroll per month", ChartKind.Column, [.. runs.Select(r => new DateOnly(r.Year, r.Month, 1).ToString("MMM yy"))], [new("Gross", [.. runs.Select(r => r.Gross)]), new("Net pay", [.. runs.Select(r => r.Net)])], "/d/payrolls"));
+        }
+        return new DashboardModel("Human resources", from, to, [.. kpis], [.. charts], []);
+    }
+}
+
+public sealed class HrModule : IErpModule
+{
+    public ModuleManifest Manifest { get; } = new("hr", "Human resources", "0.1.0", "finance") { Icon = "Badge", Order = 60 };
+
+    public void ConfigureServices(IServiceCollection s, IConfiguration config)
+    {
+        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
+        s.AddDashboard<HrQueries>("hr", "Human resources", "hr.reports.read", 60, (r, f, t, c) => r.DashboardAsync(f, t, c));
+    }
+}

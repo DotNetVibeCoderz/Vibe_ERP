@@ -1,0 +1,23 @@
+@page "/designer"
+@inherits ErpPage
+@inject TypeRegistry Types
+<PageTitle>@T("Entity designer") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Entity designer")</h1><span class="grow"></span><MudSelect T="string" Value="_open" ValueChanged="Open" Label="@T("Open an entity")" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:240px" Clearable ToStringFunc="@(k => _all.Find(d => d.Key == k)?.Title ?? "")">@foreach (var d in _all) { <MudSelectItem T="string" Value="d.Key">@d.Title</MudSelectItem> }</MudSelect><MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">@T("Save entity")</MudButton></div>
+<p class="lead">@T("Create your own records with list, form, permissions and API, without code. Journals, stock and tax stay in tested modules.")</p>
+<section class="card pad"><div class="form"><MudTextField @bind-Value="_title" Label="@T("Title")" Margin="Margin.Dense" Variant="Variant.Outlined" /><MudTextField @bind-Value="_key" Label="@T("Key (used in the address and API)")" ReadOnly="_open is not null" Margin="Margin.Dense" Variant="Variant.Outlined" /><MudTextField @bind-Value="_validation" Label="@T("Must be true to save")" Placeholder="endKm >= startKm" Margin="Margin.Dense" Variant="Variant.Outlined" /><MudTextField @bind-Value="_message" Label="@T("Message when it is not")" Margin="Margin.Dense" Variant="Variant.Outlined" /></div>
+    <FieldTable Rows="_fields" /></section>
+<section class="card pad"><h2>@T("Extra field on a built-in form")</h2><div class="inline"><select @bind="_target" aria-label="@T("Form")">@foreach (var t in Types.All.Where(t => !t.Meta.ReadOnly).OrderBy(t => T(t.Meta.Title))) { <option value="@t.Key">@T(t.Meta.Title)</option> }</select></div><FieldTable Rows="_extra" Single /><MudButton Variant="Variant.Outlined" OnClick="AddFieldAsync">@T("Add field to form")</MudButton></section>
+@code {
+    private List<EntityDefinition> _all = []; private string? _open, _validation, _message; private string _title = "", _key = "", _target = "partners";
+    private List<FieldTable.Row> _fields = [new()]; private List<FieldTable.Row> _extra = [new()];
+    protected override Task OnInitializedAsync() => Ui.Try(LoadAsync);
+    private async Task LoadAsync(IServiceProvider sp) => _all = await sp.GetRequiredService<DynamicEntityService>().DefinitionsAsync();
+    private void Open(string? key)
+    {
+        _open = key;
+        if (_all.Find(d => d.Key == key) is not { } d) { (_title, _key, _validation, _message, _fields) = ("", "", null, null, [new()]); return; }
+        (_title, _key, _validation, _message, _fields) = (d.Title, d.Key, d.Validation, d.ValidationMessage, [.. DynamicEntityService.FieldsOf(d).Select(FieldTable.Row.From)]);
+    }
+    private async Task SaveAsync() { if (await Ui.Try(async sp => { await sp.GetRequiredService<DynamicEntityService>().SaveDefinitionAsync(_key, _title, [.. _fields.Select(f => f.ToField())], _validation, _message); await LoadAsync(sp); }, "Entity saved")) Nav.NavigateTo("/custom/" + _key, true); }
+    private async Task AddFieldAsync() { if (await Ui.Try(sp => sp.GetRequiredService<DynamicEntityService>().AddCustomFieldAsync(_target, _extra[0].ToField()), "Field added")) _extra = [new()]; }
+}

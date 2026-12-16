@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <!-- The host supplies shared assemblies; only this plugin's own files are copied. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj"><Private>false</Private><ExcludeAssets>runtime</ExcludeAssets></ProjectReference>
+    <EmbeddedResource Include="i18n/*.json" LogicalName="i18n.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

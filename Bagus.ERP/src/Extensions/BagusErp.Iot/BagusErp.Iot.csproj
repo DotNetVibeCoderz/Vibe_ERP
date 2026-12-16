@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Device telemetry over MQTT and HTTP for Bagus ERP, with alarms that open tickets.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Modules/Crm/BagusErp.Crm.Contracts/BagusErp.Crm.Contracts.csproj" />
+    <PackageReference Include="MQTTnet" />
+  </ItemGroup>
+</Project>

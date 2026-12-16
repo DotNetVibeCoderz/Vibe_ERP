@@ -1,0 +1,20 @@
+@using BagusErp.Kernel.Data
+@using BagusErp.Kernel.Localization
+@using BagusErp.Kernel.Security
+@using BagusErp.Abstractions
+@using Microsoft.Extensions.DependencyInjection
+@inject ErpScopeFactory Scopes
+@if (_text is not null) { <strong>@_text</strong> } else { <span>–</span> }
+@code {
+    [CascadingParameter] public ErpContext Erp { get; set; } = null!;
+    [Parameter] public string Type { get; set; } = "";
+    [Parameter] public Guid Id { get; set; }
+    private string? _text;
+    protected override async Task OnInitializedAsync()
+    {
+        if (Type != "partners") return;
+        await using var scope = Scopes.Create(Erp);
+        var points = await LoyaltyModule.PointsAsync(scope.ServiceProvider.GetRequiredService<ErpDbContext>(), Id);
+        _text = scope.ServiceProvider.GetRequiredService<Localizer>()["{0} points", points.ToString("N0")];
+    }
+}

@@ -1,0 +1,61 @@
+namespace BagusErp.Finance.Contracts;
+
+/// <summary>Logical accounts. The chart of accounts maps each one to a real account.</summary>
+public static class AccountKeys
+{
+    public const string Receivable = "receivable", Payable = "payable", Cash = "cash", Bank = "bank", Inventory = "inventory",
+        GoodsReceivedNotInvoiced = "grni", Wip = "wip", Sales = "sales", ServiceRevenue = "service-revenue", Cogs = "cogs",
+        Expense = "expense", VatOut = "vat-out", VatIn = "vat-in", WithholdingPayable = "wht-payable", WithholdingPrepaid = "wht-prepaid",
+        PriceVariance = "price-variance", StockAdjustment = "stock-adjustment", FxGainLoss = "fx", CustomerAdvance = "customer-advance",
+        VendorAdvance = "vendor-advance", OverheadAbsorbed = "overhead-absorbed", SalaryExpense = "salary-expense", BpjsExpense = "bpjs-expense",
+        SalaryPayable = "salary-payable", Pph21Payable = "pph21-payable", BpjsPayable = "bpjs-payable", RetainedEarnings = "retained-earnings";
+}
+
+/// <summary>One journal line in base currency. Positive is debit, negative is credit.</summary>
+public sealed record PostingLine(string AccountKey, decimal Amount, string? Description = null, Guid? PartnerId = null, Guid? AccountId = null);
+
+public sealed record PostingRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, string Description, IReadOnlyList<PostingLine> Lines);
+
+/// <summary>Posting engine. Must be called inside the document's transaction.</summary>
+public interface ILedger
+{
+    Task PostAsync(PostingRequest request, CancellationToken ct = default);
+    /// <summary>Writes reversing journals for everything the source posted.</summary>
+    Task ReverseAsync(string sourceType, Guid sourceId, DateOnly date, CancellationToken ct = default);
+}
+
+public enum OpenItemKind { Receivable, Payable }
+
+public sealed record OpenItemRequest(OpenItemKind Kind, Guid PartnerId, string DocType, Guid DocId, string DocNo, DateOnly Date, DateOnly DueDate, string Currency, decimal ExchangeRate, decimal Amount);
+
+/// <summary>Receivable and payable subledger.</summary>
+public interface ISubledger
+{
+    Task<Guid> OpenAsync(OpenItemRequest request, CancellationToken ct = default);
+    /// <summary>Closes the item of a cancelled invoice. Fails when payments are allocated to it.</summary>
+    Task VoidAsync(string docType, Guid docId, CancellationToken ct = default);
+    /// <summary>Id of the open item that belongs to an invoice.</summary>
+    Task<Guid?> FindAsync(string docType, Guid docId, CancellationToken ct = default);
+    /// <summary>Open balance of a partner in base currency.</summary>
+    Task<decimal> ExposureAsync(Guid partnerId, OpenItemKind kind, CancellationToken ct = default);
+}
+
+public sealed record AgingRow(Guid PartnerId, string Partner, decimal Current, decimal D30, decimal D60, decimal D90, decimal Over90)
+{
+    public decimal Total => Current + D30 + D60 + D90 + Over90;
+}
+
+public interface IFinanceQueries
+{
+    Task<IReadOnlyList<AgingRow>> AgingAsync(OpenItemKind kind, DateOnly asOf, CancellationToken ct = default);
+    Task<(decimal Revenue, decimal Expense)> ProfitAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
+    Task<decimal> CashBalanceAsync(DateOnly asOf, CancellationToken ct = default);
+}
+
+public sealed record TaxBracket(decimal? UpTo, decimal Rate);
+
+/// <summary>Effective-dated progressive or step tables, e.g. PPh 21.</summary>
+public interface ITaxTables
+{
+    Task<IReadOnlyList<TaxBracket>> GetAsync(string code, DateOnly date, CancellationToken ct = default);
+}

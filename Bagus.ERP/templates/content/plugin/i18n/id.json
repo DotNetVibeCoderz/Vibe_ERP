@@ -1,0 +1,6 @@
+{
+  "Vehicles": "Kendaraan",
+  "Plate number": "Nomor polisi",
+  "Capacity (kg)": "Kapasitas (kg)",
+  "Capacity must be greater than zero.": "Kapasitas harus lebih dari nol."
+}

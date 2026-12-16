@@ -1,0 +1,17 @@
+@page "/custom/{Key}"
+@inherits ErpPage
+<PageTitle>@_def?.Title · Bagus ERP</PageTitle>
+@if (_def is null) { return; }
+<div class="head"><h1>@_def.Title</h1><span class="grow"></span><MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => _edit = []">@T("New")</MudButton></div>
+<section class="card"><div class="table-wrap"><table class="grid rows"><thead><tr>@foreach (var f in _fields) { <th class="@(f.Kind is FieldKind.Decimal or FieldKind.Integer ? "n" : "")">@f.Label</th> }</tr></thead><tbody>
+@foreach (var r in _rows) { <tr @onclick="() => _edit = (JsonObject)r.DeepClone()">@foreach (var f in _fields) { <td class="@(f.Kind is FieldKind.Decimal or FieldKind.Integer ? "n" : "")">@(f.Kind is FieldKind.Decimal or FieldKind.Integer ? Services.Ui.Number(J.Dec(r[f.Name]) ?? 0) : f.Kind == FieldKind.Date ? J.Date(r[f.Name])?.ToString("dd MMM yyyy") : J.Str(r[f.Name]))</td> }</tr> }</tbody></table>@if (_rows.Count == 0) { <p class="quiet pad">@T("Nothing here yet.")</p> }</div></section>
+<MudDialog Visible="_edit is not null" VisibleChanged="v => { if (!v) _edit = null; }" Options="new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true }"><TitleContent><b>@_def.Title</b></TitleContent><DialogContent>@if (_edit is not null) { <div class="form">@foreach (var f in _fields) { <div><FieldEditor @key="f.Name" Data="_edit" Custom="f" /></div> }</div> }</DialogContent>
+    <DialogActions>@if (J.Id(_edit?["id"]) is { } id) { <MudButton Color="Color.Error" OnClick="() => DeleteAsync(id)">@T("Delete")</MudButton> }<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">@T("Save")</MudButton></DialogActions></MudDialog>
+@code {
+    [Parameter] public string Key { get; set; } = "";
+    private EntityDefinition? _def; private DynamicField[] _fields = []; private List<JsonObject> _rows = []; private JsonObject? _edit; private string? _loaded;
+    protected override Task OnParametersSetAsync() { if (_loaded == Key) return Task.CompletedTask; _loaded = Key; return Ui.Try(LoadAsync); }
+    private async Task LoadAsync(IServiceProvider sp) { var s = sp.GetRequiredService<DynamicEntityService>(); _def = await s.DefinitionAsync(Key); _fields = DynamicEntityService.FieldsOf(_def); _rows = await s.ListAsync(Key); }
+    private async Task SaveAsync() { var input = new JsonObject(); foreach (var f in _fields.Where(f => string.IsNullOrEmpty(f.Formula))) input[f.Name] = _edit![f.Name]?.DeepClone(); if (await Ui.Try(async sp => { await sp.GetRequiredService<DynamicEntityService>().SaveAsync(Key, J.Id(_edit!["id"]), input); await LoadAsync(sp); }, "Saved")) _edit = null; }
+    private async Task DeleteAsync(Guid id) { if (await Ui.Try(async sp => { await sp.GetRequiredService<DynamicEntityService>().DeleteAsync(Key, id); await LoadAsync(sp); }, "Deleted")) _edit = null; }
+}

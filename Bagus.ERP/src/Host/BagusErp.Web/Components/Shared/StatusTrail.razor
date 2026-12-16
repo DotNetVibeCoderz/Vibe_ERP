@@ -1,0 +1,10 @@
+@inherits ErpPage
+@if (Status == DocumentStatus.Cancelled) { <ol class="trail"><li class="void">@T("Cancelled")</li></ol> }
+else
+{
+    <ol class="trail" aria-label="@T("Status")">
+        @foreach (var s in new[] { DocumentStatus.Draft, DocumentStatus.Submitted, DocumentStatus.Approved, DocumentStatus.Posted })
+        { <li class="@(s < Status || Status == DocumentStatus.Posted ? "done" : s == Status ? "now" : "")" aria-current="@(s == Status ? "step" : null)">@T(s.ToString())</li> }
+    </ol>
+}
+@code { [Parameter] public DocumentStatus Status { get; set; } }

@@ -1,0 +1,97 @@
+@page "/m/{Key}"
+@page "/d/{Key}"
+@inherits ErpPage
+@inject TypeRegistry Types
+@if (_type is null) { <NotFound /> return; }
+<PageTitle>@T(_type.Meta.Title) · Bagus ERP</PageTitle>
+<div class="head"><h1>@T(_type.Meta.Title)</h1><span class="grow"></span>
+    @if (!_type.IsDocument)
+    {
+        <MudMenu Label="@T("Export")" StartIcon="@Icons.Material.Outlined.Download" Variant="Variant.Outlined" Dense>
+            <MudMenuItem Href="@($"/api/v1/{Key}/export?format=Xlsx&search={Uri.EscapeDataString(_search ?? "")}")" data-enhance-nav="false" ForceLoad>Excel (.xlsx)</MudMenuItem>
+            <MudMenuItem Href="@($"/api/v1/{Key}/export?format=Csv&search={Uri.EscapeDataString(_search ?? "")}")" ForceLoad>CSV (.csv)</MudMenuItem>
+        </MudMenu>
+        @if (CanCreate) { <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Upload" OnClick="() => _import = true">@T("Import")</MudButton> }
+    }
+    @if (CanCreate) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" Href="@($"{Base}/new")">@T("New")</MudButton> }
+</div>
+<div class="card">
+    <div class="filters">
+        <MudTextField T="string" Value="_search" ValueChanged="v => { _search = v; return ReloadAsync(); }" DebounceInterval="300" Immediate Placeholder="@T("Search")" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Margin="Margin.Dense" Variant="Variant.Outlined" Clearable aria-label="@T("Search")" />
+        @if (_type.IsDocument)
+        {
+            <div class="chips" role="group" aria-label="@T("Status")">
+                <button class="@(_status is null ? "on" : "")" @onclick="() => StatusAsync(null)">@T("All")</button>
+                @foreach (var s in Enum.GetValues<DocumentStatus>()) { <button class="@(_status == s ? "on" : "")" @onclick="() => StatusAsync(s)">@T(s.ToString())</button> }
+            </div>
+        }
+    </div>
+    <div class="table-wrap">
+        <table class="grid rows">
+            <thead><tr>@foreach (var f in _fields) { <th class="@(IsNumber(f) ? "n" : "")"><button @onclick="() => SortAsync(f.Name)">@T(f.Meta.Label)@(_sort == f.Name ? (_desc ? " ↓" : " ↑") : "")</button></th> }</tr></thead>
+            <tbody>
+                @foreach (var r in _rows)
+                {
+                    <tr @key="@r["id"]" @onclick="@(() => Nav.NavigateTo($"{Base}/{r["id"]}"))">
+                        @for (var i = 0; i < _fields.Length; i++)
+                        {
+                            var f = _fields[i]; var v = r.GetValueOrDefault(f.Name);
+                            <td class="@(IsNumber(f) ? "n" : "")">
+                                @if (i == 0) { <a href="@($"{Base}/{r["id"]}")" @onclick:stopPropagation>@Ui.Show(f, v)</a> }
+                                else if (v is DocumentStatus s) { <span class="status @s.ToString().ToLowerInvariant()">@T(s.ToString())</span> }
+                                else { @Ui.Show(f, v) }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (_loaded && _rows.Count == 0) { <div class="empty small"><p>@(string.IsNullOrEmpty(_search) && _status is null ? T("Nothing here yet.") : T("No record matches the filter."))</p>@if (CanCreate) { <MudButton Href="@($"{Base}/new")" Color="Color.Primary">@T("Create the first one")</MudButton> }</div> }
+    </div>
+    <div class="pager"><span>@T("{0} records", _total)</span><span class="grow"></span>
+        <MudIconButton Icon="@Icons.Material.Outlined.ChevronLeft" Size="Size.Small" Disabled="_page == 0" OnClick="() => PageAsync(-1)" aria-label="@T("Previous page")" /><span>@(_page + 1) / @Math.Max(1, (_total + PageSize - 1) / PageSize)</span>
+        <MudIconButton Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" Disabled="(_page + 1) * PageSize >= _total" OnClick="() => PageAsync(1)" aria-label="@T("Next page")" /></div>
+</div>
+@if (!_type.IsDocument && _import) { <ImportDialog Type="_type" @bind-Visible="_import" Imported="ReloadAsync" /> }
+@code {
+    [Parameter] public string Key { get; set; } = "";
+    private const int PageSize = 25;
+    private ErpTypeDescriptor? _type;
+    private FieldDescriptor[] _fields = [];
+    private List<Dictionary<string, object?>> _rows = [];
+    private string? _search, _sort, _loadedKey;
+    private bool _desc, _loaded, _import;
+    private int _page, _total;
+    private DocumentStatus? _status;
+    private string Base => $"/{(_type!.IsDocument ? "d" : "m")}/{Key}";
+    private bool CanCreate => !_type!.Meta.ReadOnly && Ui.Can(_type.Permission("create"));
+    private static bool IsNumber(FieldDescriptor f) => f.Kind is FieldKind.Decimal or FieldKind.Integer;
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (_loadedKey == Key) return Task.CompletedTask;
+        _loadedKey = Key;
+        _type = Types.Find(Key);
+        if (_type is not null && (Nav.ToBaseRelativePath(Nav.Uri).StartsWith("d/") != _type.IsDocument || !Ui.Can(_type.Permission("read")))) _type = null;
+        if (_type is null) return Task.CompletedTask;
+        _fields = [.. _type.Fields.Where(f => f.Meta.List && (f.Meta.Permission is null || Ui.Can(f.Meta.Permission)))];
+        (_rows, _search, _sort, _desc, _page, _status, _loaded, _import) = ([], null, null, false, 0, null, false, false);
+        return LoadAsync();
+    }
+
+    private Task ReloadAsync() { _page = 0; return LoadAsync(); }
+    private Task PageAsync(int d) { _page += d; return LoadAsync(); }
+    private Task StatusAsync(DocumentStatus? s) { _status = s; return ReloadAsync(); }
+    private Task SortAsync(string f) { _desc = _sort == f && !_desc; _sort = f; return ReloadAsync(); }
+
+    private async Task LoadAsync()
+    {
+        await Ui.Try(async sp =>
+        {
+            var r = await sp.GetRequiredService<EntityService>().ListAsync(Key, new ListQuery { Search = _search, Sort = _sort, Desc = _desc, Skip = _page * PageSize, Take = PageSize, WithTotal = true, Filters = _status is null ? null : new Dictionary<string, string> { ["status"] = _status.ToString()! } });
+            await Ui.LoadNamesAsync(sp, _fields.Where(f => f.Meta is { Ref: not null, RefByCode: false }).SelectMany(f => r.Items.Select(i => (f.Meta.Ref!, i.GetValueOrDefault(f.Name) as Guid? ?? Guid.Empty))));
+            (_rows, _total) = (r.Items, r.Total ?? 0);
+        });
+        _loaded = true;
+    }
+}

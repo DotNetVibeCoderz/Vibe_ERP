@@ -1,0 +1,17 @@
+@page "/approvals"
+@inherits ErpPage
+@inject TypeRegistry Types
+<PageTitle>@T("Approvals") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Approvals")</h1></div>
+@if (_loaded && _items.Count == 0) { <div class="empty"><p>@T("Nothing is waiting for you.")</p></div> }
+@foreach (var t in _items)
+{
+    <section class="card approval"><div><a href="/d/@t.TypeKey/@t.DocumentId"><b>@t.DocNo</b></a><br /><span class="quiet">@T(Types.Get(t.TypeKey).Meta.Title) · @T("by {0}", t.RequestedBy) · @Services.Ui.Time(t.At)</span></div><strong>@t.Amount.ToString("N0")</strong>
+        <span class="grow"></span><MudButton Variant="Variant.Outlined" Href="@($"/d/{t.TypeKey}/{t.DocumentId}")">@T("Review")</MudButton><MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => ApproveAsync(t)">@T("Approve")</MudButton></section>
+}
+@code {
+    private List<ApprovalTask> _items = []; private bool _loaded;
+    protected override async Task OnInitializedAsync() { await Ui.Try(LoadAsync); _loaded = true; }
+    private async Task LoadAsync(IServiceProvider sp) => _items = await sp.GetRequiredService<DocumentService>().MyApprovalsAsync();
+    private Task ApproveAsync(ApprovalTask t) => Ui.Try(async sp => { var d = sp.GetRequiredService<DocumentService>(); await d.TransitionAsync(t.TypeKey, t.DocumentId, DocumentAction.Approve); await LoadAsync(sp); }, "Approved");
+}

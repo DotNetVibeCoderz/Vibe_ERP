@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>S3-compatible file storage for Bagus ERP.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/BagusErp.Abstractions/BagusErp.Abstractions.csproj" />
+    <PackageReference Include="AWSSDK.S3" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,27 @@
+@page "/iot"
+@using BagusErp.Iot
+@inherits ErpPage
+@implements IDisposable
+<PageTitle>@T("Device monitor") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Device monitor")</h1><span class="grow"></span><MudButton Href="/m/devices" Variant="Variant.Outlined">@T("Manage devices")</MudButton></div>
+@if (_cards.Count == 0) { <div class="empty"><p>@T("Register a device, then send readings over MQTT or HTTP.")</p></div> }
+<div class="charts">@foreach (var (d, c) in _cards) { <div><p class="device"><span class="status @(d.InAlarm ? "cancelled" : "posted")">@T(d.InAlarm ? "Alarm" : "Normal")</span> @d.Location · <code>@d.AlarmRule</code></p><ChartCard @key="d.Id" Model="c" /></div> }</div>
+@code {
+    private List<(Device, ChartModel)> _cards = []; private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(10));
+    protected override async Task OnInitializedAsync() { await Ui.Try(LoadAsync); _ = PollAsync(); }
+    private async Task PollAsync() { while (await _timer.WaitForNextTickAsync()) await InvokeAsync(async () => { if (await Ui.Try(LoadAsync)) StateHasChanged(); }); }
+    private async Task LoadAsync(IServiceProvider sp)
+    {
+        var q = sp.GetRequiredService<IotQueries>();
+        var list = new List<(Device, ChartModel)>();
+        foreach (var d in await sp.GetRequiredService<ErpDbContext>().Set<Device>().AsNoTracking().Where(d => d.Active).OrderBy(d => d.Code).Take(12).ToListAsync())
+        {
+            var r = await q.ReadingsAsync(d.Id, 60);
+            // One measure per chart: the first one in the alarm rule, because the units differ.
+            var field = r.LastOrDefault()?.Data.Select(x => x.Key).OrderBy(k => d.AlarmRule?.IndexOf(k) is >= 0 and var i ? i : 999).FirstOrDefault() ?? "";
+            list.Add((d, new ChartModel(d.Name, ChartKind.Line, [.. r.Select(x => x.At.AddHours(7).ToString("HH:mm"))], [new(field, [.. r.Select(x => J.Dec(x.Data[field]) ?? 0)])])));
+        }
+        _cards = list;
+    }
+    public void Dispose() => _timer.Dispose();
+}

@@ -1,0 +1,37 @@
+@page "/login"
+@layout PlainLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@inject IConfiguration Config
+@inject BagusErp.Kernel.Localization.Localizer L
+<PageTitle>@L["Sign in"] · Bagus ERP</PageTitle>
+<div class="login">
+    <section class="login-art" aria-hidden="true">
+        <div class="login-copy"><p class="login-line">@L["One entry, recorded everywhere."]</p><p>@L["An order becomes a delivery, an invoice and a journal. Bagus ERP keeps the trail."]</p>
+        <ol class="trail big"><li class="done">@L["Order"]</li><li class="done">@L["Delivery"]</li><li class="done">@L["Invoice"]</li><li class="now">@L["Journal"]</li></ol></div>
+    </section>
+    <section class="login-form">
+        <div class="login-box">
+            <div class="brand dark"><img src="favicon.png" alt="" width="40" height="40" /><span>Bagus <b>ERP</b></span></div>
+            <h1>@L["Sign in"]</h1>
+            @if (Failed is not null) { <p class="form-error" role="alert">@L["The user name or password is wrong. After five failed attempts the account is locked for a while."]</p> }
+            <form method="post" action="/account/login">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+                <label>@L["User name"]<input name="userName" id="userName" autocomplete="username" required autofocus /></label>
+                <label>@L["Password"]<input name="password" id="password" type="password" autocomplete="current-password" required /></label>
+                <button type="submit">@L["Sign in"]</button>
+            </form>
+            @if (Config.GetValue("Demo:Enabled", false))
+            {
+                <div class="demo"><p>@L["Demo: choose a role, the password is filled in."]</p>
+                @foreach (var (user, _, role) in BagusErp.Composition.Seeding.DemoSeeder.Users) { <button type="button" data-user="@user" data-password="@BagusErp.Composition.Seeding.DemoSeeder.Password">@L[role]</button> }</div>
+            }
+            <p class="login-foot"><a href="/account/culture?culture=id&returnUrl=/login">Bahasa Indonesia</a> · <a href="/account/culture?culture=en&returnUrl=/login">English</a><br />Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil</p>
+        </div>
+    </section>
+</div>
+@code {
+    [SupplyParameterFromQuery(Name = "failed")] private string? Failed { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")] private string? ReturnUrl { get; set; }
+}

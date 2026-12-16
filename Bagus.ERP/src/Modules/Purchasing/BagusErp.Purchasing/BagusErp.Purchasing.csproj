@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Purchasing module of Bagus ERP: requisitions, orders, receipts and three-way match.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Purchasing/BagusErp.Purchasing.Contracts/BagusErp.Purchasing.Contracts.csproj" />
+    <ProjectReference Include="../../Inventory/BagusErp.Inventory.Contracts/BagusErp.Inventory.Contracts.csproj" />
+    <ProjectReference Include="../../Finance/BagusErp.Finance.Contracts/BagusErp.Finance.Contracts.csproj" />
+  </ItemGroup>
+</Project>

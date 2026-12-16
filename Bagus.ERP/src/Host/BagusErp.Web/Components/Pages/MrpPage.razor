@@ -1,0 +1,14 @@
+@page "/mrp"
+@using BagusErp.Manufacturing.Application
+@inherits ErpPage
+<PageTitle>@T("Material planning (MRP)") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Material planning (MRP)")</h1><span class="grow"></span><div style="width:260px"><RefPicker Type="warehouses" Label="@T("Warehouse")" Value="@_warehouse" ValueChanged="v => _warehouse = v" /></div><MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_rows.Count == 0 || _warehouse is null" OnClick="ApplyAsync">@T("Create drafts")</MudButton></div>
+<p class="lead">@T("Compares open orders and reorder points with stock and incoming goods, through every level of the recipes.")</p>
+@if (_loaded && _rows.Count == 0) { <div class="empty"><p>@T("Stock covers all demand. Nothing to make or buy.")</p></div> }
+else { <section class="card"><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Item")</th><th>@T("Action")</th><th class="n">@T("Demand")</th><th class="n">@T("In stock")</th><th class="n">@T("Incoming")</th><th class="n">@T("Shortage")</th><th class="n">@T("Suggested")</th><th class="n">@T("Lead time (days)")</th></tr></thead><tbody>
+@foreach (var r in _rows) { <tr><td>@r.Code · @r.Name</td><td><span class="status @(r.BomId is null ? "draft" : "submitted")">@T(r.BomId is null ? "Buy" : "Make")</span></td><td class="n">@Services.Ui.Number(r.Demand)</td><td class="n">@Services.Ui.Number(r.OnHand)</td><td class="n">@Services.Ui.Number(r.Incoming)</td><td class="n">@Services.Ui.Number(r.Shortage)</td><td class="n"><b>@Services.Ui.Number(r.Quantity)</b></td><td class="n">@r.LeadTimeDays</td></tr> }</tbody></table></div></section> }
+@code {
+    private List<MrpRow> _rows = []; private string? _warehouse; private bool _loaded;
+    protected override async Task OnInitializedAsync() { await Ui.Try(async sp => { _rows = await sp.GetRequiredService<MrpService>().PlanAsync(); _warehouse = (await sp.GetRequiredService<EntityService>().LookupAsync("warehouses", null, 1)).FirstOrDefault()?.Id.ToString(); }); _loaded = true; }
+    private Task ApplyAsync() => Ui.Try(async sp => { var s = sp.GetRequiredService<MrpService>(); var (w, p) = await s.ApplyAsync(Guid.Parse(_warehouse!)); Ui.Notify(T("{0} work orders and {1} requisition lines created as drafts.", w, p)); _rows = await s.PlanAsync(); });
+}

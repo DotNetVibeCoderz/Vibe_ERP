@@ -1,0 +1,28 @@
+image:
+  web: ghcr.io/example/bagus-erp-web
+  worker: ghcr.io/example/bagus-erp-worker
+  tag: "" # defaults to appVersion
+webReplicas: 2
+workerReplicas: 1
+# A Secret with keys such as ConnectionStrings__Default and Setup__AdminPassword. Create it before installing.
+existingSecret: bagus-erp
+env:
+  Database__Provider: PostgreSql
+  Cache__Provider: Fusion
+  Cache__Redis: ""
+# Shared by all replicas for sign-in keys and attachments, so the storage class must support ReadWriteMany.
+data:
+  storageClassName: ""
+  size: 10Gi
+ingress:
+  enabled: true
+  className: nginx
+  host: erp.example.com
+  tlsSecret: bagus-erp-tls
+  # Screens keep a connection to one pod, so requests of a browser must reach the same pod.
+  annotations:
+    nginx.ingress.kubernetes.io/affinity: cookie
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+resources:
+  web: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 2Gi } }
+  worker: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1Gi } }

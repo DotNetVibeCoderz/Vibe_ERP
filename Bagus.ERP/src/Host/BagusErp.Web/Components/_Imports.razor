@@ -1,0 +1,25 @@
+@using System.Text.Json.Nodes
+@using BagusErp.Abstractions
+@using BagusErp.Kernel.Data
+@using BagusErp.Kernel.Documents
+@using BagusErp.Kernel.Metadata
+@using BagusErp.Kernel.Platform
+@using BagusErp.Kernel.Reporting
+@using BagusErp.Kernel.Security
+@using BagusErp.Web.Components.Layout
+@using BagusErp.Web.Components.Shared
+@using BagusErp.Web.Services
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
+@using MudBlazor
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@using Severity = MudBlazor.Severity
+@using Icon = BagusErp.Web.Services.Icon
+@using FieldKind = BagusErp.Abstractions.FieldKind
+@attribute [Authorize]
+@using BagusErp.Web.Components.Pages

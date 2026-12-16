@@ -1,0 +1,38 @@
+Name: Bagus ERP
+
+Deskripsi: Bagus ERP mengambil konsep terbaik ERPNext, Odoo, dan iDempiere, lalu membangunnya ulang dari nol di .NET. Kode sumber ketiganya tidak disalin, supaya lisensi GPL/LGPL tidak terbawa.
+
+Features
+---
+Desain dan Fitur bisa lihat di file @solution-design.md
+
+---
+Notes:
+- Dibangun dengan .NET 10 dan Rust (jika membutuhkan performa tinggi low level library)
+- Optimasi kode dengan best practice, best performance dan efisiensi memory
+- Dokumentasi yang lengkap, jelas, mudah dengan dua Bahasa (English dan Bahasa Indonesia)
+- Tambahkan screenshot-nya ke readme dan docs
+- Tambahkan info pada dokumentasi dan aplikasi: Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil
+- PLAN.md untuk roadmap pengembangan, dan Progress.md untuk tracking development
+- Ada demo mode dimana sudah ada sample data, user-nya yang cukup lengkap untuk berbagai modul
+- beberapa template project .NET, cli tool 
+- Buatkan Client SDK-nya juga untuk .NET, JS/Typescript, Python, Go, Java
+- untuk publish nuget api key ada di 'C:\Users\mifma\Documents\CodeSandbox\PackageCredentials.txt'
+- nuget-nya buatkan icon yang keren
+- ujicoba dengan LLM real bisa dengan api key di 'C:\Users\mifma\Documents\CodeSandbox\testkey.txt' atau hugging face token di 'C:\Users\mifma\Documents\CodeSandbox\HFToken.txt'
+- untuk rendering di web bisa gunakan Three.js, sedangkan desktop bisa gunakan ThreeNet (https://github.com/DotNetVibeCoderz/Vibe_Graphics/tree/main/ThreeNet)
+- ada mcp rodin jika diperlukan membuat gambar/ art 2D (gpt image flare)
+---
+Supporting Library (jika diperlukan):
+Reinforcement Learning -> https://github.com/DotNetVibeCoderz/Vibe_Library/tree/main/RLNet
+Visulization Library -> https://github.com/DotNetVibeCoderz/Vibe_Charting/tree/main/Visual.Net
+multiplatform 3D graphics engine -> https://github.com/DotNetVibeCoderz/Vibe_Graphics/tree/main/ThreeNet
+Numpy, Pandas, Scikit Learn, Scipy -> https://github.com/DotNetVibeCoderz/Vibe_ML/tree/main/GravicodeScience
+Hugging Face support -> https://github.com/DotNetVibeCoderz/Vibe_ML/tree/main/HF.Net
+Google Media Pipe -> https://github.com/DotNetVibeCoderz/Vibe_ML/tree/main/MediaPipeNet
+Gdal -> https://github.com/DotNetVibeCoderz/Vibe_Components/tree/main/GDAL.Net
+IoT Support -> https://github.com/DotNetVibeCoderz/Vibe_IoT/tree/main/IoTComNet 
+GeoPandas.Net -> https://github.com/DotNetVibeCoderz/Vibe_Components/tree/main/GeoPandas.Net
+Cesium.Net -> https://github.com/DotNetVibeCoderz/Vibe_Components/tree/main/Cesium.Net
+dan library lain yang mungkin diperlukan seperti TorchSharp, OpenCVSharp, ML.Net, dsb.
+---

@@ -1,0 +1,26 @@
+@inherits ErpPage
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+<section class="card chart @Class">
+    <header><h2>@if (Model.Href is not null) { <a href="@Model.Href">@T(Model.Title)</a> } else { @T(Model.Title) }</h2>
+        <button class="icon-btn small" @onclick="() => _table = !_table" title="@T(_table ? "Show chart" : "Show table")" aria-label="@T(_table ? "Show chart" : "Show table")"><MudIcon Icon="@(_table ? Icons.Material.Outlined.BarChart : Icons.Material.Outlined.TableChart)" Size="Size.Small" /></button></header>
+    @if (Model.Categories.Length == 0) { <p class="quiet pad">@T("No data in this period.")</p> }
+    <div @ref="_el" class="plot" hidden="@(_table || Model.Categories.Length == 0)" role="img" aria-label="@T(Model.Title)"></div>
+    @if (_table) { <div class="table-wrap"><table class="grid"><thead><tr><th></th>@foreach (var s in Model.Series) { <th class="n">@T(s.Name)</th> }</tr></thead><tbody>
+        @for (var i = 0; i < Model.Categories.Length; i++) { var n = i; <tr><td>@T(Model.Categories[n])</td>@foreach (var s in Model.Series) { <td class="n">@Services.Ui.Number(s.Values[n])</td> }</tr> }</tbody></table></div> }
+</section>
+@code {
+    [Parameter, EditorRequired] public ChartModel Model { get; set; } = null!;
+    [Parameter] public string? Class { get; set; }
+    [CascadingParameter(Name = "Dark")] public bool Dark { get; set; }
+    private ElementReference _el;
+    private bool _table;
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (_table || Model.Categories.Length == 0) return;
+        await Js.InvokeVoidAsync("bagus.chart", _el, new { kind = Model.Kind.ToString(), categories = Model.Categories.Select(c => T(c)), series = Model.Series.Select(s => new { name = T(s.Name), values = s.Values }) }, Dark);
+    }
+
+    public async ValueTask DisposeAsync() { try { await Js.InvokeVoidAsync("bagus.chartDispose", _el); } catch (JSDisconnectedException) { } }
+}

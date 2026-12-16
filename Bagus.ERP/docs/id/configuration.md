@@ -1,0 +1,89 @@
+# Konfigurasi
+
+Pengaturan dibaca berurutan dari `appsettings.json`, `appsettings.{Environment}.json`, lalu variabel lingkungan. Pada variabel lingkungan, tulis `:` sebagai `__`, misalnya `Database__Provider`. Jangan menyimpan rahasia di berkas JSON.
+
+| Pengaturan | Bawaan | Arti |
+| --- | --- | --- |
+| `Database:Provider` | `PostgreSql` | `PostgreSql`, `SqlServer`, atau `Sqlite` |
+| `ConnectionStrings:Default` | | Wajib, kecuali untuk SQLite |
+| `Database:AutoMigrate` | `true` | Membuat dan memperbarui tabel saat mulai |
+| `Setup:CompanyName`, `Setup:AdminPassword` | | Dipakai sekali, saat basis data masih kosong |
+| `Demo:Enabled` | `false` | Mengisi basis data kosong dengan data contoh |
+| `Cache:Provider` | `None` | `None`, `Hybrid`, atau `Fusion` |
+| `Cache:Redis` | | Alamat Redis atau Valkey, misalnya `localhost:6379` |
+| `Storage:Provider` | `File` | `File`, `S3`, atau `Azure` |
+| `Storage:Path` | `App_Data/files` | Folder untuk `File` |
+| `DataProtection:Path` | `App_Data/keys` | Kunci cookie masuk. Semua node harus memakai folder yang sama |
+| `Workers:Enabled` | `true` | Menjalankan pekerjaan latar di dalam web |
+| `Plugins:Path`, `Plugins:Trusted` | `plugins` | Lihat [Plugin](plugins.md) |
+| `Modules:Disabled` | `[]` | Modul opsional yang tidak dipakai, misalnya `["iot"]` |
+| `RateLimit:ApiPerMinute` | `1200` | Per pengguna |
+| `RateLimit:LoginPerMinute` | `15` | Per alamat |
+| `Ai:Endpoint`, `Ai:ApiKey`, `Ai:Model` | | Lihat di bawah |
+| `Iot:Mqtt:Host`, `Port`, `Tls`, `User`, `Password` | port `1883` | Broker MQTT |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | | Mengirim trace dan metrik ke kolektor OpenTelemetry |
+
+## Basis data
+
+PostgreSQL adalah pilihan yang disarankan. SQL Server didukung dan diuji dengan rangkaian tes yang sama. SQLite hanya untuk demo dan pengembangan: hanya satu penulis pada satu waktu, dan program menolak berjalan dengannya di mode produksi kecuali mode demo aktif.
+
+Setiap penyedia punya migrasi sendiri yang dijalankan saat mulai. EF Core memakai kunci, jadi beberapa node boleh mulai bersamaan. Untuk menjalankannya sendiri, atur `Database:AutoMigrate` ke `false` lalu buat skripnya:
+
+```bash
+dotnet tool restore
+dotnet ef migrations script --idempotent --project src/Providers/BagusErp.Data.PostgreSql -o upgrade.sql
+```
+
+Waktu disimpan dalam UTC dan ditampilkan dalam WIB (UTC+7). Zona waktu lain belum bisa diatur.
+
+## Cache
+
+Cache bersifat opsional. Semuanya tetap bekerja tanpanya.
+
+| `Cache:Provider` | `Cache:Redis` | Cocok untuk |
+| --- | --- | --- |
+| `None` | | Instalasi kecil, mencari masalah |
+| `Hybrid` | kosong | Satu node, hanya paket Microsoft |
+| `Fusion` | kosong | Satu node. Menyajikan nilai terakhir saat basis data lambat atau mati |
+| `Hybrid` | diisi | Beberapa node yang menerima nilai berumur beberapa menit di node lain |
+| `Fusion` | diisi | Beberapa node. Backplane Redis langsung membersihkan memori node lain |
+
+Yang disimpan di cache: dasbor, aturan pajak, tabel pajak, dan definisi kolom tambahan. Perubahan pada data sumbernya langsung membersihkan entri terkait. Kunci cache memuat tenant, dan kunci dasbor juga memuat perusahaan, cabang, dan peran, sehingga tidak ada yang menerima angka milik pengguna lain. Stok, saldo, jurnal, dan pemeriksaan izin tidak pernah diambil dari cache ini.
+
+Bila Redis mati, halaman tetap berjalan dari basis data.
+
+## Penyimpanan berkas
+
+```bash
+# S3 atau server yang kompatibel
+Storage__Provider=S3
+Storage__S3__Bucket=bagus
+Storage__S3__Region=ap-southeast-3
+Storage__S3__ServiceUrl=https://minio.example.com   # hanya untuk server yang kompatibel
+Storage__S3__AccessKey=...                          # kosongkan untuk memakai peran mesin
+Storage__S3__SecretKey=...
+
+# Azure Blob
+Storage__Provider=Azure
+Storage__Azure__ConnectionString=...
+Storage__Azure__Container=bagus
+```
+
+Adapter S3 dan Azure sudah bisa dikompilasi, tetapi belum pernah dijalankan terhadap layanan sungguhan. Cobalah dengan bucket Anda sebelum mengandalkannya.
+
+## AI
+
+Layanan apa pun dengan endpoint chat yang kompatibel dengan OpenAI bisa dipakai, termasuk Ollama lokal:
+
+```bash
+Ai__Endpoint=http://localhost:11434/v1/
+Ai__Model=qwen3
+```
+
+Kosongkan `Ai:Endpoint` untuk OpenAI. Modelnya harus mendukung pemanggilan tool. Tanpa `Ai:Model`, asisten tidak aktif; prakiraan permintaan dan transaksi tidak wajar tetap berjalan tanpa model apa pun.
+
+Pertanyaan dan angka yang diperlukan untuk menjawabnya dikirim ke layanan yang Anda atur. Alamat email, nomor ponsel, NIK, dan NPWP disamarkan lebih dulu. Nama pelanggan dan karyawan tidak disamarkan. Pakai model lokal bila data itu tidak boleh keluar dari jaringan Anda.
+
+## IoT
+
+Isi `Iot:Mqtt:Host` untuk berlangganan `bagus/telemetry/{kode perangkat}`; pesan JSON-nya memuat kunci perangkat di `key`. Perangkat juga bisa mengirim lewat HTTP ke `/api/v1/iot/telemetry/{kode}` dengan header `X-Device-Key`. Buat perangkat, kunci, dan batas alarmnya di **Internet of things > Perangkat IoT**. Nilai di luar batas akan membuka tiket.

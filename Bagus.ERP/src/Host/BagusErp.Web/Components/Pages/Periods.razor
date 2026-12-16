@@ -1,0 +1,16 @@
+@page "/finance/periods"
+@using BagusErp.Finance.Application
+@inherits ErpPage
+<PageTitle>@T("Period closing") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Period closing")</h1><span class="grow"></span><MudSelect T="int" Value="_year" ValueChanged="y => _year = y" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:110px" aria-label="@T("Year")">@for (var y = Today.Year + 1; y > Today.Year - 6; y--) { var v = y; <MudSelectItem T="int" Value="v">@v</MudSelectItem> }</MudSelect></div>
+<p class="lead">@T("A closed month accepts no postings. Run depreciation before you close it.")</p>
+<div class="months">@for (var m = 1; m <= 12; m++) { var n = m; var closed = _closed.Contains((_year, n));
+    <section class="card pad"><b>@(new DateOnly(_year, n, 1).ToString("MMMM"))</b><span class="status @(closed ? "posted" : "draft")">@T(closed ? "Closed" : "Open")</span>
+    <div>@if (closed) { <MudButton Size="Size.Small" OnClick="() => RunAsync(p => p.ReopenAsync(_year, n))">@T("Reopen")</MudButton> } else { <MudButton Size="Size.Small" OnClick="() => DepreciateAsync(n)">@T("Run depreciation")</MudButton><MudButton Size="Size.Small" Color="Color.Primary" OnClick="() => RunAsync(p => p.CloseAsync(_year, n))">@T("Close month")</MudButton> }</div></section> }</div>
+@code {
+    private int _year = Today.Year; private HashSet<(int, int)> _closed = [];
+    protected override Task OnInitializedAsync() => Ui.Try(LoadAsync);
+    private async Task LoadAsync(IServiceProvider sp) => _closed = [.. (await sp.GetRequiredService<PeriodService>().ClosedAsync()).Select(p => (p.Year, p.Month))];
+    private Task RunAsync(Func<PeriodService, Task> work) => Ui.Try(async sp => { await work(sp.GetRequiredService<PeriodService>()); await LoadAsync(sp); }, "Saved");
+    private Task DepreciateAsync(int m) => Ui.Try(async sp => { var n = await sp.GetRequiredService<DepreciationService>().RunAsync(_year, m); Ui.Notify(T("Depreciation posted for {0} assets.", n)); });
+}

@@ -1,0 +1,185 @@
+using BagusErp.Abstractions;
+using BagusErp.Finance.Contracts;
+using BagusErp.Inventory.Contracts;
+using BagusErp.Inventory.Domain;
+using BagusErp.Kernel.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace BagusErp.Inventory.Application;
+
+public sealed class StockTransferHandler(IStockLedger stock) : DocumentHandler<StockTransfer>
+{
+    protected override Task ValidateAsync(StockTransfer t, CancellationToken ct)
+    {
+        if (t.Lines.Count == 0) throw new ValidationException("Add at least one line.");
+        if (t.FromWarehouseId == t.ToWarehouseId) throw new ValidationException("Choose two different warehouses.");
+        return Task.CompletedTask;
+    }
+
+    protected override async Task PostAsync(StockTransfer t, CancellationToken ct)
+    {
+        foreach (var l in t.Lines)
+        {
+            var r = new StockRequest("stock-transfers", t.Id, t.DocNo, t.Date, l.ItemId, t.FromWarehouseId, l.Qty, l.BatchNo);
+            await stock.ReceiveAsync(r with { WarehouseId = t.ToWarehouseId }, await stock.IssueAsync(r, ct), ct);
+        }
+    }
+
+    protected override Task CancelAsync(StockTransfer t, CancellationToken ct) => stock.ReverseAsync("stock-transfers", t.Id, DateOnly.FromDateTime(DateTime.UtcNow), ct);
+}
+
+public sealed class StockCountHandler(ErpDbContext db, IStockLedger stock, ILedger ledger) : DocumentHandler<StockCount>
+{
+    private async Task RefreshAsync(StockCount c, CancellationToken ct)
+    {
+        var ids = c.Lines.Select(l => l.ItemId).ToArray();
+        var warehouse = c.WarehouseId;
+        var balances = await db.Set<StockBalance>().AsNoTracking().Where(b => b.WarehouseId == warehouse && ids.Contains(b.ItemId)).ToDictionaryAsync(b => b.ItemId, ct);
+        var prices = await db.Set<Item>().AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.PurchasePrice, ct);
+        c.DifferenceValue = 0;
+        foreach (var l in c.Lines)
+        {
+            if (l.CountedQty < 0) throw new ValidationException($"Line {l.LineNo}: the counted quantity cannot be negative.");
+            var b = balances.GetValueOrDefault(l.ItemId);
+            l.SystemQty = b?.Qty ?? 0;
+            l.Difference = l.CountedQty - l.SystemQty;
+            c.DifferenceValue += Money.Round(l.Difference * (b is { Qty: > 0 } ? b.Value / b.Qty : prices.GetValueOrDefault(l.ItemId)), 0);
+        }
+    }
+
+    protected override Task BeforeSaveAsync(StockCount c, CancellationToken ct) => RefreshAsync(c, ct);
+
+    protected override Task ValidateAsync(StockCount c, CancellationToken ct)
+    {
+        if (c.Lines.Count == 0) throw new ValidationException("Add at least one line.");
+        if (c.Lines.Select(l => l.ItemId).Distinct().Count() != c.Lines.Count) throw new ValidationException("Each item can appear only once.");
+        return Task.CompletedTask;
+    }
+
+    protected override async Task PostAsync(StockCount c, CancellationToken ct)
+    {
+        var before = c.Lines.ToDictionary(l => l.Id, l => l.SystemQty);
+        await RefreshAsync(c, ct);
+        if (c.Lines.Find(l => before[l.Id] != l.SystemQty) is { } moved) throw new ConflictException($"Line {moved.LineNo}: the stock moved after the count. Count it again.");
+        var total = 0m;
+        foreach (var l in c.Lines.Where(l => l.Difference != 0))
+        {
+            var r = new StockRequest("stock-counts", c.Id, c.DocNo, c.Date, l.ItemId, c.WarehouseId, Math.Abs(l.Difference), l.BatchNo);
+            if (l.Difference < 0) { total -= await stock.IssueAsync(r, ct); continue; }
+            var warehouse = c.WarehouseId;
+            var b = await db.Set<StockBalance>().AsNoTracking().FirstOrDefaultAsync(x => x.ItemId == l.ItemId && x.WarehouseId == warehouse, ct);
+            var unit = b is { Qty: > 0 } ? b.Value / b.Qty : await db.Set<Item>().Where(i => i.Id == l.ItemId).Select(i => i.PurchasePrice).FirstAsync(ct);
+            var value = Money.Round(unit * l.Difference, 0);
+            await stock.ReceiveAsync(r, value, ct);
+            total += value;
+        }
+        c.DifferenceValue = total;
+        await ledger.PostAsync(new("stock-counts", c.Id, c.DocNo, c.Date, $"Stock count {c.DocNo}", [new(AccountKeys.Inventory, total), new(AccountKeys.StockAdjustment, -total)]), ct);
+    }
+
+    protected override async Task CancelAsync(StockCount c, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await stock.ReverseAsync("stock-counts", c.Id, today, ct);
+        await ledger.ReverseAsync("stock-counts", c.Id, today, ct);
+    }
+}
+
+public sealed class ItemRule(ErpDbContext db) : IRecordRule
+{
+    public async Task CheckAsync(AuditableEntity record, CancellationToken ct)
+    {
+        var i = (Item)record;
+        if (i.SalesPrice < 0 || i.PurchasePrice < 0 || i.ReorderPoint < 0 || i.ReorderQty < 0 || i.LeadTimeDays < 0) throw new ValidationException("Prices and quantities cannot be negative.");
+        if (i.Version == 0) return;
+        var entry = db.Entry(i);
+        if (!Equals(entry.Property(x => x.Costing).OriginalValue, i.Costing) || !Equals(entry.Property(x => x.Type).OriginalValue, i.Type))
+        {
+            var id = i.Id;
+            if (await db.Set<StockMove>().IgnoreQueryFilters([ErpDbContext.CompanyFilter]).AnyAsync(m => m.ItemId == id, ct)) throw new BusinessRuleException($"{i.Code} already has stock movements, so its type and costing method cannot change.");
+        }
+    }
+}
+
+public sealed class InventoryQueries(ErpDbContext db, ErpContext ctx) : IItemCatalog, IStockQueries
+{
+    private static ItemInfo Info(Item i) => new(i.Id, i.Code, i.Name, i.Type == ItemType.Stock, i.SalesPrice, i.PurchasePrice, i.TaxCode, i.Uom, i.IsManufactured, i.ReorderPoint, i.ReorderQty, i.LeadTimeDays, i.Barcode);
+
+    public async Task<IReadOnlyDictionary<Guid, ItemInfo>> GetAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var wanted = ids.Distinct().ToArray();
+        return (await db.Set<Item>().AsNoTracking().Where(i => wanted.Contains(i.Id)).ToListAsync(ct)).ToDictionary(i => i.Id, Info);
+    }
+
+    public async Task<IReadOnlyList<ItemInfo>> SearchAsync(string? text, int take, CancellationToken ct = default)
+    {
+        var q = db.Set<Item>().AsNoTracking().Where(i => i.Active);
+        if (!string.IsNullOrWhiteSpace(text)) { var t = text.Trim().ToLowerInvariant(); q = q.Where(i => i.Code.ToLower().Contains(t) || i.Name.ToLower().Contains(t) || i.Barcode == text); }
+        return [.. (await q.OrderBy(i => i.Name).Take(take).ToListAsync(ct)).Select(Info)];
+    }
+
+    public async Task<IReadOnlyList<StockLevel>> LevelsAsync(Guid? warehouseId = null, CancellationToken ct = default) =>
+        await (from b in db.Set<StockBalance>().AsNoTracking()
+               join i in db.Set<Item>() on b.ItemId equals i.Id
+               join w in db.Set<Warehouse>() on b.WarehouseId equals w.Id
+               where warehouseId == null || b.WarehouseId == warehouseId
+               orderby i.Code
+               select new StockLevel(i.Id, i.Code, i.Name, w.Id, w.Name, b.Qty, b.Value, i.ReorderPoint)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<(DateOnly Month, decimal Qty)>> MonthlyUsageAsync(Guid itemId, int months, CancellationToken ct = default)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var from = new DateOnly(today.Year, today.Month, 1).AddMonths(-months);
+        var data = await db.Set<StockMove>().AsNoTracking().Where(m => m.ItemId == itemId && m.Date >= from && (m.SourceType == "deliveries" || m.SourceType == "work-orders") && (m.Qty < 0 || m.ReversalOfId != null))
+            .Select(m => new { m.Date, m.Qty }).ToListAsync(ct);
+        return [.. Enumerable.Range(0, months).Select(n => from.AddMonths(n)).Select(m => (m, -data.Where(d => d.Date.Year == m.Year && d.Date.Month == m.Month).Sum(d => d.Qty)))];
+    }
+
+    private static TableColumn T(string l) => new(l, l);
+    private static TableColumn N(string l) => new(l, l, true);
+
+    public async Task<TableModel> ValuationAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        // Built from the ledger, so it is correct for any past date.
+        var moves = await db.Set<StockMove>().AsNoTracking().Where(m => m.Date <= to).GroupBy(m => new { m.ItemId, m.WarehouseId }).Select(g => new { g.Key.ItemId, g.Key.WarehouseId, Qty = g.Sum(x => x.Qty), Value = g.Sum(x => x.Value) }).ToListAsync(ct);
+        var items = await db.Set<Item>().AsNoTracking().ToDictionaryAsync(i => i.Id, ct);
+        var warehouses = await db.Set<Warehouse>().AsNoTracking().ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+        var rows = moves.Where(m => m.Qty != 0 || m.Value != 0).OrderBy(m => items[m.ItemId].Code).Select(m => new object?[] { items[m.ItemId].Code, items[m.ItemId].Name, warehouses.GetValueOrDefault(m.WarehouseId), m.Qty, m.Qty == 0 ? 0m : Money.Round(m.Value / m.Qty), m.Value }).ToList();
+        rows.Add(["", "Total", "", null, null, moves.Sum(m => m.Value)]);
+        return new("", [T("Code"), T("Item"), T("Warehouse"), N("Qty"), N("Unit cost"), N("Value")], rows);
+    }
+
+    public async Task<TableModel> StockCardAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var items = await db.Set<Item>().AsNoTracking().ToDictionaryAsync(i => i.Id, i => i.Code + " " + i.Name, ct);
+        var warehouses = await db.Set<Warehouse>().AsNoTracking().ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+        var moves = await db.Set<StockMove>().AsNoTracking().Where(m => m.Date >= from && m.Date <= to).OrderBy(m => m.Id).Take(20_000).ToListAsync(ct);
+        return new("", [T("Date"), T("Item"), T("Warehouse"), T("Batch"), T("Source"), N("In"), N("Out"), N("Value")],
+            [.. moves.OrderBy(m => items[m.ItemId]).ThenBy(m => m.Date).Select(m => new object?[] { m.Date, items[m.ItemId], warehouses.GetValueOrDefault(m.WarehouseId), m.BatchNo, m.SourceNo, Math.Max(m.Qty, 0), Math.Max(-m.Qty, 0), m.Value })]);
+    }
+
+    public async Task<TableModel> ReorderAsync(CancellationToken ct)
+    {
+        var rows = (await LevelsAsync(null, ct)).GroupBy(l => (l.ItemId, l.Code, l.Name, l.ReorderPoint)).Select(g => (g.Key, Qty: g.Sum(x => x.Qty))).Where(x => x.Key.ReorderPoint > 0 && x.Qty <= x.Key.ReorderPoint).ToList();
+        return new("", [T("Code"), T("Item"), N("Qty"), N("Reorder point")], [.. rows.OrderBy(x => x.Qty / x.Key.ReorderPoint).Select(x => new object?[] { x.Key.Code, x.Key.Name, x.Qty, x.Key.ReorderPoint })]);
+    }
+
+    public async Task<DashboardModel> DashboardAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        ctx.Require("inventory.reports.read");
+        var levels = await LevelsAsync(null, ct);
+        var low = await ReorderAsync(ct);
+        var top = levels.GroupBy(l => l.Name).Select(g => (g.Key, Value: g.Sum(x => x.Value))).OrderByDescending(x => x.Value).Take(8).ToArray();
+        var perWarehouse = levels.GroupBy(l => l.Warehouse).Select(g => (g.Key, Value: g.Sum(x => x.Value))).OrderByDescending(x => x.Value).ToArray();
+        var moves = await db.Set<StockMove>().AsNoTracking().Where(m => m.Date >= from && m.Date <= to && m.SourceType != "stock-transfers").GroupBy(m => new { m.Date.Year, m.Date.Month, In = m.Qty > 0 }).Select(g => new { g.Key.Year, g.Key.Month, g.Key.In, Value = g.Sum(x => x.Value) }).ToListAsync(ct);
+        var months = new List<DateOnly>();
+        for (var m = new DateOnly(from.Year, from.Month, 1); m <= to; m = m.AddMonths(1)) months.Add(m);
+        decimal[] Series(bool incoming) => [.. months.Select(m => Math.Abs(moves.Where(x => x.Year == m.Year && x.Month == m.Month && x.In == incoming).Sum(x => x.Value)))];
+        return new DashboardModel("Inventory", from, to,
+            [new("Stock value", levels.Sum(l => l.Value), Href: "/reports/stock-valuation"), new("Items in stock", levels.Where(l => l.Qty > 0).Select(l => l.ItemId).Distinct().Count()), new("Items to reorder", low.Rows.Count, Href: "/reports/reorder")],
+            [new("Stock in and out per month", ChartKind.Column, [.. months.Select(m => m.ToString("MMM yy"))], [new("In", Series(true)), new("Out", Series(false))], "/reports/stock-card"),
+             new("Highest stock value", ChartKind.Bar, [.. top.Select(x => x.Key)], [new("Value", [.. top.Select(x => x.Value)])], "/reports/stock-valuation"),
+             new("Value by warehouse", ChartKind.Pie, [.. perWarehouse.Select(x => x.Key)], [new("Value", [.. perWarehouse.Select(x => x.Value)])])],
+            [low with { Title = "Items to reorder" }]);
+    }
+}

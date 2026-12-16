@@ -1,0 +1,20 @@
+# dotnet publish src/Host/BagusErp.Web -c Release -o /opt/bagus-erp
+# Put ConnectionStrings__Default=... and Setup__AdminPassword=... in /etc/bagus-erp.env (mode 600).
+[Unit]
+Description=Bagus ERP
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/bagus-erp
+ExecStart=/usr/bin/dotnet /opt/bagus-erp/BagusErp.Web.dll
+Environment=ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5080 DataProtection__Path=/var/lib/bagus-erp/keys Storage__Path=/var/lib/bagus-erp/files
+EnvironmentFile=/etc/bagus-erp.env
+User=bagus-erp
+StateDirectory=bagus-erp
+ProtectSystem=strict
+NoNewPrivileges=true
+PrivateTmp=true
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

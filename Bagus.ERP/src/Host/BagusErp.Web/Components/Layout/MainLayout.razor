@@ -1,0 +1,218 @@
+@using BagusErp.Kernel
+@using BagusErp.Kernel.Messaging
+@inherits LayoutComponentBase
+@implements IAsyncDisposable
+@inject Ui Ui
+@inject NavigationManager Nav
+@inject UiRegistry Registry
+@inject ModuleCatalog Modules
+@inject TypeRegistry Types
+@inject LiveFeed Feed
+@inject IJSRuntime Js
+
+<MudThemeProvider Theme="_theme" IsDarkMode="_dark" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+@if (Ui.Ready)
+{
+    <CascadingValue Name="Dark" Value="_dark"><CascadingValue Value="Ui.Ctx">
+    <div class="shell @(_compact ? "compact" : "") @(_open ? "nav-open" : "")">
+        <div class="scrim" @onclick="() => _open = false"></div>
+        <nav class="side" aria-label="@Ui.T("Main menu")">
+            <a class="brand" href="/"><img src="favicon.png" alt="" width="34" height="34" /><span>Bagus <b>ERP</b></span></a>
+            <div class="parang" aria-hidden="true"></div>
+            <div class="side-scroll">
+                @foreach (var g in _menu)
+                {
+                    <details open="@g.Items.Any(i => IsActive(i.Href))">
+                        <summary><MudIcon Icon="@Icon.Get(g.Icon)" Size="Size.Small" />@Ui.T(g.Title)</summary>
+                        @foreach (var i in g.Items) { <a href="@i.Href" class="@(IsActive(i.Href) ? "on" : "")" @onclick="() => _open = false">@Ui.T(i.Title)</a> }
+                    </details>
+                }
+            </div>
+        </nav>
+        <div class="main">
+            <header class="top">
+                <button class="icon-btn only-narrow" @onclick="() => _open = !_open" aria-label="@Ui.T("Main menu")"><MudIcon Icon="@Icons.Material.Outlined.Menu" /></button>
+                <form method="post" action="/account/company" class="company">
+                    <AntiforgeryToken />
+                    <select name="company" aria-label="@Ui.T("Company")" onchange="this.form.submit()">
+                        @foreach (var c in _companies) { <option value="@c.Id" selected="@(c.Id == Ui.Ctx.CompanyId)">@c.Name</option> }
+                    </select>
+                </form>
+                <button class="search-btn" @onclick="OpenPalette"><MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" /><span>@Ui.T("Search menus and records")</span><kbd>Ctrl K</kbd></button>
+                <span class="grow"></span>
+                <a class="icon-btn" href="/approvals" aria-label="@Ui.T("Approvals")" title="@Ui.T("Approvals")"><MudIcon Icon="@Icons.Material.Outlined.HowToReg" />@if (_approvals > 0) { <i class="badge">@_approvals</i> }</a>
+                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" MaxHeight="420">
+                    <ActivatorContent><button class="icon-btn" aria-label="@Ui.T("Notifications")" title="@Ui.T("Notifications")"><MudIcon Icon="@Icons.Material.Outlined.Notifications" />@if (_unread > 0) { <i class="badge">@_unread</i> }</button></ActivatorContent>
+                    <ChildContent>
+                        @if (_notes.Count == 0) { <div class="quiet pad">@Ui.T("No notifications yet.")</div> }
+                        @foreach (var n in _notes) { <MudMenuItem OnClick="() => ReadAsync(n)"><div class="@(n.Read ? "quiet" : "")">@n.Title<br /><small class="quiet">@Services.Ui.Time(n.At)</small></div></MudMenuItem> }
+                    </ChildContent>
+                </MudMenu>
+                <button class="icon-btn" @onclick="ToggleDarkAsync" aria-label="@Ui.T("Dark mode")" title="@Ui.T("Dark mode")"><MudIcon Icon="@(_dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)" /></button>
+                <a class="lang" href="/account/culture?culture=@(_id ? "en" : "id")&returnUrl=@Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri))" data-enhance-nav="false" title="@(_id ? "English" : "Bahasa Indonesia")">@(_id ? "ID" : "EN")</a>
+                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                    <ActivatorContent><button class="user"><span class="avatar">@Initials</span><span class="only-wide">@Ui.Ctx.DisplayName</span></button></ActivatorContent>
+                    <ChildContent>
+                        <MudMenuItem Href="/settings">@Ui.T("Settings")</MudMenuItem>
+                        <MudMenuItem Href="/about">@Ui.T("About Bagus ERP")</MudMenuItem>
+                        <form method="post" action="/account/logout"><AntiforgeryToken /><button class="menu-btn" type="submit">@Ui.T("Sign out")</button></form>
+                    </ChildContent>
+                </MudMenu>
+            </header>
+            <main class="page">
+                <ErrorBoundary @ref="_errors">
+                    <ChildContent>@Body</ChildContent>
+                    <ErrorContent Context="e"><div class="empty"><MudIcon Icon="@Icons.Material.Outlined.ErrorOutline" Size="Size.Large" /><p>@Ui.Error(e)</p><MudButton Variant="Variant.Outlined" OnClick="() => _errors?.Recover()">@Ui.T("Try again")</MudButton></div></ErrorContent>
+                </ErrorBoundary>
+            </main>
+            <footer class="credit">Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil</footer>
+        </div>
+    </div>
+    <MudDialog @bind-Visible="_palette" Options="_paletteOptions" ContentClass="palette">
+        <DialogContent>
+            <input class="palette-input" @bind="_query" @bind:event="oninput" @bind:after="SearchAsync" @onkeydown="PaletteKeyAsync" placeholder="@Ui.T("Type a menu, document number, customer or item")" autofocus aria-label="@Ui.T("Search")" />
+            <div class="palette-list">
+                @for (var i = 0; i < _hits.Count; i++)
+                {
+                    var n = i; var h = _hits[i];
+                    <a href="@h.Href" class="@(n == _selected ? "on" : "")" @onclick="() => _palette = false"><span>@h.Title</span><small>@h.Group</small></a>
+                }
+                @if (_hits.Count == 0) { <p class="quiet pad">@Ui.T("Nothing found. Try another word.")</p> }
+            </div>
+        </DialogContent>
+    </MudDialog>
+    </CascadingValue></CascadingValue>
+}
+
+@code {
+    private sealed record Group(string Title, string Icon, int Order, List<MenuItem> Items);
+    private sealed record Hit(string Title, string Group, string Href);
+    private List<Group> _menu = [];
+    private List<LookupItem> _companies = [];
+    private List<Notification> _notes = [];
+    private List<Hit> _hits = [];
+    private readonly DialogOptions _paletteOptions = new() { NoHeader = true, MaxWidth = MaxWidth.Small, FullWidth = true, Position = DialogPosition.TopCenter, CloseOnEscapeKey = true };
+    private MudTheme _theme = Theme(null, null);
+    private ErrorBoundary? _errors;
+    private DotNetObjectReference<MainLayout>? _self;
+    private bool _dark, _compact, _open, _palette;
+    private int _approvals, _selected;
+    private string _query = "";
+    private static bool _id => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id";
+    private int _unread => _notes.Count(n => !n.Read);
+    private string Initials => string.Concat(Ui.Ctx.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => w[0])).ToUpperInvariant();
+    private bool IsActive(string href) { var p = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0]; return p == href || p.StartsWith(href + "/"); }
+
+    public static MudTheme Theme(string? primary, string? radius) => new()
+    {
+        PaletteLight = new PaletteLight { Primary = primary ?? "#2B59C3", Secondary = "#A8622A", Background = "#F3F5FA", Surface = "#FFFFFF", AppbarBackground = "#FFFFFF", AppbarText = "#16254A", TextPrimary = "#16203A", TextSecondary = "#55617D", LinesDefault = "#DDE3EF", TableLines = "#E6EAF3", Divider = "#DDE3EF", Success = "#22804F", Warning = "#B3660A", Error = "#C0303F", Info = "#2B59C3", ActionDefault = "#55617D" },
+        PaletteDark = new PaletteDark { Primary = primary is null or "#2B59C3" ? "#7FA2F2" : primary, Secondary = "#DB9A5E", Background = "#0E1524", Surface = "#141C2E", AppbarBackground = "#141C2E", TextPrimary = "#E6EBF7", TextSecondary = "#9DA9C4", LinesDefault = "#27324A", TableLines = "#222C43", Divider = "#27324A", Success = "#5CC18B", Warning = "#E5A44B", Error = "#F0808A", Info = "#7FA2F2", ActionDefault = "#9DA9C4", PrimaryContrastText = "#0E1524" },
+        Typography = new Typography { Default = new DefaultTypography { FontFamily = ["Plus Jakarta Sans", "Segoe UI", "sans-serif"], FontSize = ".875rem", LetterSpacing = "0" }, Button = new ButtonTypography { TextTransform = "none", FontWeight = "600", LetterSpacing = "0" } },
+        LayoutProperties = new LayoutProperties { DefaultBorderRadius = radius ?? "8px" }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await Ui.InitAsync()) return;
+        await Ui.Run(async sp =>
+        {
+            var p = sp.GetRequiredService<ParameterService>();
+            _theme = Theme(await p.GetAsync("theme.primary"), await p.GetAsync("theme.radius"));
+            _dark = await p.GetBoolAsync("theme.dark", false);
+            _compact = await p.GetBoolAsync("theme.compact", false);
+            _companies = await sp.GetRequiredService<EntityService>().LookupAsync("companies", null);
+            await BuildMenuAsync(sp);
+            await LoadBadgesAsync(sp);
+            return true;
+        });
+        Feed.Received += OnEvent;
+        Nav.LocationChanged += OnLocation;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!Ui.Ready || _self is not null) return;
+        _self = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("bagus.hotkeys", _self);
+    }
+
+    private async Task BuildMenuAsync(IServiceProvider sp)
+    {
+        var groups = new List<Group> { new("Overview", "Dashboard", 0, [.. (await sp.GetRequiredService<DashboardService>().ListAsync()).Select(d => new MenuItem("core", d.Title, "/dashboards/" + d.Key, "")), new("core", "Approvals", "/approvals", ""), new("core", "Reports", "/reports", "")]) };
+        foreach (var m in Modules.Modules.Select(m => m.Manifest).Append(new("platform", "Administration", "") { Icon = "Settings", Order = 200 }))
+        {
+            var items = Registry.Menu.Where(i => i.Module == m.Id && (i.Permission is null || Ui.Can(i.Permission))).OrderBy(i => i.Order).ToList();
+            var types = Types.All.Where(t => t.Module == m.Id && !t.Meta.Hidden && Ui.Can(t.Permission("read"))).ToArray();
+            items.AddRange(types.Where(t => t.IsDocument).Select(t => new MenuItem(m.Id, t.Meta.Title, "/d/" + t.Key, "")));
+            items.AddRange(types.Where(t => !t.IsDocument).Select(t => new MenuItem(m.Id, t.Meta.Title, "/m/" + t.Key, "")));
+            if (m.Id == "platform")
+                foreach (var (title, href, permission) in new[] { ("Users and roles", "/users", "platform.users.read"), ("Report designer", "/report-designer", "platform.reports.update"), ("Dashboard designer", "/dashboard-designer", "platform.reports.update"), ("Entity designer", "/designer", "platform.designer.update"), ("Audit trail", "/audit", "platform.audit.read"), ("Settings", "/settings", "") })
+                    if (permission == "" || Ui.Can(permission)) items.Add(new(m.Id, title, href, ""));
+            if (items.Count > 0) groups.Add(new(m.Name, m.Icon, m.Order, items));
+        }
+        var custom = (await sp.GetRequiredService<DynamicEntityService>().DefinitionsAsync()).Where(d => Ui.Can($"custom.{d.Key}.read")).Select(d => new MenuItem("custom", d.Title, "/custom/" + d.Key, "")).ToList();
+        if (custom.Count > 0) groups.Add(new("Custom entities", "Extension", 190, custom));
+        _menu = [.. groups.OrderBy(g => g.Order)];
+    }
+
+    private async Task LoadBadgesAsync(IServiceProvider sp)
+    {
+        _approvals = (await sp.GetRequiredService<DocumentService>().MyApprovalsAsync()).Count;
+        _notes = await sp.GetRequiredService<CollaborationService>().NotificationsAsync();
+    }
+
+    private void OnLocation(object? s, LocationChangedEventArgs e) => InvokeAsync(() => { _errors?.Recover(); StateHasChanged(); });
+
+    private void OnEvent(ErpEvent e)
+    {
+        if (e.TenantId == Ui.Ctx.TenantId && e.CompanyId == Ui.Ctx.CompanyId) _ = InvokeAsync(async () => { await Ui.Try(LoadBadgesAsync); StateHasChanged(); });
+    }
+
+    private async Task ReadAsync(Notification n)
+    {
+        await Ui.Try(async sp => { await sp.GetRequiredService<CollaborationService>().MarkReadAsync(); await LoadBadgesAsync(sp); });
+        if (n.Href is not null) Nav.NavigateTo(n.Href);
+    }
+
+    private async Task ToggleDarkAsync()
+    {
+        _dark = !_dark;
+        await Ui.Try(sp => sp.GetRequiredService<ParameterService>().SetAsync("theme.dark", _dark ? "true" : "false", null, Ui.Ctx.UserId));
+    }
+
+    [JSInvokable] public async Task OpenPalette() { (_palette, _query) = (true, ""); await SearchAsync(); StateHasChanged(); }
+
+    private async Task SearchAsync()
+    {
+        _selected = 0;
+        var q = _query.Trim();
+        _hits = [.. _menu.SelectMany(g => g.Items.Select(i => new Hit(Ui.T(i.Title), Ui.T(g.Title), i.Href))).Where(h => h.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase)).Take(q.Length == 0 ? 8 : 6)];
+        if (q.Length < 2) return;
+        await Ui.Try(async sp =>
+        {
+            var s = sp.GetRequiredService<EntityService>();
+            foreach (var key in new[] { "partners", "items", "sales-orders", "sales-invoices", "purchase-orders", "journals", "projects" })
+                if (Types.Find(key) is { } t && Ui.Can(t.Permission("read")))
+                    _hits.AddRange((await s.LookupAsync(key, q, 4)).Select(x => new Hit(x.Code == x.Name ? x.Code : $"{x.Code} · {x.Name}", Ui.T(t.Meta.Title), $"/{(t.IsDocument ? "d" : "m")}/{key}/{x.Id}")));
+        });
+    }
+
+    private void PaletteKeyAsync(KeyboardEventArgs e)
+    {
+        if (_hits.Count == 0) return;
+        if (e.Key == "ArrowDown") _selected = (_selected + 1) % _hits.Count;
+        else if (e.Key == "ArrowUp") _selected = (_selected - 1 + _hits.Count) % _hits.Count;
+        else if (e.Key == "Enter") { _palette = false; Nav.NavigateTo(_hits[_selected].Href); }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Feed.Received -= OnEvent;
+        Nav.LocationChanged -= OnLocation;
+        _self?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

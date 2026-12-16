@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>bagus</AssemblyName>
+    <RootNamespace>BagusErp.Cli</RootNamespace>
+    <PackageId>BagusErp.Cli</PackageId>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>bagus</ToolCommandName>
+    <IsPackable>true</IsPackable>
+    <RollForward>Major</RollForward>
+    <Description>Command line tool for Bagus ERP: list and change records, import and export files, download reports.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <ProjectReference Include="../../sdk/dotnet/BagusErp.Client/BagusErp.Client.csproj" />
+  </ItemGroup>
+</Project>

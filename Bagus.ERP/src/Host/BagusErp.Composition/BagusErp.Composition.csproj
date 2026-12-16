@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Puts all Bagus ERP modules together, with reference and demo data.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Modules/Finance/BagusErp.Finance/BagusErp.Finance.csproj" />
+    <ProjectReference Include="../../Modules/Inventory/BagusErp.Inventory/BagusErp.Inventory.csproj" />
+    <ProjectReference Include="../../Modules/Sales/BagusErp.Sales/BagusErp.Sales.csproj" />
+    <ProjectReference Include="../../Modules/Purchasing/BagusErp.Purchasing/BagusErp.Purchasing.csproj" />
+    <ProjectReference Include="../../Modules/Manufacturing/BagusErp.Manufacturing/BagusErp.Manufacturing.csproj" />
+    <ProjectReference Include="../../Modules/Hr/BagusErp.Hr/BagusErp.Hr.csproj" />
+    <ProjectReference Include="../../Modules/Crm/BagusErp.Crm/BagusErp.Crm.csproj" />
+    <ProjectReference Include="../../Localization/BagusErp.Localization.Indonesia/BagusErp.Localization.Indonesia.csproj" />
+    <ProjectReference Include="../../Extensions/BagusErp.Ai/BagusErp.Ai.csproj" />
+    <ProjectReference Include="../../Extensions/BagusErp.Iot/BagusErp.Iot.csproj" />
+    <ProjectReference Include="../../Extensions/BagusErp.Visual3D/BagusErp.Visual3D.csproj" />
+  </ItemGroup>
+</Project>

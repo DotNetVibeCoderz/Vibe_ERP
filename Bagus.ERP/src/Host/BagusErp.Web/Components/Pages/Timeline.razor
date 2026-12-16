@@ -1,0 +1,31 @@
+@page "/crm/timeline"
+@using BagusErp.Crm.Domain
+@inherits ErpPage
+<PageTitle>@T("Project timeline") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Project timeline")</h1></div>
+@if (_projects.Count == 0) { <div class="empty"><p>@T("Add tasks to a project to see them here.")</p></div> return; }
+<section class="card gantt" style="--days:@_days">
+    <div class="gantt-row gantt-head"><span></span><div>@for (var d = _start; d <= _end; d = d.AddDays(7)) { <i style="--at:@(d.DayNumber - _start.DayNumber)">@d.ToString("dd MMM")</i> }</div></div>
+    @foreach (var p in _projects)
+    {
+        <div class="gantt-row group"><a href="/m/projects/@p.Id">@p.Name</a><div></div></div>
+        @foreach (var t in _tasks.Where(t => t.ProjectId == p.Id)) { <div class="gantt-row"><a href="/m/project-tasks/@t.Id">@t.Name</a><div><b class="bar @t.State.ToString().ToLowerInvariant()" style="--at:@(t.Start.DayNumber - _start.DayNumber);--len:@(t.End.DayNumber - t.Start.DayNumber + 1)" title="@t.Start.ToString("dd MMM") – @t.End.ToString("dd MMM")">@T(t.State.ToString())</b></div></div> }
+    }
+    <div class="today" style="--at:@(Today.DayNumber - _start.DayNumber)"><span>@T("Today")</span></div>
+</section>
+@code {
+    private List<Project> _projects = []; private List<ProjectTask> _tasks = []; private DateOnly _start, _end; private int _days;
+    protected override Task OnInitializedAsync() => Ui.Try(async sp =>
+    {
+        sp.GetRequiredService<ErpContext>().Require("crm.project-tasks.read");
+        var db = sp.GetRequiredService<ErpDbContext>();
+        _projects = await db.Set<Project>().AsNoTracking().Where(p => p.Active).OrderBy(p => p.Start).Take(50).ToListAsync();
+        var ids = _projects.Select(p => p.Id).ToArray();
+        _tasks = await db.Set<ProjectTask>().AsNoTracking().Where(t => t.Active && ids.Contains(t.ProjectId)).OrderBy(t => t.Start).ToListAsync();
+        _projects = [.. _projects.Where(p => _tasks.Any(t => t.ProjectId == p.Id))];
+        if (_tasks.Count == 0) return;
+        (_start, _end) = (_tasks.Min(t => t.Start).AddDays(-2), _tasks.Max(t => t.End).AddDays(5));
+        if (Today < _start) _start = Today; if (Today > _end) _end = Today;
+        _days = _end.DayNumber - _start.DayNumber + 1;
+    });
+}

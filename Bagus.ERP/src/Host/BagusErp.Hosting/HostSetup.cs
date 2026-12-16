@@ -1,0 +1,54 @@
+using BagusErp.Abstractions;
+using BagusErp.Caching;
+using BagusErp.Composition;
+using BagusErp.Data.PostgreSql;
+using BagusErp.Data.Sqlite;
+using BagusErp.Data.SqlServer;
+using BagusErp.Kernel;
+using BagusErp.Kernel.Data;
+using BagusErp.Storage.AzureBlob;
+using BagusErp.Storage.S3;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+
+namespace BagusErp.Hosting;
+
+/// <summary>Registration shared by the web host, the worker and the command line.</summary>
+public static class HostSetup
+{
+    public static ModuleCatalog AddBagusErp(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
+    {
+        var modules = ErpModules.Discover(config, requireTrustedPlugins: !env.IsDevelopment());
+        services.AddErpCaching(config).AddErpKernel(config, modules, Database(config, env));
+        switch (config["Storage:Provider"]?.ToLowerInvariant())
+        {
+            case null or "" or "file": break;
+            case "s3": services.AddS3Storage(config); break;
+            case "azure": services.AddAzureBlobStorage(config); break;
+            case var other: throw new InvalidOperationException($"Unknown Storage:Provider '{other}'. Use File, S3 or Azure.");
+        }
+        services.AddSingleton<Bootstrapper>();
+        return modules;
+    }
+
+    public static Action<DbContextOptionsBuilder> Database(IConfiguration config, IHostEnvironment env)
+    {
+        var provider = config["Database:Provider"] ?? "Sqlite";
+        var connection = config.GetConnectionString("Default");
+        if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+        {
+            if (env.IsProduction() && !config.GetValue("Demo:Enabled", false)) throw new InvalidOperationException("SQLite is for development and demos only. Set Database:Provider to PostgreSql or SqlServer in production.");
+            var file = connection ?? $"Data Source={Path.Combine(env.ContentRootPath, "App_Data", "bagus.db")}";
+            Directory.CreateDirectory(Path.Combine(env.ContentRootPath, "App_Data"));
+            return o => SqliteSetup.Configure(o, file);
+        }
+        if (string.IsNullOrWhiteSpace(connection)) throw new InvalidOperationException("Set ConnectionStrings:Default.");
+        return provider.ToLowerInvariant() switch
+        {
+            "postgresql" => o => PostgreSqlSetup.Configure(o, connection),
+            "sqlserver" => o => SqlServerSetup.Configure(o, connection),
+            _ => throw new InvalidOperationException($"Unknown Database:Provider '{provider}'. Use PostgreSql, SqlServer or Sqlite.")
+        };
+    }
+}

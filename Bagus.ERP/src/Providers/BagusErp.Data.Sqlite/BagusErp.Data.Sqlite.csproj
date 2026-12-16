@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>SQLite provider for Bagus ERP. For development and demos.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Host/BagusErp.Composition/BagusErp.Composition.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+  </ItemGroup>
+</Project>

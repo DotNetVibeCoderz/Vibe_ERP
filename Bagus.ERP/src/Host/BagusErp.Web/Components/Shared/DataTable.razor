@@ -1,0 +1,12 @@
+@inherits ErpPage
+<div class="table-wrap">
+    <table class="grid">
+        <thead><tr>@foreach (var c in Model.Columns) { <th class="@(c.Numeric ? "n" : "")">@T(c.Label)</th> }</tr></thead>
+        <tbody>
+            @foreach (var r in Model.Rows.Take(Max)) { <tr class="@(r[0] is null or "" && r.Length > 1 ? "sum" : "")">@for (var i = 0; i < r.Length; i++) { var n = i; <td class="@(Model.Columns[n].Numeric ? "n" : "")">@Ui.Cell(r[n])</td> }</tr> }
+        </tbody>
+    </table>
+    @if (Model.Rows.Count == 0) { <p class="quiet pad">@T("No data in this period.")</p> }
+    @if (Model.Rows.Count > Max) { <p class="quiet pad">@T("Showing the first {0} of {1} rows. Export to get all of them.", Max, Model.Rows.Count)</p> }
+</div>
+@code { [Parameter, EditorRequired] public TableModel Model { get; set; } = null!; [Parameter] public int Max { get; set; } = 500; }

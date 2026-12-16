@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Finance module of Bagus ERP: general ledger, receivables, payables, tax, assets and budgets.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Finance/BagusErp.Finance.Contracts/BagusErp.Finance.Contracts.csproj" />
+  </ItemGroup>
+</Project>

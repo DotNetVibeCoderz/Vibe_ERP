@@ -1,0 +1,173 @@
+@page "/m/{Key}/{Id}"
+@page "/d/{Key}/{Id}"
+@inherits ErpPage
+@inject TypeRegistry Types
+@if (_type is null) { <NotFound /> return; }
+<PageTitle>@Title · Bagus ERP</PageTitle>
+<nav class="crumb"><a href="@Base">@T(_type.Meta.Title)</a></nav>
+@if (_data is null) { @if (_missing) { <div class="empty"><h1>@T("Record not found")</h1></div> } return; }
+<div class="head">
+    <h1>@Title</h1>
+    @if (_type.IsDocument && !IsNew) { <StatusTrail Status="Status" /> }
+    <span class="grow"></span>
+    @if (Editable && _dirty | IsNew) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="SaveAsync">@T(_type.IsDocument && IsNew ? "Save draft" : "Save changes")</MudButton> }
+    @if (_type.IsDocument && !IsNew && !_dirty)
+    {
+        @foreach (var (action, label, color) in Actions()) { <MudButton Variant="@(color == Color.Primary ? Variant.Filled : Variant.Outlined)" Color="color" Disabled="_busy" OnClick="() => AskAsync(action)">@T(label)</MudButton> }
+        @foreach (var c in _conversions) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" EndIcon="@Icons.Material.Outlined.ArrowForward" OnClick="() => ConvertAsync(c.To)">@T(c.Label)</MudButton> }
+        <MudIconButton Icon="@Icons.Material.Outlined.Print" Href="@($"/print/{Key}/{Id}")" Target="_blank" title="@T("Print")" aria-label="@T("Print")" />
+    }
+    @if (!_type.IsDocument && !IsNew && J.Bool(_data["active"]) && Ui.Can(_type.Permission("delete"))) { <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="DeactivateAsync">@T("Deactivate")</MudButton> }
+</div>
+<div class="@(IsNew ? "" : "split")">
+    <div>
+        <section class="card pad">
+            @if (J.Id(_data["sourceId"]) is { } source && J.Str(_data["sourceType"]) is { } sourceType && Types.Find(sourceType) is { } st)
+            { <p class="origin">@T("Created from") <a href="/d/@sourceType/@source">@T(st.Meta.Title)</a></p> }
+            @if (J.Str(_data["cancelReason"]) is { Length: > 0 } reason) { <p class="form-error">@T("Cancelled:") @reason</p> }
+            <div class="form">
+                @foreach (var f in _fields.Where(f => !IsTotal(f) && !(IsNew && f.Meta.ReadOnly) && f.Name != "status")) { <div class="@(f.Meta.Multiline ? "wide" : "")"><FieldEditor @key="f.Name" Data="_data" Field="f" ReadOnlyForm="!Editable" Changed="Touch" /></div> }
+                @foreach (var c in _custom) { <div><FieldEditor @key="c.Name" Data="CustomData" Custom="c" ReadOnlyForm="!Editable" Changed="Touch" /></div> }
+            </div>
+        </section>
+        @if (_type.LinesProperty is not null)
+        {
+            <section class="card">
+                <div class="table-wrap">
+                    <table class="grid lines">
+                        <thead><tr>@foreach (var f in LineFields) { <th class="@LineClass(f)">@T(f.Meta.Label)</th> }@if (Editable) { <th></th> }</tr></thead>
+                        <tbody>
+                            @foreach (var l in Lines)
+                            {
+                                <tr @key="l">@foreach (var f in LineFields) { <td class="@LineClass(f)">@if (Editable && !f.Meta.ReadOnly) { <FieldEditor Data="l" Field="f" InTable Changed="Touch" /> } else { @LineText(f, l) }</td> }
+                                @if (Editable) { <td><MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" OnClick="() => RemoveLine(l)" aria-label="@T("Remove line")" /></td> }</tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lines-foot">
+                    @if (Editable) { <MudButton StartIcon="@Icons.Material.Outlined.Add" Color="Color.Primary" OnClick="AddLine">@T("Add line")</MudButton> }
+                    <span class="grow"></span>
+                    @if (!IsNew) { <dl class="totals">@foreach (var f in _fields.Where(IsTotal)) { <dt>@T(f.Meta.Label)</dt><dd class="@(f.Name == "total" ? "grand" : "")">@(_dirty ? "…" : Services.Ui.Number(J.Dec(_data[f.Name]) ?? 0))</dd> }</dl> }
+                </div>
+            </section>
+        }
+        else if (_fields.Any(IsTotal) && !IsNew) { <section class="card lines-foot"><span class="grow"></span><dl class="totals">@foreach (var f in _fields.Where(IsTotal)) { <dt>@T(f.Meta.Label)</dt><dd>@Services.Ui.Number(J.Dec(_data[f.Name]) ?? 0)</dd> }</dl></section> }
+    </div>
+    @if (!IsNew) { <div><RecordSide Type="@Key" Id="Guid.Parse(Id)" @key="(Id, _version)" /><Slot Name="record.side" Type="@Key" Id="Guid.Parse(Id)" @key="(Key, Id)" /></div> }
+</div>
+<MudDialog @bind-Visible="_asking" Options="new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true }">
+    <TitleContent><b>@T(_action == DocumentAction.Cancel ? "Cancel this document?" : "Return this document?")</b></TitleContent>
+    <DialogContent><p>@T(_action == DocumentAction.Cancel ? "A reversing journal and stock movement are recorded. The original stays in the books." : "The document goes back to draft so its author can correct it.")</p><MudTextField @bind-Value="_reason" Label="@T("Reason")" Lines="2" Variant="Variant.Outlined" Immediate /></DialogContent>
+    <DialogActions><MudButton OnClick="() => _asking = false">@T("Back")</MudButton><MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="string.IsNullOrWhiteSpace(_reason)" OnClick="() => ActAsync(_action, _reason)">@T(_action == DocumentAction.Cancel ? "Cancel document" : "Return to draft")</MudButton></DialogActions>
+</MudDialog>
+<NavigationLock ConfirmExternalNavigation="_dirty" />
+@code {
+    [Parameter] public string Key { get; set; } = "";
+    [Parameter] public string Id { get; set; } = "";
+    private ErpTypeDescriptor? _type;
+    private FieldDescriptor[] _fields = [];
+    private JsonObject? _data;
+    private List<DynamicField> _custom = [];
+    private List<DocumentConversion> _conversions = [];
+    private bool _dirty, _busy, _missing, _asking, _approver;
+    private DocumentAction _action;
+    private string _reason = "", _loaded = "";
+    private bool IsNew => Id == "new";
+    private int _version => (int?)J.Dec(_data?["version"]) ?? 0;
+    private string Base => $"/{(_type!.IsDocument ? "d" : "m")}/{Key}";
+    private DocumentStatus Status => Enum.TryParse<DocumentStatus>(J.Str(_data?["status"]), out var s) ? s : DocumentStatus.Draft;
+    private bool Editable => !_type!.Meta.ReadOnly && (!_type.IsDocument || IsNew || Status == DocumentStatus.Draft) && Ui.Can(_type.Permission(IsNew ? "create" : "update"));
+    private string Title => IsNew ? T("New: {0}", T(_type!.Meta.Title)) : J.Str(_data?["docNo"]) ?? J.Str(_data?["name"]) ?? "";
+    private JsonObject CustomData { get { if (_data!["custom"] is not JsonObject o) _data["custom"] = o = []; return o; } }
+    private IEnumerable<JsonObject> Lines => (_data!["lines"] as JsonArray ?? []).OfType<JsonObject>();
+    private IEnumerable<FieldDescriptor> LineFields => _type!.LineFields.Where(f => !f.Meta.Hidden && (!IsNew || !f.Meta.ReadOnly) && (f.Meta.Permission is null || Ui.Can(f.Meta.Permission)));
+    private static bool IsTotal(FieldDescriptor f) => f.Meta is { ReadOnly: true, Order: >= 100 } && f.Kind == FieldKind.Decimal;
+    private static string LineClass(FieldDescriptor f) => f.Kind is FieldKind.Decimal or FieldKind.Integer ? "n" : f.Kind == FieldKind.Reference ? "ref" : "";
+    private void Touch() => _dirty = true;
+    private void AddLine() { if (_data!["lines"] is not JsonArray a) _data["lines"] = a = []; a.Add((JsonNode)J.Empty(_type!.LineType!, _type.LineFields)); _dirty = true; }
+    private void RemoveLine(JsonObject l) { ((JsonArray)_data!["lines"]!).Remove(l); _dirty = true; }
+    private string LineText(FieldDescriptor f, JsonObject l) => f.Kind switch
+    {
+        FieldKind.Decimal or FieldKind.Integer => Services.Ui.Number(J.Dec(l[f.Name]) ?? 0), FieldKind.Bool => J.Bool(l[f.Name]) ? "✓" : "", FieldKind.Date => J.Date(l[f.Name])?.ToString("dd MMM yyyy") ?? "", FieldKind.Choice => T(J.Str(l[f.Name]) ?? ""),
+        FieldKind.Reference when !f.Meta.RefByCode => J.Id(l[f.Name]) is { } id ? Ui.Show(f, id) : "", _ => J.Str(l[f.Name]) ?? ""
+    };
+
+    private IEnumerable<(DocumentAction, string, Color)> Actions()
+    {
+        bool Can(string a) => Ui.Can(_type!.Permission(a));
+        if (Status == DocumentStatus.Draft && Can("submit")) yield return (DocumentAction.Submit, "Submit", Color.Primary);
+        if (Status == DocumentStatus.Submitted && Can("approve") && _approver) { yield return (DocumentAction.Reject, "Return", Color.Default); yield return (DocumentAction.Approve, "Approve", Color.Primary); }
+        if (Status == DocumentStatus.Approved && Can("post")) yield return (DocumentAction.Post, "Post", Color.Primary);
+        if (Status != DocumentStatus.Cancelled && Can("cancel")) yield return (DocumentAction.Cancel, "Cancel document", Color.Error);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded == Key + Id) return;
+        _loaded = Key + Id;
+        _type = Types.Find(Key);
+        if (_type is not null && (Nav.ToBaseRelativePath(Nav.Uri).StartsWith("d/") != _type.IsDocument || !Ui.Can(_type.Permission(IsNew ? "create" : "read")))) _type = null;
+        if (_type is null) return;
+        _fields = [.. _type.Fields.Where(f => !f.Meta.Hidden && (f.Meta.Permission is null || Ui.Can(f.Meta.Permission)))];
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _dirty = false;
+        _missing = !await Ui.Try(async sp =>
+        {
+            _custom = await sp.GetRequiredService<RecordBinder>().CustomFieldsAsync(Key);
+            if (IsNew) { _data = J.Empty(_type!.ClrType, _type.Fields); if (_type.LinesProperty is not null && _type.IsDocument) AddLine(); _dirty = false; return; }
+            _data = await sp.GetRequiredService<EntityService>().GetAsync(Key, Guid.Parse(Id));
+            await Ui.LoadNamesAsync(sp, Services.Ui.Refs(_type!.Fields, _data).Concat(Lines.SelectMany(l => Services.Ui.Refs(_type.LineFields, l))));
+            if (!_type.IsDocument) return;
+            var d = sp.GetRequiredService<DocumentService>();
+            _conversions = Status == DocumentStatus.Posted ? [.. d.ConversionsFrom(Key)] : [];
+            _approver = Status == DocumentStatus.Submitted && (await d.MyApprovalsAsync()).Any(t => t.DocumentId == Guid.Parse(Id));
+        });
+        if (_missing) _data = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        JsonObject? saved = null;
+        var input = (JsonObject)_data!.DeepClone();
+        var ok = await Ui.Try(async sp =>
+        {
+            Guid? id = IsNew ? null : Guid.Parse(Id);
+            saved = !_type!.IsDocument ? await sp.GetRequiredService<EntityService>().SaveAsync(Key, id, input, IsNew ? null : _version)
+                : id is { } x ? await sp.GetRequiredService<DocumentService>().UpdateAsync(Key, x, input, _version) : await sp.GetRequiredService<DocumentService>().CreateAsync(Key, input);
+        }, "Saved");
+        _busy = false;
+        if (!ok) return;
+        _dirty = false;
+        if (IsNew) Nav.NavigateTo($"{Base}/{J.Id(saved!["id"])}", replace: true); else await LoadAsync();
+    }
+
+    private Task AskAsync(DocumentAction a)
+    {
+        if (a is not (DocumentAction.Cancel or DocumentAction.Reject)) return ActAsync(a, null);
+        (_action, _reason, _asking) = (a, "", true);
+        return Task.CompletedTask;
+    }
+
+    private async Task ActAsync(DocumentAction a, string? reason)
+    {
+        (_busy, _asking) = (true, false);
+        if (await Ui.Try(sp => sp.GetRequiredService<DocumentService>().TransitionAsync(Key, Guid.Parse(Id), a, reason), a switch { DocumentAction.Submit => "Submitted", DocumentAction.Approve => "Approved", DocumentAction.Reject => "Returned to draft", DocumentAction.Post => "Posted", _ => "Cancelled" })) await LoadAsync();
+        _busy = false;
+    }
+
+    private async Task ConvertAsync(string to)
+    {
+        _busy = true;
+        JsonObject? r = null;
+        if (await Ui.Try(async sp => r = await sp.GetRequiredService<DocumentService>().ConvertAsync(Key, Guid.Parse(Id), to))) Nav.NavigateTo($"/d/{to}/{J.Id(r!["id"])}");
+        _busy = false;
+    }
+
+    private async Task DeactivateAsync() { if (await Ui.Try(sp => sp.GetRequiredService<EntityService>().DeactivateAsync(Key, Guid.Parse(Id)), "Deactivated")) await LoadAsync(); }
+}

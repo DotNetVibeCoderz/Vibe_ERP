@@ -1,0 +1,25 @@
+@page "/print/{Key}/{Id:guid}"
+@layout PrintLayout
+@inherits ErpPage
+@inject TypeRegistry Types
+@inject IJSRuntime Js
+@if (_doc is null) { return; }
+<PageTitle>@J.Str(_doc["docNo"])</PageTitle>
+<div class="paper">
+    <button class="no-print print-btn" @onclick="@(() => Js.InvokeVoidAsync("print"))">@T("Print or save as PDF")</button>
+    <header><div><h2>@_company?.Name</h2><p>@_company?.Address<br />NPWP @_company?.TaxId</p></div><div class="right"><h1>@T(_type!.Meta.Title)</h1><p><b>@J.Str(_doc["docNo"])</b><br />@J.Date(_doc["date"])?.ToString("dd MMMM yyyy")<br />@T(J.Str(_doc["status"]) ?? "")</p></div></header>
+    <dl>@foreach (var f in _type.Fields.Where(f => !f.Meta.Hidden && f.Meta.Order is > 0 and < 100 && f.Name is not ("exchangeRate" or "warehouseId") && (f.Meta.Permission is null || Ui.Can(f.Meta.Permission)))) { var v = Text(f, _doc); if (v.Length > 0) { <dt>@T(f.Meta.Label)</dt><dd>@v</dd> } }</dl>
+    @if (_doc["lines"] is JsonArray lines) { var fields = _type.LineFields.Where(f => f.Meta is { Hidden: false } && f.Name is not ("fulfilledQty" or "invoicedQty") && (f.Meta.Permission is null || Ui.Can(f.Meta.Permission)) && lines.Any(l => Text(f, (JsonObject)l!) is not ("" or "0"))).ToArray();
+        <table><thead><tr>@foreach (var f in fields) { <th class="@(f.Kind is FieldKind.Decimal or FieldKind.Integer ? "n" : "")">@T(f.Meta.Label)</th> }</tr></thead><tbody>@foreach (var l in lines) { <tr>@foreach (var f in fields) { <td class="@(f.Kind is FieldKind.Decimal or FieldKind.Integer ? "n" : "")">@Text(f, (JsonObject)l!)</td> }</tr> }</tbody></table> }
+    <dl class="totals">@foreach (var f in _type.Fields.Where(f => f.Meta is { ReadOnly: true, Order: >= 100 } && f.Kind == FieldKind.Decimal)) { <dt>@T(f.Meta.Label)</dt><dd>@Text(f, _doc)</dd> }</dl>
+</div>
+@code {
+    [Parameter] public string Key { get; set; } = ""; [Parameter] public Guid Id { get; set; }
+    private ErpTypeDescriptor? _type; private JsonObject? _doc; private Company? _company;
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await Ui.InitAsync()) return;
+        await Ui.Try(async sp => { _type = Types.Get(Key); var id = Ui.Ctx.CompanyId; _company = await sp.GetRequiredService<ErpDbContext>().Set<Company>().AsNoTracking().FirstAsync(c => c.Id == id); var d = await sp.GetRequiredService<EntityService>().GetAsync(Key, Id); await Ui.LoadNamesAsync(sp, Services.Ui.Refs(_type.Fields, d).Concat((d["lines"] as JsonArray ?? []).SelectMany(l => Services.Ui.Refs(_type.LineFields, (JsonObject)l!)))); _doc = d; });
+    }
+    private string Text(FieldDescriptor f, JsonObject o) => f.Kind switch { FieldKind.Decimal or FieldKind.Integer => Services.Ui.Number(J.Dec(o[f.Name]) ?? 0), FieldKind.Date => J.Date(o[f.Name])?.ToString("dd MMM yyyy") ?? "", FieldKind.Bool => J.Bool(o[f.Name]) ? "✓" : "", FieldKind.Choice => T(J.Str(o[f.Name]) ?? ""), FieldKind.Reference when !f.Meta.RefByCode => J.Id(o[f.Name]) is { } id ? Ui.Show(f, id) : "", _ => J.Str(o[f.Name]) ?? "" };
+}

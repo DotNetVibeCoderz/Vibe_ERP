@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>3D warehouse data for Bagus ERP.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Modules/Inventory/BagusErp.Inventory.Contracts/BagusErp.Inventory.Contracts.csproj" />
+  </ItemGroup>
+</Project>

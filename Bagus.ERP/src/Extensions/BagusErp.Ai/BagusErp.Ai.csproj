@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Assistant, demand forecast and anomaly detection for Bagus ERP. Works with OpenAI-compatible models and obeys user permissions.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Modules/Finance/BagusErp.Finance.Contracts/BagusErp.Finance.Contracts.csproj" />
+    <ProjectReference Include="../../Modules/Inventory/BagusErp.Inventory.Contracts/BagusErp.Inventory.Contracts.csproj" />
+    <ProjectReference Include="../../Modules/Sales/BagusErp.Sales.Contracts/BagusErp.Sales.Contracts.csproj" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+  </ItemGroup>
+</Project>

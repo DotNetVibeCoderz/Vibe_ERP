@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Crm module of Bagus ERP: leads, projects, timesheets and tickets.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Crm/BagusErp.Crm.Contracts/BagusErp.Crm.Contracts.csproj" />
+  </ItemGroup>
+</Project>

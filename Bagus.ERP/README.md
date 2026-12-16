@@ -1,0 +1,99 @@
+<p align="center"><img src="assets/icon.png" width="96" alt="Bagus ERP"></p>
+
+# Bagus ERP
+
+A modular, open source ERP for .NET 10 and Blazor, with Indonesian accounting and tax built in. It covers finance, sales, purchasing, inventory, manufacturing, HR and payroll, and CRM and projects.
+
+**English** · [Bahasa Indonesia](README.id.md)
+
+![Executive dashboard](docs/images/dashboard-en.png)
+
+> Version 0.1.0 is a first release. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
+
+## Try it
+
+You need the .NET 10 SDK. The demo uses SQLite, so there is nothing else to install.
+
+```bash
+dotnet run --project src/Host/BagusErp.Web --launch-profile demo
+```
+
+Open <http://localhost:5080> and sign in with one of these users. The password is `Demo12345!`.
+
+| User | Role | Try this |
+| --- | --- | --- |
+| `admin` | Administrator | Everything |
+| `direktur` | Director | Executive dashboard, large approvals |
+| `finance` | Finance Manager | Approvals, closing a period |
+| `akuntan` | Accountant | Invoices, payments, journals |
+| `salesmgr`, `sales` | Sales | Quotations, orders, pipeline |
+| `purchasing` | Purchasing | Requests, orders, vendor comparison |
+| `gudang` | Warehouse | Receipts, deliveries, 3D warehouse |
+| `produksi` | Production | Work orders, MRP |
+| `hrd` | HR Manager | Attendance, leave, payroll |
+| `kasir` | Cashier | Point of sale |
+| `auditor` | Auditor | Reads everything, changes nothing |
+
+The demo company sells office furniture and has twelve months of linked transactions.
+
+## What it does
+
+- **One document flow everywhere.** Draft, Submitted, Approved, Posted, Cancelled. Posting writes the journal and the stock movement in one database transaction. Corrections are reversing entries; financial records are never deleted.
+- **Ready for Indonesia.** PPN with the 11/12 tax base, PPh 21 (TER and Article 17), PPh 23 and 4(2), BPJS, e-Faktur XML. Every rate has a start date, so old transactions keep their old rules.
+- **Import and export.** Every master record type can be exported to and imported from Excel and CSV. Dashboards export to PDF and Excel.
+- **Adaptable without code.** Custom fields, custom record types with formulas, approval rules, report designer, dashboard designer, translations, theme.
+- **Adaptable with code.** [Plugins](docs/en/plugins.md) add records, rules, screens and endpoints without touching the core.
+- **Open.** REST, gRPC, SignalR and signed webhooks, a CLI, and clients for [.NET, JavaScript/TypeScript, Python, Go and Java](docs/en/api-and-sdks.md).
+- **Optional extras.** AI assistant, demand forecast, unusual transaction check, IoT telemetry over MQTT, 3D warehouse.
+- **Your choice of infrastructure.** PostgreSQL, SQL Server or SQLite (demo only). Optional cache with HybridCache or FusionCache, with or without Redis. Files on disk, S3 or Azure Blob.
+
+| | |
+| --- | --- |
+| ![Document](docs/images/document-en.png) Status trail, discussion, files and history on every document | ![Warehouse](docs/images/warehouse-en.png) 3D warehouse linked to live stock |
+| ![Assistant](docs/images/assistant-en.png) Assistant that sees only what your role may see | ![Dark mode](docs/images/dark-dashboard.png) Dark mode |
+| ![Point of sale](docs/images/pos-en.png) Point of sale | ![Pipeline](docs/images/pipeline-en.png) Sales pipeline |
+
+<p align="center"><img src="docs/images/mobile-dashboard.png" width="220" alt="Dashboard on a phone"> <img src="docs/images/mobile-document.png" width="220" alt="Document on a phone"> <img src="docs/images/mobile-pos.png" width="220" alt="Point of sale on a phone"></p>
+
+## Documentation
+
+| For users | For administrators | For developers |
+| --- | --- | --- |
+| [Getting started](docs/en/getting-started.md) | [Administration](docs/en/administration.md) | [Architecture](docs/en/architecture.md) |
+| [User guide](docs/en/user-guide.md) | [Configuration](docs/en/configuration.md) | [API and SDKs](docs/en/api-and-sdks.md) |
+| [Accounting and tax](docs/en/accounting-and-tax.md) | [Deployment](docs/en/deployment.md) | [Plugins](docs/en/plugins.md) |
+
+[Roadmap](PLAN.md) · [Progress](Progress.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## Start your own project
+
+```bash
+dotnet new install BagusErp.Templates
+dotnet new bagus-host -n MyErp            # a headless ERP with REST API
+dotnet new bagus-plugin -n Fleet          # a plugin
+dotnet new bagus-integration -n NightlySync
+dotnet new bagus-webhook -n Receiver
+dotnet tool install -g BagusErp.Cli       # the bagus command
+```
+
+The packages are not on nuget.org yet. Until they are, run `dotnet pack Bagus.ERP.slnx -c Release -o artifacts` and add `--add-source ./artifacts`.
+
+## Measured performance
+
+One laptop running the web host, the PostgreSQL server and the load generator together. Eight users each ran 25 complete flows: order, delivery, invoice, journal.
+
+| Step | p50 | p95 |
+| --- | --- | --- |
+| Post an invoice | 52 ms | 97 ms |
+| Post a delivery | 61 ms | 227 ms |
+| List 50 orders | 3 ms | 4 ms |
+| Balance sheet | 7 ms | 24 ms |
+| Executive dashboard, no cache / FusionCache | 39 ms / 1.4 ms | 53 ms / 11 ms |
+
+About 60 posted documents per second, 290 MB of memory. Documents had one line each, so this is not yet the 50-line target of the design. Repeat it with `dotnet run -c Release --project tests/BagusErp.Perf -- http://127.0.0.1:5080 8 25`.
+
+## Licence and credit
+
+Apache-2.0. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The design borrows ideas from ERPNext, Odoo and iDempiere; none of their code is used.
+
+**Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.**

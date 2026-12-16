@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Inventory module of Bagus ERP: multi-warehouse stock with average and FIFO costing.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Inventory/BagusErp.Inventory.Contracts/BagusErp.Inventory.Contracts.csproj" />
+    <ProjectReference Include="../../Finance/BagusErp.Finance.Contracts/BagusErp.Finance.Contracts.csproj" />
+  </ItemGroup>
+</Project>

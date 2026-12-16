@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Gravicode Studios",
+  "classifications": ["ERP", "Bagus"],
+  "identity": "BagusErp.Templates.Integration",
+  "name": "Bagus ERP integration",
+  "description": "A console job that reads and writes ERP data through the .NET client",
+  "shortName": "bagus-integration",
+  "sourceName": "BagusIntegration",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

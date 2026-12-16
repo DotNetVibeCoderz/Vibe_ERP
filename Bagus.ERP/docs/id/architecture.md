@@ -1,0 +1,76 @@
+# Arsitektur
+
+Bagus ERP adalah modular monolith: satu proses dan satu basis data, dibagi menjadi modul dengan batas yang dijaga oleh tes.
+
+```mermaid
+flowchart TB
+  subgraph Kanal
+    UI[Layar Blazor] --- REST --- gRPC --- CLI[CLI dan SDK]
+  end
+  Kanal --> Kernel
+  subgraph Modul
+    Finance --- Sales --- Purchasing --- Inventory --- Manufacturing --- Hr --- Crm
+  end
+  Kernel[Kernel: dokumen, metadata, izin, audit, outbox, laporan] --> Modul
+  Modul -- "hanya lewat Contracts" --> Modul
+  Kernel --> DB[(PostgreSQL / SQL Server / SQLite)]
+  Kernel --> Outbox[[Outbox]]
+  Outbox --> Worker[Worker: handler, webhook]
+  Outbox --> Live[Pembaruan langsung]
+  Ext[Ekstensi: AI, IoT, 3D] --> Kernel
+```
+
+| Folder | Isi |
+| --- | --- |
+| `src/Kernel` | `Abstractions` (yang dilihat modul dan plugin) dan `Kernel` (cara kerjanya) |
+| `src/Modules/{Nama}` | Modulnya, dan `Contracts` untuk modul lain |
+| `src/Localization` | Pajak dan penggajian Indonesia |
+| `src/Extensions` | AI, IoT, 3D. Tidak ada yang bergantung padanya |
+| `src/Providers` | Basis data, cache, penyimpanan berkas |
+| `src/Host` | `Web`, `Worker`, serta `Hosting` dan `Composition` bersama (daftar modul, data contoh) |
+| `sdk`, `tools`, `templates`, `samples` | Klien, CLI, templat `dotnet new`, contoh plugin |
+| `tests` | Tes, tes peramban, alat ukur performa |
+
+## Bagaimana dokumen diposting
+
+1. Layar, REST, atau gRPC memanggil `DocumentService`. Layanan ini memeriksa izin, perusahaan, status, dan versi.
+2. Satu transaksi basis data dimulai. Handler dokumen menjalankan aturannya dan memanggil modul lain lewat kontrak: `ILedger` menulis jurnal, layanan persediaan menulis mutasi stok dengan penguncian.
+3. Entri audit dan event di outbox ditulis dalam transaksi yang sama. Bila ada yang gagal, tidak ada yang tersimpan.
+4. Setelah commit, worker mengambil event dari outbox, menjalankan handler, dan memanggil webhook. Setiap node web juga mengikuti outbox untuk menyegarkan layar.
+
+## Metadata
+
+`[ErpType]` dan `[Field]` menjelaskan satu jenis catatan sekali saja. Dari situ terbentuk tabel, daftar, formulir, endpoint REST, OpenAPI, izin, impor, ekspor, dan sumber laporan. Jurnal, stok, dan pajak adalah kode biasa yang teruji, bukan metadata.
+
+## Keputusan
+
+Inilah alasan bila hasilnya berbeda dari [solution-design.md](../../solution-design.md).
+
+| Keputusan | Alasan |
+| --- | --- |
+| Dua proyek per modul, bukan lima | Batas yang penting ada di antara modul, dan itu diuji. Lapisan di dalam modul cukup berupa folder |
+| Satu `DbContext` untuk semua modul | Posting melintasi modul dan harus satu transaksi |
+| Layanan aplikasi dan outbox kecil, bukan Mediator dan Wolverine | Semua kanal sudah memakai layanan yang sama. Outbox-nya cukup sekitar 100 baris tanpa broker |
+| Blazor Interactive Server, bukan Auto | Satu cara memuat data dan satu tempat untuk izin. Konsekuensinya: satu koneksi per pengguna, tidak bisa luring |
+| Kueri EF Core untuk laporan, bukan Dapper | Filter tenant dan perusahaan berlaku otomatis. Waktu laporan jauh di bawah target |
+| Cookie, bearer token, dan client credentials, bukan OpenIddict | Cukup untuk satu instalasi. OIDC ada di peta jalan |
+| MigraDoc dan PDFsharp **6.2** | Lisensi MIT. Versi sesudahnya beralih ke AGPL, jadi jangan diperbarui |
+| Id dari `SequentialId` | UUIDv7 yang selalu naik dalam satu proses. Lapisan FIFO dan cursor bergantung pada urutannya |
+| SQL Server menyimpan id sebagai `binary(16)` | `uniqueidentifier` diurutkan dari byte terakhir, sehingga urutan waktunya hilang |
+| Split query | Tanpa itu, dokumen beserta barisnya menggandakan hasil |
+| API menolak kolom tak dikenal dan kolom sistem | Salah ketik atau upaya mengisi `companyId` dilaporkan, bukan diabaikan |
+| Setiap node web membaca outbox untuk pembaruan langsung | Berlaku untuk berapa pun node dan worker terpisah, tanpa Redis |
+| Cache opsional yang membungkus `HybridCache` | FusionCache, HybridCache, dan Redis cukup diatur, tanpa mengubah kode |
+| Tanpa Rust | Tidak ada hasil ukur yang membutuhkannya. Sebagian besar waktu ada di EF Core dan basis data |
+
+## Tes
+
+```bash
+dotnet run --project tests/BagusErp.Tests                                   # semua, di SQLite
+dotnet run --project tests/BagusErp.Tests -- -class "*FlowTests"            # satu kelas
+dotnet run --project tests/BagusErp.Tests -- -method "*Order_to_cash"       # satu tes
+BAGUS_TEST_DB=PostgreSql BAGUS_TEST_CONNECTION="Host=localhost;Username=...;Password=...;Database={db}" dotnet run --project tests/BagusErp.Tests
+python tests/e2e/e2e.py                                                     # tes peramban, perlu demo yang berjalan
+```
+
+`{db}` diganti dengan nama basis data baru setiap kali dijalankan. Tes AI langsung berjalan bila `BAGUS_AI_KEY` dan `BAGUS_AI_MODEL` diisi.

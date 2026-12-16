@@ -1,0 +1,18 @@
+@page "/crm/pipeline"
+@using BagusErp.Crm
+@using BagusErp.Crm.Domain
+@inherits ErpPage
+<PageTitle>@T("Pipeline") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Pipeline")</h1><span class="grow"></span><MudButton Href="/m/leads/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add">@T("New lead")</MudButton></div>
+<MudDropContainer T="Lead" Items="_leads" ItemsSelector="(l, z) => l.Stage.ToString() == z" ItemDropped="MoveAsync" Class="kanban" @key="_version">
+    <ChildContent>@foreach (var s in Enum.GetValues<LeadStage>()) { <div class="lane"><header><b>@T(s.ToString())</b><span>@Services.Ui.Short(_leads.Where(l => l.Stage == s).Sum(l => l.Amount))</span></header><MudDropZone T="Lead" Identifier="@s.ToString()" Class="lane-zone" /></div> }</ChildContent>
+    <ItemRenderer><article class="lead-card"><a href="/m/leads/@context.Id">@context.Name</a><span class="quiet">@context.CompanyName</span><div><b>@Services.Ui.Short(context.Amount)</b><small>@context.ExpectedClose?.ToString("dd MMM")</small></div>
+        <select class="narrow-select" aria-label="@T("Move to")" value="@context.Stage" @onchange="e => SetAsync(context, Enum.Parse<LeadStage>((string)e.Value!))">@foreach (var s in Enum.GetValues<LeadStage>()) { <option value="@s">@T(s.ToString())</option> }</select></article></ItemRenderer>
+</MudDropContainer>
+@code {
+    private List<Lead> _leads = []; private int _version;
+    protected override Task OnInitializedAsync() => Ui.Try(LoadAsync);
+    private async Task LoadAsync(IServiceProvider sp) { sp.GetRequiredService<ErpContext>().Require("crm.leads.read"); _leads = await sp.GetRequiredService<ErpDbContext>().Set<Lead>().AsNoTracking().Where(l => l.Active).OrderByDescending(l => l.Amount).Take(500).ToListAsync(); _version++; }
+    private Task MoveAsync(MudItemDropInfo<Lead> e) => SetAsync(e.Item!, Enum.Parse<LeadStage>(e.DropzoneIdentifier));
+    private async Task SetAsync(Lead l, LeadStage s) { if (l.Stage == s) return; await Ui.Try(sp => sp.GetRequiredService<CrmService>().MoveAsync(l.Id, s), "Lead moved"); await Ui.Try(LoadAsync); }
+}

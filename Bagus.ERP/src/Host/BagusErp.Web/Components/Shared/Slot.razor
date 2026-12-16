@@ -1,0 +1,11 @@
+@inherits ErpPage
+@inject BagusErp.Kernel.UiRegistry Registry
+@foreach (var s in Registry.Slot(Name, Ui.Ctx)) { <section class="card pad"><h2>@T(s.Title)</h2><DynamicComponent Type="s.Component" Parameters="_parameters" /></section> }
+@code {
+    /// <summary>"record.side" passes Type and Id to the component. "dashboard" passes nothing.</summary>
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public Guid? Id { get; set; }
+    private readonly Dictionary<string, object> _parameters = [];
+    protected override void OnParametersSet() { _parameters.Clear(); if (Type is not null) _parameters["Type"] = Type; if (Id is { } id) _parameters["Id"] = id; }
+}

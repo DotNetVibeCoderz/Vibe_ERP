@@ -1,0 +1,52 @@
+# cd deploy/docker && cp .env.example .env && docker compose up -d --build
+name: bagus-erp
+
+x-app: &app
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+  volumes: [data:/data, ./plugins:/plugins:ro]
+  environment: &env
+    Database__Provider: PostgreSql
+    ConnectionStrings__Default: Host=postgres;Database=bagus;Username=bagus;Password=${POSTGRES_PASSWORD:?}
+    Cache__Provider: Fusion
+    Cache__Redis: valkey:6379
+
+services:
+  web:
+    <<: *app
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, target: web }
+    environment:
+      <<: *env
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      Workers__Enabled: "false"
+      Setup__CompanyName: ${COMPANY_NAME:-My Company}
+      Setup__AdminPassword: ${ADMIN_PASSWORD:?}
+      Demo__Enabled: ${DEMO:-false}
+
+  worker:
+    <<: *app
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, target: worker }
+    depends_on:
+      web: { condition: service_started }
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment: { POSTGRES_USER: bagus, POSTGRES_DB: bagus, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}" }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U bagus -d bagus"], interval: 5s, retries: 20 }
+
+  valkey:
+    image: valkey/valkey:8
+    restart: unless-stopped
+    command: ["valkey-server", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+
+  caddy: # HTTPS. Uses Let's Encrypt for a public name and a local certificate for localhost.
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_ADDRESS:-localhost}", "--to", "web:8080"]
+    volumes: [caddy:/data]
+
+volumes: { data: {}, db: {}, caddy: {} }

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Core of Bagus ERP: document lifecycle, metadata-driven forms and API, permissions, audit, outbox, numbering, reports, import and export.</Description></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../BagusErp.Abstractions/BagusErp.Abstractions.csproj" />
+    <PackageReference Include="ClosedXML" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <PackageReference Include="PDFsharp-MigraDoc" />
+    <EmbeddedResource Include="Fonts/*.ttf" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="i18n/*.json" LogicalName="i18n.%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="BagusErp.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,88 @@
+# Deployment
+
+| Size | Shape |
+| --- | --- |
+| Small | One server: web host with built-in worker, PostgreSQL, reverse proxy |
+| Medium | Two or more web nodes, separate worker, separate database, Redis or Valkey |
+| Large | Kubernetes with the Helm chart and a managed database |
+
+What was tried: the published host starts in production mode on PostgreSQL, the separate worker delivers events, and the Helm chart passes `helm lint` and renders. The Docker images, the compose file, the systemd unit and a real cluster have not been run yet.
+
+## Docker Compose
+
+```bash
+cd deploy/docker
+cp .env.example .env      # set the passwords
+docker compose up -d --build
+```
+
+This starts the web host, the worker, PostgreSQL, Valkey and Caddy, which serves HTTPS. With `SITE_ADDRESS=localhost` the browser warns about a local certificate. Use a public name that points to the server to get a real one.
+
+## Linux service
+
+```bash
+dotnet publish src/Host/BagusErp.Web -c Release -o /opt/bagus-erp
+sudo cp deploy/systemd/bagus-erp.service /etc/systemd/system/
+sudo systemctl enable --now bagus-erp
+```
+
+Put Nginx, Caddy or Apache in front for HTTPS. It must forward WebSockets and the `X-Forwarded-For` and `X-Forwarded-Proto` headers.
+
+## Windows and IIS
+
+Install the .NET 10 Hosting Bundle, publish the web host, and point a site at the folder. Enable the WebSocket feature, set the application pool to *No Managed Code*, start mode *AlwaysRunning* and idle time-out `0`, so background work keeps running. Give the pool's account write access to `App_Data`.
+
+## Kubernetes
+
+```bash
+kubectl create secret generic bagus-erp \
+  --from-literal=ConnectionStrings__Default="Host=...;Database=bagus;Username=...;Password=..." \
+  --from-literal=Setup__AdminPassword="..."
+helm install erp deploy/helm/bagus-erp --set image.web=... --set image.worker=... --set ingress.host=erp.example.com
+```
+
+Build and push the images first; there are no public ones.
+
+## More than one node
+
+- **Sticky sessions.** A screen keeps a live connection to one node. The load balancer must send a browser to the same node.
+- **Shared folders.** `DataProtection:Path` must be the same folder on every node, and so must `Storage:Path` when files are on disk.
+- **Worker.** Set `Workers:Enabled=false` on the web nodes and run `BagusErp.Worker`. Running several is safe: each event is claimed by one of them.
+- **Live updates.** Every web node follows the event table, so no SignalR backplane is needed.
+- **Cache.** Use `Fusion` with Redis.
+
+## Health and monitoring
+
+| Address | Meaning |
+| --- | --- |
+| `/health/live` | The process answers |
+| `/health/ready` | The database answers |
+
+Logs go to standard output. Set `OTEL_EXPORTER_OTLP_ENDPOINT` for traces and metrics. Watch the number of events with status `DeadLetter` in the `outbox` table.
+
+## Backup and restore
+
+Back up three things together: the database, the file storage, and the `DataProtection:Path` folder (without it everyone has to sign in again).
+
+```bash
+pg_dump -Fc bagus > bagus-$(date +%F).dump
+pg_restore --clean --if-exists -d bagus bagus-2026-12-16.dump
+```
+
+A backup counts only after a test restore. After restoring, open the trial balance and run the audit trail check.
+
+## Upgrades
+
+1. Read [CHANGELOG.md](../../CHANGELOG.md) and make a backup.
+2. Try the new version on a copy of the database.
+3. Replace the program and start it. Migrations run automatically.
+
+Migrations only go forward. To go back, restore the backup.
+
+## Security checklist
+
+- HTTPS only, database not reachable from outside.
+- The first administrator password changed, demo mode off.
+- Secrets in environment variables or a secret store, not in files under source control.
+- `Plugins:Trusted` lists only plugins you reviewed.
+- Multi-factor sign-in and single sign-on are not built in yet. Until they are, limit access with a VPN or an identity-aware proxy when the server faces the internet.

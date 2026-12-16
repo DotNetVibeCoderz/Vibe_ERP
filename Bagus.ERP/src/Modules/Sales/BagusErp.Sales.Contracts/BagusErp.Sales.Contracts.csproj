@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Contracts other modules use to talk to the Sales module of Bagus ERP.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Kernel/BagusErp.Abstractions/BagusErp.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

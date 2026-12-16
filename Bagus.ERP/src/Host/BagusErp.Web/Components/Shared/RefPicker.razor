@@ -1,0 +1,38 @@
+@inherits ErpPage
+<MudAutocomplete T="LookupItem" Value="_value" ValueChanged="SetAsync" SearchFunc="FindAsync" ToStringFunc="Label_" Label="@Label" Required="Required" ReadOnly="ReadOnly" Clearable="!ReadOnly && !Required"
+    Margin="Margin.Dense" Variant="Variant.Outlined" DebounceInterval="200" MaxItems="20" ResetValueOnEmptyText Strict="false" ShowProgressIndicator aria-label="@(Label ?? AriaLabel)" ProgressIndicatorInPopoverTemplate="null">
+    <NoItemsTemplate><div class="pad quiet">@T("Nothing found. Try another word.")</div></NoItemsTemplate>
+</MudAutocomplete>
+@code {
+    [Parameter, EditorRequired] public string Type { get; set; } = "";
+    [Parameter] public bool ByCode { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    private LookupItem? _value;
+    private static string? Label_(LookupItem? x) => x is null ? null : x.Code == x.Name ? x.Code : $"{x.Code} · {x.Name}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.IsNullOrEmpty(Value)) _value = null;
+        else if (ByCode) { if (_value?.Code != Value) _value = new(Guid.Empty, Value, Value); }
+        else if (Guid.TryParse(Value, out var id) && _value?.Id != id)
+        {
+            if (id == Guid.Empty) { _value = null; return; }
+            if (Ui.Name(id) is null) await Ui.Run(async sp => { await Ui.LoadNamesAsync(sp, [(Type, id)]); return true; });
+            _value = Ui.Name(id);
+        }
+    }
+
+    private async Task<IEnumerable<LookupItem>> FindAsync(string? text, CancellationToken ct) => await Ui.Run(sp => sp.GetRequiredService<EntityService>().LookupAsync(Type, _value is not null && text == $"{_value.Code} · {_value.Name}" ? null : text, 20, ct));
+
+    private Task SetAsync(LookupItem? x)
+    {
+        _value = x;
+        if (x is not null && !ByCode) Ui.Remember(x);
+        return ValueChanged.InvokeAsync(x is null ? null : ByCode ? x.Code : x.Id.ToString());
+    }
+}

@@ -1,0 +1,61 @@
+# Publishes Bagus ERP. Push a tag `bagus-erp-v<version>`, for example bagus-erp-v0.1.0.
+# The prefix is needed because this is a monorepo. Nothing is published until the whole CI workflow is green.
+# A manual run is a dry run: it tests, packs and checks, and publishes nothing.
+# Needs the repository secret NUGET_API_KEY.
+name: Bagus ERP release
+on:
+  push: { tags: ["bagus-erp-v*"] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: bagus-erp-release, cancel-in-progress: false }
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs: { version: "${{ steps.v.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        working-directory: Bagus.ERP
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_NAME" != "bagus-erp-v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $version in Directory.Build.props"; exit 1
+          fi
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: version
+    uses: ./.github/workflows/bagus-erp-ci.yml
+
+  publish:
+    needs: [version, ci]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { VERSION: "${{ needs.version.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Bagus.ERP/global.json }
+      - uses: actions/download-artifact@v8
+        with: { name: bagus-erp-packages, path: packages }
+      - name: Check the packages
+        run: |
+          ls -l packages
+          test -z "$(ls packages | grep -v "\.$VERSION\.nupkg$")"
+      - name: Push to nuget.org
+        if: github.event_name == 'push'
+        env: { NUGET_API_KEY: "${{ secrets.NUGET_API_KEY }}" }
+        run: |
+          test -n "$NUGET_API_KEY" || { echo "::error::the secret NUGET_API_KEY is not set"; exit 1; }
+          for p in packages/*.nupkg; do
+            dotnet nuget push "$p" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+      - name: Create the GitHub release
+        if: github.event_name == 'push'
+        working-directory: Bagus.ERP
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          awk -v v="## [$VERSION]" 'index($0,v)==1{f=1;next} /^## \[/{f=0} f' CHANGELOG.md > /tmp/notes.md
+          gh release create "$GITHUB_REF_NAME" ../packages/*.nupkg --title "Bagus ERP $VERSION" --notes-file /tmp/notes.md

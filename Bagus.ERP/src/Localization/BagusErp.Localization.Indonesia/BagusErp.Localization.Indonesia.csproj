@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Indonesian tax and payroll for Bagus ERP: PPN, PPh 21, BPJS and e-Faktur XML.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
+    <ProjectReference Include="../../Modules/Finance/BagusErp.Finance.Contracts/BagusErp.Finance.Contracts.csproj" />
+    <ProjectReference Include="../../Modules/Hr/BagusErp.Hr.Contracts/BagusErp.Hr.Contracts.csproj" />
+    <ProjectReference Include="../../Modules/Sales/BagusErp.Sales.Contracts/BagusErp.Sales.Contracts.csproj" />
+  </ItemGroup>
+</Project>

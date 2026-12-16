@@ -1,0 +1,34 @@
+@page "/reports"
+@page "/reports/{Key}"
+@inherits ErpPage
+<PageTitle>@T(_model?.Title ?? "Reports") · Bagus ERP</PageTitle>
+@if (Key is null)
+{
+    <div class="head"><h1>@T("Reports")</h1><span class="grow"></span>@if (Ui.Can("platform.reports.update")) { <MudButton Href="/report-designer" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Add">@T("Design a report")</MudButton> }</div>
+    @foreach (var g in _list.GroupBy(x => x.Group)) { <section class="card pad"><h2>@T(g.Key)</h2><div class="links">@foreach (var r in g) { <a href="/reports/@r.Key">@T(r.Title)</a> }</div></section> }
+    return;
+}
+<nav class="crumb"><a href="/reports">@T("Reports")</a></nav>
+<div class="head"><h1>@T(_model?.Title ?? "Report")</h1><span class="grow"></span><PeriodPicker From="_from" To="_to" Changed="p => { (_from, _to) = p; return LoadAsync(); }" />
+    <MudMenu Label="@T("Export")" StartIcon="@Icons.Material.Outlined.Download" Variant="Variant.Outlined" Dense>
+        @foreach (var f in new[] { "Pdf", "Xlsx", "Csv" }) { <MudMenuItem Href="@($"/api/v1/reports/{Key}/export?format={f}&from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}")" ForceLoad>@(f == "Xlsx" ? "Excel" : f.ToUpperInvariant())</MudMenuItem> }
+    </MudMenu></div>
+@if (_model is not null) { <section class="card"><DataTable Model="_model" /></section> }
+@code {
+    [Parameter] public string? Key { get; set; }
+    private TableModel? _model; private DateOnly _from, _to; private string? _loaded;
+    private List<(string Key, string Title, string Group)> _list = [];
+    protected override void OnInitialized() => (_from, _to) = PeriodPicker.Default;
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded == (Key ?? "")) return;
+        (_loaded, _model) = (Key ?? "", null);
+        if (Key is not null) { await LoadAsync(); return; }
+        await Ui.Try(async sp =>
+        {
+            _list = [.. sp.GetServices<IReportProvider>().Where(p => Ui.Can(p.Permission)).Select(p => (p.Key, p.Title, p.Permission.Split('.')[0] switch { "finance" => "Finance", "sales" => "Sales", "inventory" => "Inventory", "purchasing" => "Purchasing", "manufacturing" => "Manufacturing", "hr" => "Human resources", "ai" => "Artificial intelligence", _ => "Other" }))];
+            _list.AddRange((await sp.GetRequiredService<ReportEngine>().SavedAsync()).Select(r => (r.Id.ToString(), r.Name, "Your reports")));
+        });
+    }
+    private Task LoadAsync() => Ui.Try(async sp => _model = await sp.GetRequiredService<BagusErp.Kernel.Api.ReportRunner>().RunAsync(Key!, _from, _to));
+}

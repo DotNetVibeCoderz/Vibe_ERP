@@ -1,0 +1,88 @@
+# Deployment
+
+| Ukuran | Bentuk |
+| --- | --- |
+| Kecil | Satu server: web dengan worker di dalamnya, PostgreSQL, reverse proxy |
+| Menengah | Dua node web atau lebih, worker terpisah, basis data terpisah, Redis atau Valkey |
+| Besar | Kubernetes dengan Helm chart dan basis data terkelola |
+
+Yang sudah dicoba: hasil publish berjalan di mode produksi dengan PostgreSQL, worker terpisah mengirimkan event, dan Helm chart lolos `helm lint` serta bisa dirender. Image Docker, berkas compose, unit systemd, dan klaster sungguhan belum pernah dijalankan.
+
+## Docker Compose
+
+```bash
+cd deploy/docker
+cp .env.example .env      # isi kata sandinya
+docker compose up -d --build
+```
+
+Perintah ini menjalankan web, worker, PostgreSQL, Valkey, dan Caddy yang melayani HTTPS. Dengan `SITE_ADDRESS=localhost`, peramban akan memperingatkan soal sertifikat lokal. Gunakan nama domain publik yang mengarah ke server untuk mendapat sertifikat resmi.
+
+## Layanan Linux
+
+```bash
+dotnet publish src/Host/BagusErp.Web -c Release -o /opt/bagus-erp
+sudo cp deploy/systemd/bagus-erp.service /etc/systemd/system/
+sudo systemctl enable --now bagus-erp
+```
+
+Pasang Nginx, Caddy, atau Apache di depannya untuk HTTPS. Proxy harus meneruskan WebSocket serta header `X-Forwarded-For` dan `X-Forwarded-Proto`.
+
+## Windows dan IIS
+
+Pasang .NET 10 Hosting Bundle, publish web-nya, lalu arahkan situs ke folder hasilnya. Aktifkan fitur WebSocket. Atur application pool ke *No Managed Code*, start mode *AlwaysRunning*, dan idle time-out `0` supaya pekerjaan latar terus berjalan. Beri akun pool akses tulis ke `App_Data`.
+
+## Kubernetes
+
+```bash
+kubectl create secret generic bagus-erp \
+  --from-literal=ConnectionStrings__Default="Host=...;Database=bagus;Username=...;Password=..." \
+  --from-literal=Setup__AdminPassword="..."
+helm install erp deploy/helm/bagus-erp --set image.web=... --set image.worker=... --set ingress.host=erp.example.com
+```
+
+Bangun dan unggah image-nya lebih dulu; belum ada image publik.
+
+## Lebih dari satu node
+
+- **Sticky session.** Layar menjaga koneksi langsung ke satu node. Load balancer harus mengirim satu peramban ke node yang sama.
+- **Folder bersama.** `DataProtection:Path` harus folder yang sama di semua node. Begitu pula `Storage:Path` bila berkas disimpan di disk.
+- **Worker.** Atur `Workers:Enabled=false` pada node web dan jalankan `BagusErp.Worker`. Menjalankan beberapa worker aman: setiap event hanya diambil satu worker.
+- **Pembaruan langsung.** Setiap node web mengikuti tabel event sendiri, jadi backplane SignalR tidak diperlukan.
+- **Cache.** Gunakan `Fusion` dengan Redis.
+
+## Kesehatan dan pemantauan
+
+| Alamat | Arti |
+| --- | --- |
+| `/health/live` | Proses menjawab |
+| `/health/ready` | Basis data menjawab |
+
+Log ditulis ke keluaran standar. Isi `OTEL_EXPORTER_OTLP_ENDPOINT` untuk trace dan metrik. Pantau jumlah event berstatus `DeadLetter` di tabel `outbox`.
+
+## Cadangan dan pemulihan
+
+Cadangkan tiga hal bersamaan: basis data, penyimpanan berkas, dan folder `DataProtection:Path` (tanpa folder ini semua orang harus masuk ulang).
+
+```bash
+pg_dump -Fc bagus > bagus-$(date +%F).dump
+pg_restore --clean --if-exists -d bagus bagus-2026-12-16.dump
+```
+
+Cadangan baru bisa dipercaya setelah pernah dicoba dipulihkan. Setelah memulihkan, buka neraca saldo dan jalankan verifikasi jejak audit.
+
+## Memperbarui versi
+
+1. Baca [CHANGELOG.md](../../CHANGELOG.md) dan buat cadangan.
+2. Coba versi baru pada salinan basis data.
+3. Ganti programnya lalu jalankan. Migrasi berjalan otomatis.
+
+Migrasi hanya berjalan maju. Untuk kembali ke versi lama, pulihkan cadangan.
+
+## Daftar periksa keamanan
+
+- Hanya HTTPS, dan basis data tidak terjangkau dari luar.
+- Kata sandi administrator pertama sudah diganti, mode demo mati.
+- Rahasia disimpan di variabel lingkungan atau penyimpanan rahasia, bukan di berkas yang masuk kontrol versi.
+- `Plugins:Trusted` hanya berisi plugin yang sudah Anda periksa.
+- Autentikasi multi-faktor dan single sign-on belum tersedia. Sementara itu, batasi akses dengan VPN atau identity-aware proxy bila server menghadap internet.

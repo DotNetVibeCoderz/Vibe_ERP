@@ -1,0 +1,36 @@
+@page "/"
+@page "/dashboards/{Key}"
+@inherits ErpPage
+<PageTitle>@(_model is null ? "Bagus ERP" : T(_model.Title) + " · Bagus ERP")</PageTitle>
+<div class="head"><h1>@(_model is null ? T("Dashboard") : T(_model.Title))</h1><span class="grow"></span>
+    <PeriodPicker From="_from" To="_to" Changed="SetAsync" />
+    @if (_model is not null)
+    {
+        <MudMenu Label="@T("Export")" StartIcon="@Icons.Material.Outlined.Download" Variant="Variant.Outlined" Dense>
+            <MudMenuItem Href="@Export("Pdf")" ForceLoad>PDF (.pdf)</MudMenuItem><MudMenuItem Href="@Export("Xlsx")" ForceLoad>Excel (.xlsx)</MudMenuItem>
+        </MudMenu>
+    }
+</div>
+@if (_none) { <div class="empty"><p>@T("Your role has no dashboard. Use the menu to open your work.")</p></div> }
+@if (_model is { } m)
+{
+    <div class="kpis">@foreach (var k in m.Kpis) {
+        <a class="kpi" href="@(k.Href ?? "#")"><span>@T(k.Label)</span><strong title="@k.Value.ToString(k.Format)">@(k.Format == "N0" ? Services.Ui.Short(k.Value) : k.Value.ToString(k.Format))</strong>@if (k.Change is { } c) { <small class="@(c >= 0 ? "up" : "down")">@(c >= 0 ? "▲" : "▼") @Math.Abs(c).ToString("P1") <i>@T("vs previous period")</i></small> }</a> }</div>
+    <div class="charts">@foreach (var (c, i) in m.Charts.Select((c, i) => (c, i))) { <ChartCard @key="(Key, i)" Model="c" Class="@(c.Kind is ChartKind.Area or ChartKind.Line && i == 0 ? "wide" : "")" /> }</div>
+    @foreach (var t in m.Tables) { <section class="card"><header><h2>@T(t.Title)</h2></header><DataTable Model="t" Max="50" /></section> }
+}
+@code {
+    [Parameter] public string? Key { get; set; }
+    private DashboardModel? _model; private bool _none; private DateOnly _from, _to; private string? _key, _loaded;
+    private string Export(string f) => $"/api/v1/dashboards/{_key}/export?format={f}&from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}";
+    protected override void OnInitialized() => (_from, _to) = PeriodPicker.Default;
+    protected override Task OnParametersSetAsync() { if (_loaded == (Key ?? "/")) return Task.CompletedTask; _loaded = Key ?? "/"; return LoadAsync(); }
+    private Task SetAsync((DateOnly, DateOnly) p) { (_from, _to) = p; return LoadAsync(); }
+    private Task LoadAsync() => Ui.Try(async sp =>
+    {
+        var s = sp.GetRequiredService<DashboardService>();
+        _key = Key ?? (await s.ListAsync()).FirstOrDefault().Key;
+        _none = _key is null;
+        _model = _none ? null : await s.BuildAsync(_key!, _from, _to);
+    });
+}

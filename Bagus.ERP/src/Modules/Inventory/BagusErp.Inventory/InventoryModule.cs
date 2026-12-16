@@ -1,0 +1,38 @@
+using BagusErp.Abstractions;
+using BagusErp.Inventory.Application;
+using BagusErp.Inventory.Contracts;
+using BagusErp.Inventory.Domain;
+using BagusErp.Kernel;
+using BagusErp.Kernel.Reporting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+
+namespace BagusErp.Inventory;
+
+public sealed class InventoryModule : IErpModule
+{
+    public ModuleManifest Manifest { get; } = new("inventory", "Inventory", "0.1.0", "finance") { Icon = "Inventory2", Order = 40 };
+
+    public void ConfigureServices(IServiceCollection s, IConfiguration config)
+    {
+        s.AddScoped<IStockLedger, StockLedger>().AddScoped<InventoryQueries>().AddScoped<IItemCatalog>(sp => sp.GetRequiredService<InventoryQueries>()).AddScoped<IStockQueries>(sp => sp.GetRequiredService<InventoryQueries>());
+        s.AddDocumentHandler<StockTransfer, StockTransferHandler>().AddDocumentHandler<StockCount, StockCountHandler>().AddRecordRule<Item, ItemRule>();
+        const string read = "inventory.reports.read";
+        s.AddReport<InventoryQueries>("stock-valuation", "Stock valuation", read, (r, f, t, c) => r.ValuationAsync(f, t, c));
+        s.AddReport<InventoryQueries>("stock-card", "Stock card", read, (r, f, t, c) => r.StockCardAsync(f, t, c));
+        s.AddReport<InventoryQueries>("reorder", "Items to reorder", read, (r, _, _, c) => r.ReorderAsync(c));
+        s.AddDashboard<InventoryQueries>("inventory", "Inventory", read, 40, (r, f, t, c) => r.DashboardAsync(f, t, c));
+    }
+
+    public void ConfigureModel(ModelBuilder m)
+    {
+        m.Entity<StockMove>(b => { b.ToTable("stock_moves"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId, x.BatchNo }); b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Date }); b.HasIndex(x => x.SourceId); });
+        m.Entity<StockBalance>(b => { b.ToTable("stock_balances"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId }).IsUnique(); });
+        m.Entity<StockLayer>(b => { b.ToTable("stock_layers"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId, x.Remaining }); b.HasIndex(x => x.MoveId); });
+    }
+
+    public void MapEndpoints(IEndpointRouteBuilder r) => r.MapGet("/inventory/levels", (IStockQueries q, ErpContext c, Guid? warehouseId, CancellationToken ct) => { c.Require("inventory.reports.read"); return q.LevelsAsync(warehouseId, ct); }).WithTags("Inventory").WithSummary("Current stock per item and warehouse");
+}
