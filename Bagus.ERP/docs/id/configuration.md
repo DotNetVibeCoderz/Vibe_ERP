@@ -72,7 +72,7 @@ Storage__Azure__ConnectionString=...
 Storage__Azure__Container=bagus
 ```
 
-Sudah diuji terhadap Azure Blob Storage, MinIO, dan server Ceph. AWS S3 sendiri belum dicoba. Untuk server yang kompatibel, `ServiceUrl` adalah alamat tanpa nama bucket.
+Sudah diuji terhadap Azure Blob Storage, server Ceph, dan Versity S3 Gateway. AWS S3 sendiri belum dicoba. Untuk server yang kompatibel, `ServiceUrl` adalah alamat tanpa nama bucket.
 
 ## Single sign-on
 

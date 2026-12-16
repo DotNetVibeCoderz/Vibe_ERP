@@ -10,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace BagusErp.Tests;
 
-/// <summary>Real services instead of fakes. CI starts MinIO, Azurite, ClamAV and Mailpit; each test is skipped when its variable is not set.</summary>
+/// <summary>Real services instead of fakes. CI starts an S3 gateway, Azurite, ClamAV and Mailpit; each test is skipped when its variable is not set.</summary>
 public class ServiceTests
 {
     private static string Need(string name)

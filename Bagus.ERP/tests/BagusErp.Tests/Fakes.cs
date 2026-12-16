@@ -57,7 +57,7 @@ public sealed class FakeSmtp : FakeServer
             if (verb != "DATA") { await w.WriteLineAsync("250 ok"); continue; }
             await w.WriteLineAsync("354 go on");
             var data = new StringBuilder();
-            while (await r.ReadLineAsync() is { } l && l != ".") data.AppendLine(l);
+            while (await r.ReadLineAsync() is { } l && l != ".") data.Append(l).Append("\r\n");
             if (Interlocked.Decrement(ref FailNext) >= 0) { await w.WriteLineAsync("451 try later"); continue; }
             lock (Mails) Mails.Add(([.. to], data.ToString()));
             await w.WriteLineAsync("250 stored");

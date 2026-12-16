@@ -72,7 +72,7 @@ Storage__Azure__ConnectionString=...
 Storage__Azure__Container=bagus
 ```
 
-Tested against Azure Blob Storage, MinIO and a Ceph server. AWS S3 itself has not been tried. With a compatible server, `ServiceUrl` is the address without the bucket name.
+Tested against Azure Blob Storage, a Ceph server and Versity S3 Gateway. AWS S3 itself has not been tried. With a compatible server, `ServiceUrl` is the address without the bucket name.
 
 ## Single sign-on
 

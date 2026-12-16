@@ -11,7 +11,7 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Lists | Sort, filter, group and page per column, continuous scrolling, export with the same filter | Tests on three databases, browser test |
 | Sign-in | Second factor, recovery codes, OIDC, lockout | Host tests with a fake provider; second factor also in the browser |
 | E-mail, schedules | Notifications and scheduled reports over SMTP | Fake server; Mailpit in CI |
-| File storage | Disk, S3, Azure; ClamAV check | Azure Blob Storage, a Ceph server; MinIO, Azurite and ClamAV in CI |
+| File storage | Disk, S3, Azure; ClamAV check | Azure Blob Storage, a Ceph server; Versity S3 Gateway, Azurite and ClamAV in CI |
 | Containers | Images build, Compose starts and answers | CI |
 | Kernel | Document lifecycle, approval, numbering without gaps, concurrency, audit chain, outbox, tenant and company isolation | Flow tests |
 | Finance | Journals, receivables, payables, payments, exchange differences, assets, budgets, bank statements, period closing, statements | Flow tests, books reconcile on sample data |
