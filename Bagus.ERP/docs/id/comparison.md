@@ -19,7 +19,7 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Termin cicilan, surat penagihan, permintaan pembayaran | ✅ | ✅ | ✅ | |
 | Aturan pencocokan bank dan berkas pembayaran massal | ✅ | ✅ | 🔶 | Aturan dan daftar transfer untuk diekspor; belum ada format berkas khusus bank |
 | Pinjaman, garansi bank, pemegang saham | ✅ | ✅ | ✅ | |
-| Pembayaran daring (QRIS, virtual account, kartu) | ✅ | ✅ | 🔶 | Tautan bayar dan konfirmasi bertanda tangan; penyedia lewat plugin |
+| Pembayaran daring (QRIS, virtual account, kartu) | ✅ | ✅ | ✅ | Midtrans, Xendit, DOKU, Duitku, dan iPaymu sudah tersedia; lainnya lewat plugin |
 | Klaim biaya dan uang muka karyawan | ✅ | ✅ | ✅ | |
 | Pelaporan ESG | ✅ | ⬜ | ⬜ | Nanti |
 ## Penjualan dan CRM

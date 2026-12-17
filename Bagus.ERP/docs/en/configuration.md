@@ -148,5 +148,21 @@ Readings are summed up per hour and device, and raw readings older than `Iot__Ke
 
 - `finance.reminder-days` (parameter): days after the due date at which customers are reminded by e-mail, for example `3, 14, 30`. Each invoice gets each level once. Needs e-mail; a customer can be switched off with **Send payment reminders**.
 - `finance.transfer-instructions` (parameter): the text on the payment page, such as bank and account number.
-- `Payments:Secret` (setting, at least 16 characters): signs confirmations sent to `POST /api/v1/pay/callback/signed`. The header `X-Signature` is the hex HMAC-SHA256 of the body `{"token": "...", "amount": 100000, "reference": "..."}`. A plugin can add a provider of its own by implementing `IPaymentGateway`. No provider (Xendit, Midtrans and others) is included or tested.
+- `Payments:Secret` (setting, at least 16 characters): signs confirmations sent to `POST /api/v1/pay/callback/signed`. The header `X-Signature` is the hex HMAC-SHA256 of the body `{"token": "...", "amount": 100000, "reference": "..."}`. A plugin can add a provider of its own by implementing `IPaymentGateway`.
+
+### Indonesian payment services
+
+Five services are built in. Each is offered once its keys are set; on a payment request, **Payment service** takes its code. They use the sandbox unless `Production` is `true`, take Rupiah only, and the page of the service shows every method it offers (virtual accounts, QRIS, e-wallets, cards, convenience stores). Point the notification (webhook) of the service to `{App:BaseUrl}/api/v1/pay/callback/{code}`; Duitku and iPaymu are told this address with each link.
+
+| Service | Code | Settings | How a confirmation is checked |
+| --- | --- | --- | --- |
+| Midtrans (Snap) | `midtrans` | `Payments__Midtrans__ServerKey`, `SignatureKey` (since October 2026 a key of its own; defaults to the server key), `PreviousSignatureKey` while rotating | SHA-512 signature of the notification |
+| Xendit (Invoices) | `xendit` | `Payments__Xendit__SecretKey`, `CallbackToken` (the verification token of the webhook settings) | Callback token in `x-callback-token` |
+| DOKU (Checkout) | `doku` | `Payments__Doku__ClientId`, `SecretKey` | HMAC-SHA256 signature of the headers and body |
+| Duitku (POP) | `duitku` | `Payments__Duitku__MerchantCode`, `ApiKey` | HMAC-SHA256 signature, version 2 |
+| iPaymu | `ipaymu` | `Payments__Ipaymu__Va`, `ApiKey` | The transaction is asked back from iPaymu |
+
+`Payments__{Service}__Production=true` switches to the live service, and `ExpiryDays` (7) sets how long a link stays valid. A confirmation that is genuine but not a payment (pending, expired, failed) is answered and not booked; a payment is booked once, however often it is repeated. Use a clearing account of the service as **Paid into** when the service pays out later, so the receipt and the payout can be matched.
+
+These were tested against fakes that answer like each service, following its documentation of December 2026. They were not run against the sandboxes; try one payment per service in its sandbox before going live.
 - `App:BaseUrl` (setting) is the start of the payment links.

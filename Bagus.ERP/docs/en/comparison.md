@@ -19,7 +19,7 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Payment terms in instalments, reminders (dunning), payment requests | ✅ | ✅ | ✅ | |
 | Bank matching rules and batch payment files | ✅ | ✅ | 🔶 | Rules and a transfer list to export; no bank-specific file formats |
 | Loans, bank guarantees, shareholders | ✅ | ✅ | ✅ | |
-| Online payments (QRIS, virtual account, cards) | ✅ | ✅ | 🔶 | Payment links and signed confirmations; providers through plugins |
+| Online payments (QRIS, virtual account, cards) | ✅ | ✅ | ✅ | Midtrans, Xendit, DOKU, Duitku and iPaymu built in; others through plugins |
 | Expense claims and cash advances | ✅ | ✅ | ✅ | |
 | ESG reporting | ✅ | ⬜ | ⬜ | Later |
 ## Sales and CRM

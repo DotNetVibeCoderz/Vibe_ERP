@@ -16,7 +16,9 @@ using Microsoft.Extensions.Configuration;
 
 namespace BagusErp.Finance.Application;
 
-public sealed record PaymentLinkInfo(Guid RequestId, string Number, string InvoiceNo, string Currency, decimal Amount, string Customer, string? Email, string ReturnUrl);
+/// <param name="Token">The secret of the request; services that need an order number use it, so their confirmation finds the request.</param>
+public sealed record PaymentLinkInfo(Guid RequestId, string Number, string InvoiceNo, string Currency, decimal Amount, string Customer, string? Email, string ReturnUrl, string? Token = null);
+/// <summary>A genuine confirmation. An amount of 0 means the service reported something other than a payment (pending, expired), which is acknowledged and not booked.</summary>
 public sealed record GatewayPayment(string Token, decimal Amount, string Reference);
 
 /// <summary>A payment service such as a card or QRIS provider. Plugins add them; Bagus ERP itself has only <see cref="SignedCallbackGateway"/>.</summary>
@@ -84,7 +86,7 @@ public sealed class PaymentRequestHandler(ErpDbContext db, IEnumerable<IPaymentG
         var own = $"{(config["App:BaseUrl"] ?? "").TrimEnd('/')}/api/v1/pay/{r.Token}";
         var partner = await db.Set<Partner>().AsNoTracking().FirstAsync(p => p.Id == item.PartnerId, ct);
         r.Link = gateways.FirstOrDefault(g => g.Code == r.Gateway) is { } gateway
-            ? await gateway.CreateLinkAsync(new(r.Id, r.DocNo, item.Code, item.Currency, r.Amount, partner.Name, partner.Email, own), ct) ?? own
+            ? await gateway.CreateLinkAsync(new(r.Id, r.DocNo, item.Code, item.Currency, r.Amount, partner.Name, partner.Email, own, r.Token), ct) ?? own
             : own;
     }
 
@@ -96,9 +98,13 @@ public sealed class PaymentLinks(ErpScopeFactory scopes, IEnumerable<IPaymentGat
 {
     private async Task<PaymentRequest?> FindAsync(string token, CancellationToken ct)
     {
-        if (token.Length != 48) return null;
+        if (token.Length is < 30 or > 48 || !token.All(char.IsAsciiHexDigitLower)) return null;
         await using var scope = scopes.CreateSystem();
-        return await scope.ServiceProvider.GetRequiredService<ErpDbContext>().Set<PaymentRequest>().IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(r => r.Token == token && r.Status == DocumentStatus.Posted, ct);
+        var requests = scope.ServiceProvider.GetRequiredService<ErpDbContext>().Set<PaymentRequest>().IgnoreQueryFilters().AsNoTracking().Where(r => r.Status == DocumentStatus.Posted);
+        // Services with short order numbers (DOKU takes 30 characters) send the start of the token: 120 random bits, still unguessable.
+        return token.Length == 48
+            ? await requests.FirstOrDefaultAsync(r => r.Token == token, ct)
+            : await requests.Where(r => r.Token!.StartsWith(token)).Take(2).ToListAsync(ct) is [var only] ? only : null;
     }
 
     public async Task<IResult> PageAsync(string token, CancellationToken ct)
@@ -127,6 +133,8 @@ public sealed class PaymentLinks(ErpScopeFactory scopes, IEnumerable<IPaymentGat
     public async Task<IResult> CallbackAsync(string gatewayCode, HttpRequest request, CancellationToken ct)
     {
         if (gateways.FirstOrDefault(g => g.Code == gatewayCode) is not { } gateway || await gateway.ReadCallbackAsync(request, ct) is not { } paid) return Results.Unauthorized();
+        // Genuine but not a payment, such as pending or expired: answered, so the service stops repeating it, and nothing is booked.
+        if (paid.Amount <= 0) return Results.Ok(new { receipt = (string?)null });
         return Results.Ok(new { receipt = await ConfirmAsync(paid, ct) });
     }
 

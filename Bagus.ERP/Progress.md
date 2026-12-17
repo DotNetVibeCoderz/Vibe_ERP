@@ -50,7 +50,7 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | systemd unit | Never run |
 | Helm chart | `helm lint` and render only |
 | Electronic signatures | Not a certified signature (PSrE); nobody checked them against legal requirements |
-| Payment providers (QRIS, virtual account, cards) | Only the signed confirmation of Bagus ERP itself; no provider is included or tested |
+| Payment services: Midtrans, Xendit, DOKU, Duitku, iPaymu | Tested against fakes built from their documentation (`GatewayTests`); not run against their sandboxes, no real payment made |
 | Desktop application | Tried on Windows with the demo server; macOS and Linux only built |
 | VR in the 3D warehouse | No headset was tried; the walk through the aisles was |
 | Aspire app host | Built, not run (no Docker on the build machine) |
@@ -72,7 +72,7 @@ From `solution-design.md` or the brief · Dari desain atau brief:
 - Attribute-based rules beyond company, branch, field and amount
 - MySQL and Oracle: not planned, see [the decisions](docs/en/architecture.md#decisions)
 - Offline use beyond the till
-- Accounting dimensions beyond cost centers, bank-specific payment files, payment providers, restaurant tables, loyalty in the core
+- Accounting dimensions beyond cost centers, bank-specific payment files, restaurant tables, loyalty in the core
 - Average rates and a translation reserve in consolidation; public holidays in the production schedule; PDF files from own print templates (they print through the browser)
 - A separate time-series database: readings are summed up per hour instead; reinforcement learning lost in the reorder lab
 - Rust: not needed so far, see [the decisions](docs/en/architecture.md#decisions)
@@ -97,7 +97,7 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 
 | Area | Missing · Belum ada |
 | --- | --- |
-| Finance | Accounting dimensions beyond cost centers, payment providers, bank-specific files |
+| Finance | Accounting dimensions beyond cost centers, bank-specific files |
 | Sales | Loyalty in the core, restaurant |
 | Supply chain | Packing step, consignment |
 | Production | Procedures (documents of how work is done) |

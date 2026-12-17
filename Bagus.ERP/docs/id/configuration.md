@@ -148,5 +148,21 @@ Bacaan dirangkum per jam dan perangkat, lalu bacaan mentah yang lebih tua dari `
 
 - `finance.reminder-days` (parameter): hari setelah jatuh tempo saat pelanggan diingatkan lewat email, misalnya `3, 14, 30`. Setiap faktur mendapat setiap tingkat sekali. Perlu email; pelanggan bisa dikecualikan dengan **Kirim pengingat pembayaran**.
 - `finance.transfer-instructions` (parameter): teks di halaman pembayaran, misalnya bank dan nomor rekening.
-- `Payments:Secret` (setelan, minimal 16 karakter): menandatangani konfirmasi ke `POST /api/v1/pay/callback/signed`. Header `X-Signature` berisi HMAC-SHA256 heksadesimal dari isi `{"token": "...", "amount": 100000, "reference": "..."}`. Plugin bisa menambah penyedia sendiri dengan `IPaymentGateway`. Belum ada penyedia (Xendit, Midtrans, dan lainnya) yang disertakan atau diuji.
+- `Payments:Secret` (setelan, minimal 16 karakter): menandatangani konfirmasi ke `POST /api/v1/pay/callback/signed`. Header `X-Signature` berisi HMAC-SHA256 heksadesimal dari isi `{"token": "...", "amount": 100000, "reference": "..."}`. Plugin bisa menambah penyedia sendiri dengan `IPaymentGateway`.
+
+### Layanan pembayaran Indonesia
+
+Lima layanan sudah tersedia. Masing-masing muncul setelah kuncinya diisi; pada permintaan pembayaran, **Layanan pembayaran** diisi dengan kodenya. Semuanya memakai sandbox kecuali `Production` bernilai `true`, hanya menerima Rupiah, dan halaman layanan menampilkan semua metodenya (virtual account, QRIS, dompet digital, kartu, gerai ritel). Arahkan notifikasi (webhook) layanan ke `{App:BaseUrl}/api/v1/pay/callback/{kode}`; untuk Duitku dan iPaymu alamat ini dikirim bersama setiap tautan.
+
+| Layanan | Kode | Setelan | Cara konfirmasi diperiksa |
+| --- | --- | --- | --- |
+| Midtrans (Snap) | `midtrans` | `Payments__Midtrans__ServerKey`, `SignatureKey` (sejak Oktober 2026 kunci tersendiri; bawaannya sama dengan server key), `PreviousSignatureKey` saat rotasi | Tanda tangan SHA-512 notifikasi |
+| Xendit (Invoices) | `xendit` | `Payments__Xendit__SecretKey`, `CallbackToken` (verification token di pengaturan webhook) | Token di `x-callback-token` |
+| DOKU (Checkout) | `doku` | `Payments__Doku__ClientId`, `SecretKey` | Tanda tangan HMAC-SHA256 header dan isi |
+| Duitku (POP) | `duitku` | `Payments__Duitku__MerchantCode`, `ApiKey` | Tanda tangan HMAC-SHA256 versi 2 |
+| iPaymu | `ipaymu` | `Payments__Ipaymu__Va`, `ApiKey` | Transaksi ditanyakan kembali ke iPaymu |
+
+`Payments__{Layanan}__Production=true` beralih ke layanan sungguhan, dan `ExpiryDays` (7) mengatur masa berlaku tautan. Konfirmasi yang sah tetapi bukan pembayaran (pending, kedaluwarsa, gagal) dijawab dan tidak dibukukan; pembayaran dibukukan sekali, berapa kali pun dikirim ulang. Pakai akun kliring layanan sebagai **Dibayar ke** bila layanan mencairkan dana belakangan, supaya penerimaan dan pencairan bisa dicocokkan.
+
+Kelimanya diuji terhadap tiruan yang menjawab seperti tiap layanan, mengikuti dokumentasinya per Desember 2026. Belum dijalankan terhadap sandbox; coba satu pembayaran per layanan di sandbox-nya sebelum dipakai sungguhan.
 - `App:BaseUrl` (setelan) adalah awal tautan pembayaran.

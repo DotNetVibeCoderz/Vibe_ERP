@@ -22,6 +22,13 @@ public sealed class FinanceModule : IErpModule
         s.AddDocumentHandler<VehicleLog, VehicleLogHandler>().AddScoped<FleetQueries>();
         s.AddReport<FleetQueries>("fleet-costs", "Vehicle costs", "finance.vehicles.read", (r, f, t, c) => r.CostsAsync(f, t, c));
         s.AddDocumentHandler<PaymentRequest, PaymentRequestHandler>().AddSingleton<IPaymentGateway, SignedCallbackGateway>().AddSingleton<PaymentLinks>();
+        // Indonesian payment services, each only when its keys are set.
+        s.AddHttpClient(Application.Gateways.GatewayBase.Client);
+        if (config["Payments:Midtrans:ServerKey"] is { Length: > 0 }) s.AddSingleton<IPaymentGateway, Application.Gateways.MidtransGateway>();
+        if (config["Payments:Xendit:SecretKey"] is { Length: > 0 }) s.AddSingleton<IPaymentGateway, Application.Gateways.XenditGateway>();
+        if (config["Payments:Doku:ClientId"] is { Length: > 0 }) s.AddSingleton<IPaymentGateway, Application.Gateways.DokuGateway>();
+        if (config["Payments:Duitku:MerchantCode"] is { Length: > 0 }) s.AddSingleton<IPaymentGateway, Application.Gateways.DuitkuGateway>();
+        if (config["Payments:Ipaymu:Va"] is { Length: > 0 }) s.AddSingleton<IPaymentGateway, Application.Gateways.IpaymuGateway>();
         s.AddDocumentHandler<Loan, LoanHandler>().AddScoped<LoanService>();
         s.AddReport<LoanService>("shareholders", "Shareholder register", "finance.shareholders.read", (r, _, _, c) => r.RegisterAsync(c));
         s.AddReport<LoanService>("bank-guarantees", "Bank guarantees in force", "finance.bank-guarantees.read", (r, _, t, c) => r.GuaranteesAsync(t, c));
