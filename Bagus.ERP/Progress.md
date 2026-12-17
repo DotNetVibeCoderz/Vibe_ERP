@@ -68,7 +68,7 @@ Templates, extension points, the developer CLI, Bagus App Generator and the work
 | Custom Development Gallery, web (Blazor) and desktop (Avalonia) | ⬜ |
 | Bagus App Generator (BagusAppGen) with *Jack - The Code Bender* | 🔶 Runs on Windows; 28 tests, live runs with Claude, Azure OpenAI and DeepSeek. Not yet: packages per OS in the release, a check on macOS and Linux |
 | Visual workflow designer (like Nintex, K2, n8n) for web, VS Code and Visual Studio | 🔶 Web canvas, graph engine (branches, parallel, loops, waiting, sub-workflows), tasks for people with reminders and escalation, connections, incoming webhooks, AI step, try with sample results, run view, six ready-made workflows, `bagus workflow design`, Bagus App Generator. Tasks for a user's manager, runs per record on record pages. 26 tests, among them 300 runs that wait for the same moment and continue in 2.9 s on SQLite, and a browser check of the purchase approval from start to the second task. Not yet: the VS Code and Visual Studio extensions |
-| VS Code extension | ⬜ |
+| VS Code extension | 🔶 Sites, data browser with editable records, functions, workflow designer (the canvas of the web app), events with retry, plugins, project commands, debugging a plugin, snippets, suggestions, schemas and rule warnings. 12 tests in a real VS Code against the demo; screenshots checked. Not yet: published on the Marketplace, a check of debugging with the C# extension |
 | Visual Studio extension | ⬜ |
 
 ### Compared with Odoo and ERPNext · Dibanding Odoo dan ERPNext (0.5 - 0.8)

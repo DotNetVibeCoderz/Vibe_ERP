@@ -1,0 +1,1 @@
+{ "language": "C#", "kind": "plugin", "plugin": "Sample", "build": "dotnet build", "test": "dotnet test", "run": "bagus dev", "deploy": "bagus plugin deploy" }

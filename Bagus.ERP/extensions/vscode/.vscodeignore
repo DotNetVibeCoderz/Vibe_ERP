@@ -1,0 +1,10 @@
+src/**
+node_modules/**
+dist/test/**
+**/*.map
+build.mjs
+tsconfig.json
+.vscode-test/**
+test-workspace/**
+.gitignore
+*.vsix

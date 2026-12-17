@@ -1,0 +1,136 @@
+{
+  "name": "bagus-erp",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.3.0",
+  "publisher": "GravicodeStudios",
+  "license": "Apache-2.0",
+  "icon": "media/icon.png",
+  "repository": { "type": "git", "url": "https://github.com/DotNetVibeCoderz/Vibe_ERP", "directory": "Bagus.ERP/extensions/vscode" },
+  "homepage": "https://github.com/DotNetVibeCoderz/Vibe_ERP/tree/main/Bagus.ERP",
+  "engines": { "vscode": "^1.95.0" },
+  "categories": ["Programming Languages", "Snippets", "Debuggers", "Other"],
+  "keywords": ["erp", "bagus", "workflow", "plugin", "indonesia"],
+  "main": "./dist/extension.js",
+  "l10n": "./l10n",
+  "activationEvents": ["workspaceContains:**/bagus.json", "workspaceContains:**/*.workflow.json", "onFileSystem:bagus-erp"],
+  "capabilities": { "untrustedWorkspaces": { "supported": "limited", "description": "%untrusted%" } },
+  "contributes": {
+    "viewsContainers": { "activitybar": [{ "id": "bagus", "title": "Bagus ERP", "icon": "media/activity.svg" }] },
+    "views": {
+      "bagus": [
+        { "id": "bagusSites", "name": "%view.sites%" },
+        { "id": "bagusData", "name": "%view.data%" },
+        { "id": "bagusExtensions", "name": "%view.extensions%" },
+        { "id": "bagusEvents", "name": "%view.events%", "visibility": "collapsed" },
+        { "id": "bagusPlugins", "name": "%view.plugins%", "visibility": "collapsed" }
+      ]
+    },
+    "viewsWelcome": [
+      { "view": "bagusSites", "contents": "%welcome.sites%" }
+    ],
+    "commands": [
+      { "command": "bagus.addSite", "title": "%cmd.addSite%", "category": "Bagus ERP", "icon": "$(add)" },
+      { "command": "bagus.removeSite", "title": "%cmd.removeSite%", "category": "Bagus ERP" },
+      { "command": "bagus.useSite", "title": "%cmd.useSite%", "category": "Bagus ERP" },
+      { "command": "bagus.refresh", "title": "%cmd.refresh%", "category": "Bagus ERP", "icon": "$(refresh)" },
+      { "command": "bagus.openSite", "title": "%cmd.openSite%", "category": "Bagus ERP", "icon": "$(link-external)" },
+      { "command": "bagus.searchRecords", "title": "%cmd.searchRecords%", "category": "Bagus ERP", "icon": "$(search)" },
+      { "command": "bagus.newRecord", "title": "%cmd.newRecord%", "category": "Bagus ERP", "icon": "$(new-file)" },
+      { "command": "bagus.copyCode", "title": "%cmd.copyCode%", "category": "Bagus ERP" },
+      { "command": "bagus.openInBrowser", "title": "%cmd.openInBrowser%", "category": "Bagus ERP" },
+      { "command": "bagus.runFunction", "title": "%cmd.runFunction%", "category": "Bagus ERP", "icon": "$(play)" },
+      { "command": "bagus.openWorkflow", "title": "%cmd.openWorkflow%", "category": "Bagus ERP" },
+      { "command": "bagus.newWorkflow", "title": "%cmd.newWorkflow%", "category": "Bagus ERP", "icon": "$(add)" },
+      { "command": "bagus.designWorkflow", "title": "%cmd.designWorkflow%", "category": "Bagus ERP", "icon": "$(type-hierarchy-sub)" },
+      { "command": "bagus.pushWorkflow", "title": "%cmd.pushWorkflow%", "category": "Bagus ERP", "icon": "$(cloud-upload)" },
+      { "command": "bagus.pullWorkflows", "title": "%cmd.pullWorkflows%", "category": "Bagus ERP", "icon": "$(cloud-download)" },
+      { "command": "bagus.showEvent", "title": "%cmd.showEvent%", "category": "Bagus ERP" },
+      { "command": "bagus.retryEvent", "title": "%cmd.retryEvent%", "category": "Bagus ERP", "icon": "$(debug-restart)" },
+      { "command": "bagus.rollbackPlugin", "title": "%cmd.rollbackPlugin%", "category": "Bagus ERP" },
+      { "command": "bagus.removePlugin", "title": "%cmd.removePlugin%", "category": "Bagus ERP" },
+      { "command": "bagus.restartSite", "title": "%cmd.restartSite%", "category": "Bagus ERP" },
+      { "command": "bagus.newProject", "title": "%cmd.newProject%", "category": "Bagus ERP" },
+      { "command": "bagus.newItem", "title": "%cmd.newItem%", "category": "Bagus ERP" },
+      { "command": "bagus.build", "title": "%cmd.build%", "category": "Bagus ERP" },
+      { "command": "bagus.test", "title": "%cmd.test%", "category": "Bagus ERP" },
+      { "command": "bagus.dev", "title": "%cmd.dev%", "category": "Bagus ERP" },
+      { "command": "bagus.debug", "title": "%cmd.debug%", "category": "Bagus ERP", "icon": "$(debug-alt)" },
+      { "command": "bagus.stopDev", "title": "%cmd.stopDev%", "category": "Bagus ERP" },
+      { "command": "bagus.deploy", "title": "%cmd.deploy%", "category": "Bagus ERP", "icon": "$(rocket)" },
+      { "command": "bagus.apiConsole", "title": "%cmd.apiConsole%", "category": "Bagus ERP" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "bagus.addSite", "when": "view == bagusSites", "group": "navigation" },
+        { "command": "bagus.refresh", "when": "view =~ /^bagus/", "group": "navigation@9" },
+        { "command": "bagus.newWorkflow", "when": "view == bagusExtensions", "group": "navigation" },
+        { "command": "bagus.debug", "when": "view == bagusPlugins && bagus.project", "group": "navigation" },
+        { "command": "bagus.deploy", "when": "view == bagusPlugins && bagus.project", "group": "navigation" },
+        { "command": "bagus.restartSite", "when": "view == bagusPlugins" }
+      ],
+      "view/item/context": [
+        { "command": "bagus.useSite", "when": "viewItem == site" },
+        { "command": "bagus.openSite", "when": "viewItem =~ /^site/", "group": "inline" },
+        { "command": "bagus.removeSite", "when": "viewItem =~ /^site/" },
+        { "command": "bagus.searchRecords", "when": "viewItem =~ /^type/", "group": "inline" },
+        { "command": "bagus.newRecord", "when": "viewItem == type", "group": "inline" },
+        { "command": "bagus.copyCode", "when": "viewItem =~ /^(type|record)/" },
+        { "command": "bagus.openInBrowser", "when": "viewItem =~ /^(type|record|report|dashboard|page|workflow|custom-entity)/" },
+        { "command": "bagus.runFunction", "when": "viewItem == function", "group": "inline" },
+        { "command": "bagus.retryEvent", "when": "viewItem == event-DeadLetter", "group": "inline" },
+        { "command": "bagus.rollbackPlugin", "when": "viewItem == plugin-previous" },
+        { "command": "bagus.removePlugin", "when": "viewItem =~ /^plugin/" }
+      ],
+      "editor/title": [
+        { "command": "bagus.designWorkflow", "when": "resourceFilename =~ /\\.workflow\\.json$/ && activeEditor != workbench.editor.webview", "group": "navigation" },
+        { "command": "bagus.pushWorkflow", "when": "resourceFilename =~ /\\.workflow\\.json$/", "group": "navigation" }
+      ],
+      "explorer/context": [
+        { "command": "bagus.designWorkflow", "when": "resourceFilename =~ /\\.workflow\\.json$/" },
+        { "command": "bagus.pushWorkflow", "when": "resourceFilename =~ /\\.workflow\\.json$/" }
+      ],
+      "commandPalette": [
+        { "command": "bagus.useSite", "when": "false" }, { "command": "bagus.copyCode", "when": "false" }, { "command": "bagus.openInBrowser", "when": "false" },
+        { "command": "bagus.showEvent", "when": "false" }, { "command": "bagus.retryEvent", "when": "false" }, { "command": "bagus.rollbackPlugin", "when": "false" },
+        { "command": "bagus.removePlugin", "when": "false" }, { "command": "bagus.newRecord", "when": "false" }
+      ]
+    },
+    "customEditors": [
+      { "viewType": "bagus.workflowDesigner", "displayName": "%editor.workflow%", "selector": [{ "filenamePattern": "*.workflow.json" }], "priority": "option" }
+    ],
+    "jsonValidation": [
+      { "fileMatch": "*.workflow.json", "url": "./schemas/workflow.schema.json" },
+      { "fileMatch": "bagus.json", "url": "./schemas/bagus.schema.json" }
+    ],
+    "snippets": [{ "language": "csharp", "path": "./snippets/csharp.json" }],
+    "configuration": {
+      "title": "Bagus ERP",
+      "properties": {
+        "bagus.cli": { "type": "string", "default": "bagus", "markdownDescription": "%config.cli%" },
+        "bagus.devUrl": { "type": "string", "default": "http://localhost:5080", "markdownDescription": "%config.devUrl%" },
+        "bagus.refreshSeconds": { "type": "number", "default": 15, "minimum": 0, "markdownDescription": "%config.refresh%" },
+        "bagus.checkRules": { "type": "boolean", "default": true, "markdownDescription": "%config.rules%" }
+      }
+    },
+    "taskDefinitions": [{ "type": "bagus", "required": ["step"], "properties": { "step": { "type": "string", "enum": ["build", "test", "run", "deploy"] } } }]
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "check": "tsc --noEmit -p .",
+    "test": "node build.mjs && node dist/test/run.js",
+    "package": "node build.mjs --production && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.10.0",
+    "@types/vscode": "~1.95.0",
+    "@vscode/test-electron": "^2.4.1",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.0",
+    "glob": "^11.0.0",
+    "mocha": "^10.8.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -32,6 +32,8 @@ export async function openWorkflow(root, host) {
     const status = el("span", { class: "wf-status", role: "status" }), head = el("header", { class: "wf-head" }), stage = el("div", { class: "wf-stage" }), drawer = el("section", { class: "wf-drawer", hidden: true }), toast = el("div", { class: "wf-toast", role: "alert", hidden: true });
     root.replaceChildren(head, stage, drawer, toast);
 
+    /** Editors that cannot show browser dialogs pass their own. */
+    const ask = host.confirm ?? (text => Promise.resolve(confirm(text)));
     const say = (text, bad = false) => { toast.textContent = text; toast.className = "wf-toast" + (bad ? " bad" : ""); toast.hidden = false; clearTimeout(say.timer); say.timer = setTimeout(() => toast.hidden = true, bad ? 9000 : 3000); };
     const run = act => async ev => { const b = ev?.currentTarget; if (b) b.disabled = true; try { await act(); } catch (e) { say(e.message, true); } finally { if (b) b.disabled = false; } };
     const parse = s => { try { return typeof s === "string" ? JSON.parse(s) : s; } catch { return null; } };
@@ -99,7 +101,7 @@ export async function openWorkflow(root, host) {
         status.textContent = dirty ? t("Not saved yet") : host.file ? t("File") : !record ? t("New") : record.draft ? record.revision ? t("Draft, version {0} is published", record.revision) : t("Draft") : record.active ? t("Version {0} is published", record.revision) : t("Version {0}, switched off", record.revision);
         status.className = "wf-status" + (dirty ? " dirty" : "");
         head.replaceChildren(...[
-            host.back && el("button", { type: "button", class: "wf-back", "aria-label": t("All workflows"), title: t("All workflows"), onclick: () => { if (!dirty || confirm(t("Leave without saving?"))) { dirty = false; host.back(); } } }, "←"),
+            host.back && el("button", { type: "button", class: "wf-back", "aria-label": t("All workflows"), title: t("All workflows"), onclick: async () => { if (!dirty || await ask(t("Leave without saving?"))) { dirty = false; host.back(); } } }, "←"),
             el("h1", {}, w.name || t("New workflow")), status, el("span", { class: "wf-grow" }),
             b("Try", () => openDrawer("try")), record && b("Runs", () => openDrawer("runs")),
             record && record.trigger === "Manual" && record.revision > 0 && record.active && b("Start now", () => openDrawer("start")),
@@ -162,7 +164,7 @@ export async function openWorkflow(root, host) {
         const at = d => new Date(d).toLocaleString(host.language);
         box.replaceChildren(runs.length ? el("table", {}, el("thead", {}, el("tr", {}, ["Time", "Started by", "Status", "Version", ""].map(h => el("th", {}, t(h))))), el("tbody", {}, runs.map(r => el("tr", { class: shownRun?.id === r.id ? "on" : "" },
             el("td", {}, el("button", { type: "button", class: "wf-link", onclick: run(() => showRun(r.id)) }, at(r.at))), el("td", {}, r.triggerType), el("td", {}, el("span", { class: "wf-chip " + BADGE[r.status] }, t(r.status)), r.error && el("small", {}, " " + phrase(r.error))), el("td", {}, String(r.revision)),
-            el("td", {}, r.status === "Failed" && el("button", { type: "button", onclick: run(async () => { await host.api("POST", `workflows/runs/${r.id}/retry`); say(t("It continues from where it stopped.")); await drawRuns(box); }) }, t("Continue")), !r.finishedAt && el("button", { type: "button", onclick: run(async () => { if (!confirm(t("End this run? Steps that were done stay done."))) return; await host.api("POST", `workflows/runs/${r.id}/cancel`); await drawRuns(box); }) }, t("End run"))))))) : el("p", { class: "wf-hint" }, t("It has not run yet.")));
+            el("td", {}, r.status === "Failed" && el("button", { type: "button", onclick: run(async () => { await host.api("POST", `workflows/runs/${r.id}/retry`); say(t("It continues from where it stopped.")); await drawRuns(box); }) }, t("Continue")), !r.finishedAt && el("button", { type: "button", onclick: run(async () => { if (!await ask(t("End this run? Steps that were done stay done."))) return; await host.api("POST", `workflows/runs/${r.id}/cancel`); await drawRuns(box); }) }, t("End run"))))))) : el("p", { class: "wf-hint" }, t("It has not run yet.")));
         if (runs.some(r => !r.finishedAt)) timer = setTimeout(async () => { try { if (shownRun && !shownRun.finishedAt) await showRun(shownRun.id, true); await drawRuns(box); } catch { /* shown again when opened */ } }, 5000);
     }
     async function showRun(id, quiet = false) {

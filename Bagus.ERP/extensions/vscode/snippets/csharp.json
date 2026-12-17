@@ -1,0 +1,97 @@
+{
+  "Record type": {
+    "prefix": "erptype",
+    "description": "Bagus ERP record type: table, list, form, API and permissions follow from it",
+    "body": [
+      "[ErpType(\"${1:fleet-vehicles}\", \"${2:Vehicles}\", Icon = \"${3:LocalShipping}\")]",
+      "public sealed class ${4:Vehicle} : MasterEntity",
+      "{",
+      "    [Field(\"${5:Name}\", List = true, Required = true)] public string ${6:Name} { get; set; } = \"\";",
+      "    $0",
+      "}"
+    ]
+  },
+  "Field": {
+    "prefix": "erpfield",
+    "description": "Bagus ERP field",
+    "body": [
+      "[Field(\"${1:Label}\"${2:, List = true})] public ${3:string} ${4:Name} { get; set; }$0"
+    ]
+  },
+  "Reference field": {
+    "prefix": "erpref",
+    "description": "Field that refers to a record of another type",
+    "body": [
+      "[Field(\"${1:Customer}\", Ref = \"${2:partners}\")] public Guid? ${3:PartnerId} { get; set; }$0"
+    ]
+  },
+  "Function": {
+    "prefix": "erpfunction",
+    "description": "Function for workflows, the API, the AI assistant and plugins",
+    "body": [
+      "public sealed record ${1:Input}(${2:Guid PartnerId});",
+      "public sealed record ${3:Output}(${4:decimal Value});",
+      "",
+      "public sealed class ${5:MyFunction} : ErpFunction<$1, $3>",
+      "{",
+      "    public override string Key => \"${6:my-function}\";",
+      "    public override string Title => \"${7:My function}\";",
+      "    public override string Description => \"${8:What it does, for people and for the AI model.}\";",
+      "    public override string Permission => \"${9:sales.partners.read}\";",
+      "    public override bool ReadOnly => true;",
+      "",
+      "    protected override Task<$3> RunAsync($1 input, CancellationToken ct)",
+      "    {",
+      "        $0",
+      "    }",
+      "}"
+    ]
+  },
+  "Document handler": {
+    "prefix": "erphandler",
+    "description": "Runs when a document is posted or cancelled, in the same transaction as the journal",
+    "body": [
+      "public sealed class ${1:RentalHandler}(ILedger ledger) : DocumentHandler<${2:Rental}>",
+      "{",
+      "    protected override async Task PostAsync($2 doc, CancellationToken ct)",
+      "    {",
+      "        $0",
+      "    }",
+      "",
+      "    protected override async Task CancelAsync($2 doc, CancellationToken ct)",
+      "    {",
+      "    }",
+      "}"
+    ]
+  },
+  "Record rule": {
+    "prefix": "erprule",
+    "description": "Checks a record before it is saved. Register it with AddRecordRule<Type, Rule>()",
+    "body": [
+      "public sealed class ${1:VehicleRule} : IRecordRule",
+      "{",
+      "    public Task CheckAsync(AuditableEntity record, CancellationToken ct)",
+      "    {",
+      "        var v = (${2:Vehicle})record;",
+      "        if (${3:v.CapacityKg <= 0}) throw new ValidationException(\"${4:The capacity must be greater than zero.}\");",
+      "        return Task.CompletedTask;",
+      "    }",
+      "}"
+    ]
+  },
+  "Event handler": {
+    "prefix": "erpevent",
+    "description": "Reacts to an event after the transaction. It may run twice, so make it idempotent",
+    "body": [
+      "public sealed class ${1:OnInvoicePosted} : IEventHandler",
+      "{",
+      "    public bool Handles(string eventType) => eventType == \"${2:sales-invoices.posted}\";",
+      "",
+      "    public async Task HandleAsync(ErpEvent e, CancellationToken ct)",
+      "    {",
+      "        $0",
+      "    }",
+      "}"
+    ]
+  }
+}

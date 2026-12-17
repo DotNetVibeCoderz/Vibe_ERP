@@ -58,6 +58,20 @@ public partial class WorkflowFileTests(HostFixture host) : IClassFixture<HostFix
         finally { stop.Cancel(); await running; File.Delete(path); }
     }
 
+    [Theory]
+    [InlineData("en", false)]
+    [InlineData("en-GB,en;q=0.8", false)]
+    [InlineData("id", true)]
+    [InlineData("fr, en;q=0.5", false)]
+    public async Task Programs_get_texts_in_the_language_they_ask_for(string language, bool indonesian)
+    {
+        using var http = host.CreateClient();
+        http.DefaultRequestHeaders.Authorization = new("Bearer", await host.TokenAsync());
+        http.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
+        var texts = JsonNode.Parse(await http.GetStringAsync("/api/v1/workflows/catalog"))!["texts"]!.AsObject();
+        Assert.Equal(indonesian, texts.Count > 0);
+    }
+
     [GeneratedRegex("""\bt\("((?:[^"\\]|\\.)+)"[,)]""")] private static partial Regex Texts();
 
     [Fact]

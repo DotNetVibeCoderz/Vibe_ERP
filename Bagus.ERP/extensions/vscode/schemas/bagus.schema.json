@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bagus project",
+  "type": "object",
+  "required": [
+    "language",
+    "kind"
+  ],
+  "properties": {
+    "language": {
+      "enum": [
+        "C#",
+        "TypeScript",
+        "Python",
+        "Go",
+        "Java"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "description": "plugin, web, job, worker, webhook, integration or host"
+    },
+    "plugin": {
+      "type": "string",
+      "description": "Name of the plugin project; its folder and DLL have this name."
+    },
+    "setup": {
+      "type": "string",
+      "description": "Run once before the first build, for example npm install."
+    },
+    "build": {
+      "type": "string"
+    },
+    "test": {
+      "type": "string"
+    },
+    "run": {
+      "type": "string"
+    },
+    "deploy": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string",
+      "description": "Address the app opens at when it runs."
+    }
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bagus ERP workflow",
+  "type": "object",
+  "required": [
+    "code",
+    "name",
+    "trigger"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Unique code; push and pull match on it."
+    },
+    "name": {
+      "type": "string"
+    },
+    "trigger": {
+      "enum": [
+        "Event",
+        "Schedule",
+        "Manual",
+        "Webhook"
+      ]
+    },
+    "eventPattern": {
+      "type": "string",
+      "description": "For example sales-orders.posted; * matches the end."
+    },
+    "frequency": {
+      "enum": [
+        "Daily",
+        "Weekly",
+        "Monthly"
+      ]
+    },
+    "day": {
+      "type": "integer"
+    },
+    "hour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23
+    },
+    "source": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Run once for each record of this type."
+    },
+    "filter": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "field=value; ..."
+    },
+    "condition": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "active": {
+      "type": "boolean"
+    },
+    "steps": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "Function",
+                  "Create",
+                  "Update",
+                  "Act",
+                  "Convert",
+                  "Find",
+                  "Set",
+                  "Comment",
+                  "Attach",
+                  "Notify",
+                  "Email",
+                  "Task",
+                  "Http",
+                  "Event",
+                  "Workflow",
+                  "If",
+                  "Switch",
+                  "Parallel",
+                  "Join",
+                  "ForEach",
+                  "Wait",
+                  "Stop"
+                ]
+              },
+              "target": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              },
+              "input": {
+                "type": "object"
+              }
+            }
+          },
+          "description": "Steps in a row, the first format."
+        },
+        {
+          "type": "object",
+          "required": [
+            "nodes",
+            "links"
+          ],
+          "properties": {
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "kind"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "description": "Unique within the workflow."
+                  },
+                  "kind": {
+                    "enum": [
+                      "Function",
+                      "Create",
+                      "Update",
+                      "Act",
+                      "Convert",
+                      "Find",
+                      "Set",
+                      "Comment",
+                      "Attach",
+                      "Notify",
+                      "Email",
+                      "Task",
+                      "Http",
+                      "Event",
+                      "Workflow",
+                      "If",
+                      "Switch",
+                      "Parallel",
+                      "Join",
+                      "ForEach",
+                      "Wait",
+                      "Stop"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "Record type, function, connection, workflow, list or people, depending on the kind. People: user names, role:Name or manager, separated by commas."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Later steps use the result as {name_field}."
+                  },
+                  "when": {
+                    "type": "string",
+                    "description": "Condition, for example total > 10000000. The step is skipped when it is false."
+                  },
+                  "input": {
+                    "type": "object"
+                  },
+                  "retry": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  "sample": {
+                    "type": "object",
+                    "description": "Result used when trying."
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxItems": 150
+            },
+            "links": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "port": {
+                    "type": "string",
+                    "default": "next"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "form": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "label"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "enum": [
+                      "Text",
+                      "LongText",
+                      "Number",
+                      "Date",
+                      "YesNo",
+                      "Choice"
+                    ]
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

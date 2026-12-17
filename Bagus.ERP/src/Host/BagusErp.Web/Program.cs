@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Localization;
 using System.Globalization;
 using System.Threading.RateLimiting;
 using BagusErp.Abstractions;
@@ -86,6 +87,14 @@ app.UseRequestLocalization(o =>
 {
     var all = Program.Cultures.Values.ToArray();
     (o.DefaultRequestCulture, o.SupportedCultures, o.SupportedUICultures) = (new(all[0]), all, all);
+    // Programs send "en" or "en-GB"; the built-in provider would only accept exactly en-US and fall back to Indonesian.
+    var header = o.RequestCultureProviders.OfType<AcceptLanguageHeaderRequestCultureProvider>().First();
+    o.RequestCultureProviders[o.RequestCultureProviders.IndexOf(header)] = new CustomRequestCultureProvider(c =>
+    {
+        foreach (var l in c.Request.GetTypedHeaders().AcceptLanguage.OrderByDescending(l => l.Quality ?? 1))
+            if (Program.Cultures.TryGetValue(l.Value.Value?.Split('-')[0].ToLowerInvariant() ?? "", out var found)) return Task.FromResult<ProviderCultureResult?>(new(found.Name));
+        return Task.FromResult<ProviderCultureResult?>(null);
+    });
 });
 app.UseMiddleware<SameOriginApi>();
 app.UseAuthentication();
@@ -104,6 +113,8 @@ app.MapGrpcService<ErpGrpcService>();
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new() { Predicate = c => c.Tags.Contains("ready") });
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode().AddAdditionalAssemblies([.. modules.Modules.Where(modules.IsPlugin).Select(m => m.GetType().Assembly).Distinct()]);
+// Editors find the process to attach the debugger to in this line.
+app.Lifetime.ApplicationStarted.Register(() => app.Logger.LogInformation("Bagus ERP {Version} is ready, process {ProcessId}", BagusErp.Kernel.Extending.DevelopmentService.ProductVersion, Environment.ProcessId));
 app.Run();
 
 public partial class Program
