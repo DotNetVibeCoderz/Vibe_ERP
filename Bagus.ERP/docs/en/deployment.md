@@ -8,6 +8,22 @@
 
 What was tried: the published host runs in production mode on PostgreSQL, the separate worker delivers events, CI builds the Docker images and starts the compose file, and the Helm chart passes `helm lint` and renders. The systemd unit and a real cluster have not been run yet.
 
+## Install scripts
+
+`deploy/install` has one script per platform; they are also attached to each release. All of them install or update in one go, keep settings and data on an update, and print the password of `admin` on the first start.
+
+| Script | Installs | Where things go |
+| --- | --- | --- |
+| `install-linux.sh` | systemd service `bagus-erp`, ASP.NET Core runtime, optionally PostgreSQL (`--with-postgres`) and Caddy with HTTPS (`--domain`) | `/opt/bagus-erp`, data `/var/lib/bagus-erp`, settings `/etc/bagus-erp.env` |
+| `install-macos.sh` | launchd service `com.gravicode.bagus-erp` running as your user, optionally PostgreSQL from Homebrew | `/usr/local/bagus-erp`, data and `settings.env` in `/usr/local/var/bagus-erp` |
+| `install-windows.ps1` | Windows service `BagusERP` as Local Service, ASP.NET Core runtime | `C:\Program Files\BagusERP`, data and `settings.json` in `C:\ProgramData\BagusERP` |
+| `install-docker.sh` | the compose stack above, built from the source of the release | `~/bagus-erp`, settings in `~/bagus-erp/.env` |
+| `install-kubernetes.sh` | images built and pushed to your registry, a secret, and the Helm chart | your cluster |
+
+- Downloads are checked against the SHA-256 that GitHub records for each release file. `--package` (`-Package`) installs from a file you downloaded, `--version` a given release, `--uninstall` removes the service and `--purge` also the data.
+- The service listens on `127.0.0.1`. Signing in from other computers needs HTTPS: on Linux `--domain` sets up Caddy; elsewhere put IIS, Caddy or Nginx in front.
+- The scripts are run on clean Ubuntu, Windows and macOS machines in CI, and the Docker script starts the compose stack there. The Kubernetes script was not run against a cluster.
+
 ## Docker Compose
 
 ```bash

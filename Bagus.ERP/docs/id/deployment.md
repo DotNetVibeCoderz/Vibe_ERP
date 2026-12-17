@@ -8,6 +8,22 @@
 
 Yang sudah dicoba: hasil publish berjalan di mode produksi dengan PostgreSQL, worker terpisah mengirimkan event, CI membangun image Docker dan menjalankan berkas compose, dan Helm chart lolos `helm lint` serta bisa dirender. Unit systemd dan klaster sungguhan belum pernah dijalankan.
 
+## Skrip instalasi
+
+`deploy/install` berisi satu skrip per platform; skrip ini juga dilampirkan di setiap rilis. Semuanya memasang atau memperbarui sekaligus, mempertahankan setelan dan data saat pembaruan, dan menampilkan kata sandi `admin` pada start pertama.
+
+| Skrip | Memasang | Lokasi |
+| --- | --- | --- |
+| `install-linux.sh` | Layanan systemd `bagus-erp`, runtime ASP.NET Core, opsional PostgreSQL (`--with-postgres`) dan Caddy dengan HTTPS (`--domain`) | `/opt/bagus-erp`, data `/var/lib/bagus-erp`, setelan `/etc/bagus-erp.env` |
+| `install-macos.sh` | Layanan launchd `com.gravicode.bagus-erp` dengan akun Anda, opsional PostgreSQL dari Homebrew | `/usr/local/bagus-erp`, data dan `settings.env` di `/usr/local/var/bagus-erp` |
+| `install-windows.ps1` | Windows service `BagusERP` sebagai Local Service, runtime ASP.NET Core | `C:\Program Files\BagusERP`, data dan `settings.json` di `C:\ProgramData\BagusERP` |
+| `install-docker.sh` | Stack compose di atas, dibangun dari sumber rilis | `~/bagus-erp`, setelan di `~/bagus-erp/.env` |
+| `install-kubernetes.sh` | Image dibangun dan didorong ke registry Anda, secret, dan chart Helm | Klaster Anda |
+
+- Unduhan dicocokkan dengan SHA-256 yang dicatat GitHub untuk setiap berkas rilis. `--package` (`-Package`) memasang dari berkas yang Anda unduh, `--version` rilis tertentu, `--uninstall` menghapus layanan dan `--purge` juga datanya.
+- Layanan mendengarkan di `127.0.0.1`. Login dari komputer lain butuh HTTPS: di Linux `--domain` memasang Caddy; di tempat lain pasang IIS, Caddy, atau Nginx di depannya.
+- Skrip dijalankan di mesin Ubuntu, Windows, dan macOS yang bersih di CI, dan skrip Docker menjalankan stack compose di sana. Skrip Kubernetes belum dijalankan pada klaster.
+
 ## Docker Compose
 
 ```bash

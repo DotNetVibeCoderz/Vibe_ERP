@@ -37,6 +37,7 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Plugins | Loading, tables, events, refusal of unknown files | Host tests, template tried end to end |
 | Web | All pages in both languages, dark mode, phone width | Browser test 20/20; all 46 "new" forms open without errors |
 | SDKs, CLI | .NET, JS/TS, Python, Go, Java, Rust | JS, Python, Go, Java and Rust each have a round trip test against a live server. .NET is exercised by the CLI and the performance tool |
+| Install scripts | Linux, macOS, Windows, Docker, Kubernetes | Linux (with PostgreSQL, then an update and removal), macOS and Windows (demo) run on clean CI machines; Docker starts the compose stack in CI; Kubernetes not run against a cluster |
 | Templates | 20 templates in five languages | Every one created, built and run by `tests/templates.py` |
 | Worker | Delivers events when the web host has none | Tried with a webhook |
 

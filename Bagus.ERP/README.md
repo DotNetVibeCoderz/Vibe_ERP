@@ -10,7 +10,23 @@ A modular, open source ERP for .NET 10 and Blazor, with Indonesian accounting an
 
 > Version 1.0 completes the plan, but it has no production users yet. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
 
-## Try it
+## Install
+
+One script per platform installs the latest release as a service, with the .NET runtime it needs, and checks the download against the checksum GitHub keeps for the release. Run the same script again to update; settings and data stay. Each has `--help`.
+
+| Platform | Command |
+| --- | --- |
+| Linux (Ubuntu, Debian, Fedora, RHEL, openSUSE) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-linux.sh \| sudo bash -s -- --with-postgres --domain erp.example.com` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-macos.sh \| sudo bash -s -- --demo` |
+| Windows (PowerShell as administrator) | `irm https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-windows.ps1 -OutFile install-windows.ps1; .\install-windows.ps1 -Demo` |
+| Docker Compose (any system with Docker) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-docker.sh \| bash -s -- --domain erp.example.com` |
+| Kubernetes (Helm) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-kubernetes.sh \| bash -s -- --registry ghcr.io/my-org --domain erp.example.com --connection "Host=...;Database=bagus;..."` |
+
+- `--demo` (`-Demo`) uses SQLite with sample data, to try it. For real use pick `--with-postgres` (Linux, macOS) or give an existing database with `--database PostgreSql|SqlServer --connection "..."`.
+- On Linux, `--domain` sets up Caddy with HTTPS from Let's Encrypt; the name must point to the server. Without it the app listens on `127.0.0.1` only, because signing in needs HTTPS outside the server itself.
+- The first start prints the password of `admin`. Details: [deployment](docs/en/deployment.md#install-scripts).
+
+## Try it from the source
 
 You need the .NET 10 SDK. The demo uses SQLite, so there is nothing else to install.
 

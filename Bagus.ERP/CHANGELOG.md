@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com), versions foll
 ### Added
 - Payment links through Midtrans, Xendit, DOKU, Duitku and iPaymu: each is offered once its keys are set, and its confirmations are checked (signature, callback token, or asking the service back) before a payment is booked once.
 - Marketing images for social media in Indonesian and English (`docs/marketing`).
+- A Rust client (`sdk/rust`), with the same calls as the other SDKs; the crate is attached to each release.
+- Install scripts for Linux (systemd, optional PostgreSQL and Caddy with HTTPS), macOS (launchd), Windows (a Windows service), Docker Compose and Kubernetes (Helm), tested on clean machines in CI.
+- The web host and the worker run as a Windows service or a systemd unit when started as one.
 
 ### Upgrade
 - `PaymentLinkInfo` has a new optional `Token`; a confirmation with an amount of 0 is now acknowledged without booking. Plugins with their own `IPaymentGateway` keep working.

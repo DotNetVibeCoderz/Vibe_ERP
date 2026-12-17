@@ -10,7 +10,23 @@ ERP modular sumber terbuka untuk .NET 10 dan Blazor, lengkap dengan akuntansi da
 
 > Versi 1.0 menuntaskan rencana, tetapi belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
 
-## Coba sekarang
+## Instalasi
+
+Satu skrip per platform memasang rilis terbaru sebagai layanan, beserta runtime .NET yang dibutuhkan, dan mencocokkan unduhan dengan checksum yang disimpan GitHub untuk rilis itu. Jalankan skrip yang sama lagi untuk memperbarui; setelan dan data tetap ada. Setiap skrip punya `--help`.
+
+| Platform | Perintah |
+| --- | --- |
+| Linux (Ubuntu, Debian, Fedora, RHEL, openSUSE) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-linux.sh \| sudo bash -s -- --with-postgres --domain erp.contoh.co.id` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-macos.sh \| sudo bash -s -- --demo` |
+| Windows (PowerShell sebagai administrator) | `irm https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-windows.ps1 -OutFile install-windows.ps1; .\install-windows.ps1 -Demo` |
+| Docker Compose (sistem apa pun yang ada Docker) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-docker.sh \| bash -s -- --domain erp.contoh.co.id` |
+| Kubernetes (Helm) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-kubernetes.sh \| bash -s -- --registry ghcr.io/org-saya --domain erp.contoh.co.id --connection "Host=...;Database=bagus;..."` |
+
+- `--demo` (`-Demo`) memakai SQLite dengan data contoh, untuk mencoba. Untuk pemakaian sungguhan pilih `--with-postgres` (Linux, macOS) atau basis data yang sudah ada dengan `--database PostgreSql|SqlServer --connection "..."`.
+- Di Linux, `--domain` memasang Caddy dengan HTTPS dari Let's Encrypt; nama itu harus mengarah ke server. Tanpa itu aplikasi hanya mendengarkan di `127.0.0.1`, karena login dari luar server butuh HTTPS.
+- Start pertama menampilkan kata sandi `admin`. Rinciannya: [deployment](docs/id/deployment.md#skrip-instalasi).
+
+## Coba dari kode sumber
 
 Anda hanya perlu .NET 10 SDK. Demo memakai SQLite, jadi tidak ada lagi yang harus dipasang.
 

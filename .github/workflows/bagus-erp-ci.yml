@@ -157,18 +157,51 @@ jobs:
       - uses: actions/upload-artifact@v6
         with: { name: bagus-erp-packages, path: "Bagus.ERP/artifacts/*.nupkg", if-no-files-found: error }
 
+  install:
+    # The install scripts on clean machines, from a package built here, as an operator would run them.
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Bagus.ERP/global.json }
+      - name: Build the package
+        shell: bash
+        run: |
+          dotnet publish src/Host/BagusErp.Web -c Release -o "$RUNNER_TEMP/host" --nologo -v quiet
+          cd "$RUNNER_TEMP/host" && python3 -c "import shutil; shutil.make_archive('../host', 'zip', '.')"
+      - name: Linux, with PostgreSQL
+        if: runner.os == 'Linux'
+        run: |
+          sudo bash deploy/install/install-linux.sh --package "$RUNNER_TEMP/host.zip" --with-postgres --admin-password Ci_only_12345! --company "PT Uji"
+          curl -sf http://127.0.0.1:5080/login | grep -q Bagus
+          sudo bash deploy/install/install-linux.sh --package "$RUNNER_TEMP/host.zip"   # an update keeps the settings
+          curl -sf http://127.0.0.1:5080/health/ready
+          sudo bash deploy/install/install-linux.sh --uninstall --purge
+      - name: macOS, demo
+        if: runner.os == 'macOS'
+        run: |
+          sudo bash deploy/install/install-macos.sh --package "$RUNNER_TEMP/host.zip" --demo
+          curl -sf http://127.0.0.1:5080/login | grep -q Bagus
+          sudo bash deploy/install/install-macos.sh --uninstall --purge
+      - name: Windows, demo
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\deploy\install\install-windows.ps1 -Package "$env:RUNNER_TEMP\host.zip" -Demo
+          if (-not ((Invoke-WebRequest http://127.0.0.1:5080/login -UseBasicParsing).Content -match "Bagus")) { throw "no login page" }
+          .\deploy\install\install-windows.ps1 -Uninstall -Purge
+
   containers:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Start the compose stack
-        working-directory: Bagus.ERP/deploy/docker
-        run: |
-          sed -e 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci_only_1/' -e 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=Ci_only_12345!/' .env.example > .env
-          docker compose up -d --build
-          timeout 240 sh -c "until curl -skf https://localhost/health/ready; do sleep 3; done"
+      - name: Start the compose stack with the install script
+        run: bash deploy/install/install-docker.sh --source "$PWD" --dir "$RUNNER_TEMP/bagus" --admin-password Ci_only_12345!
       - name: Show logs
         if: failure()
-        working-directory: Bagus.ERP/deploy/docker
+        working-directory: ${{ runner.temp }}/bagus/source/deploy/docker
         run: docker compose ps; docker compose logs --tail 200
       - run: docker run --rm -v "$PWD/deploy/helm/bagus-erp:/c" alpine/helm:3.17.0 lint /c

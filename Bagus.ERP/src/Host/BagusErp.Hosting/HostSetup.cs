@@ -21,6 +21,8 @@ public static class HostSetup
 {
     public static ModuleCatalog AddBagusErp(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
     {
+        // Runs as a Windows service or a systemd unit when started as one; nothing changes otherwise.
+        services.AddWindowsService(o => o.ServiceName = "BagusERP").AddSystemd();
         var modules = ErpModules.Discover(config, requireTrustedPlugins: !env.IsDevelopment());
         services.AddErpCaching(config).AddErpKernel(config, modules, Database(config, env));
         switch (config["Storage:Provider"]?.ToLowerInvariant())

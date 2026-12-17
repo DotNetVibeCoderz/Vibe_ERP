@@ -8,7 +8,7 @@ Install the .NET 10 SDK, then:
 dotnet run --project src/Host/BagusErp.Web --launch-profile demo
 ```
 
-The first start creates a SQLite database with sample data in `src/Host/BagusErp.Web/App_Data`, which takes a few seconds. Open <http://localhost:5080>. Demo users are listed in the [README](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/README.md#try-it). To start over, stop the program and delete `App_Data`.
+The first start creates a SQLite database with sample data in `src/Host/BagusErp.Web/App_Data`, which takes a few seconds. Open <http://localhost:5080>. Demo users are listed in the [README](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/README.md#try-it-from-the-source). To start over, stop the program and delete `App_Data`.
 
 ## A five-minute tour
 
