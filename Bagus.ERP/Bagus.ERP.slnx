@@ -72,5 +72,6 @@
     <Project Path="tools/BagusErp.Gallery.Desktop/BagusErp.Gallery.Desktop.csproj" />
     <Project Path="tools/BagusErp.Gallery.Web/BagusErp.Gallery.Web.csproj" />
     <Project Path="tools/BagusErp.Gallery/BagusErp.Gallery.csproj" />
+    <Project Path="tools/BagusErp.ReorderLab/BagusErp.ReorderLab.csproj" />
   </Folder>
 </Solution>

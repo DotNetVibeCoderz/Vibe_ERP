@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Description>Simulation that decides whether reinforcement learning sets better reorder points than the reorder point with safety stock.</Description>
+  </PropertyGroup>
+</Project>
