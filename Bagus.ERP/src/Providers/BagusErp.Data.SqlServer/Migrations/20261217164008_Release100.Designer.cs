@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BagusErp.Data.SqlServer.Migrations
 {
     [DbContext(typeof(ErpDbContext))]
-    [Migration("20261217161340_Release100")]
+    [Migration("20261217164008_Release100")]
     partial class Release100
     {
         /// <inheritdoc />
@@ -5470,9 +5470,52 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("At");
+
                     b.HasIndex("TenantId", "DeviceId", "At");
 
                     b.ToTable("readings", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Iot.ReadingHour", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("DeviceId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("Field")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("Hour")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double>("Max")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Min")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Sum")
+                        .HasColumnType("float");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "DeviceId", "Field", "Hour")
+                        .IsUnique();
+
+                    b.ToTable("reading_hours", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Kernel.Documents.RecurringDocument", b =>

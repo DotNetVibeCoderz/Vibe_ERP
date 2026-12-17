@@ -44,6 +44,30 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     table.PrimaryKey("PK_plugin_migrations", x => x.Id);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "reading_hours",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    DeviceId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Hour = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Field = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Count = table.Column<int>(type: "integer", nullable: false),
+                    Min = table.Column<double>(type: "double precision", nullable: false),
+                    Max = table.Column<double>(type: "double precision", nullable: false),
+                    Sum = table.Column<double>(type: "double precision", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_reading_hours", x => x.Id);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_readings_At",
+                table: "readings",
+                column: "At");
+
             migrationBuilder.CreateIndex(
                 name: "IX_ai_document_chunks_TenantId_RecordId_AttachmentId",
                 table: "ai_document_chunks",
@@ -53,6 +77,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 name: "IX_plugin_migrations_MigrationId",
                 table: "plugin_migrations",
                 column: "MigrationId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_reading_hours_TenantId_DeviceId_Field_Hour",
+                table: "reading_hours",
+                columns: new[] { "TenantId", "DeviceId", "Field", "Hour" },
                 unique: true);
         }
 
@@ -64,6 +94,13 @@ namespace BagusErp.Data.PostgreSql.Migrations
 
             migrationBuilder.DropTable(
                 name: "plugin_migrations");
+
+            migrationBuilder.DropTable(
+                name: "reading_hours");
+
+            migrationBuilder.DropIndex(
+                name: "IX_readings_At",
+                table: "readings");
         }
     }
 }

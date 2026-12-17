@@ -157,11 +157,12 @@ public sealed class IotModule : IErpModule
     public ModuleManifest Manifest { get; } = new("iot", "Internet of things", "0.8.0", "crm") { Icon = "Sensors", Order = 100 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config) =>
-        s.AddRecordRule<Device, DeviceRule>().AddSingleton<TelemetryService>().AddScoped<IotQueries>().AddHostedService<MqttGateway>();
+        s.AddRecordRule<Device, DeviceRule>().AddSingleton<TelemetryService>().AddScoped<IotQueries>().AddScoped<IotHistory>().AddSingleton<ReadingRollup>().AddSingleton<BagusErp.Kernel.Email.IScheduledJob>(sp => sp.GetRequiredService<ReadingRollup>()).AddHostedService<MqttGateway>();
 
     public void ConfigureModel(ModelBuilder m)
     {
-        m.Entity<Reading>(b => { b.ToTable("readings"); b.HasIndex(x => new { x.TenantId, x.DeviceId, x.At }); });
+        m.Entity<Reading>(b => { b.ToTable("readings"); b.HasIndex(x => new { x.TenantId, x.DeviceId, x.At }); b.HasIndex(x => x.At); });
+        m.Entity<ReadingHour>(b => { b.ToTable("reading_hours"); b.HasIndex(x => new { x.TenantId, x.DeviceId, x.Field, x.Hour }).IsUnique(); });
         m.Entity<Device>().HasIndex(d => d.Code);
     }
 
@@ -171,6 +172,7 @@ public sealed class IotModule : IErpModule
         r.MapPost("/iot/telemetry/{code}", async (TelemetryService t, HttpRequest req, string code, JsonObject body, CancellationToken ct) =>
             await t.IngestAsync(code, req.Headers["X-Device-Key"].ToString(), body.ToJsonString(), ct) ? Results.Accepted() : Results.Unauthorized()).AllowAnonymous().WithTags("IoT").WithSummary("Send a reading with X-Device-Key");
         r.MapGet("/iot/devices/{id:guid}/readings", (IotQueries q, Guid id, int? take, CancellationToken ct) => q.ReadingsAsync(id, take ?? 120, ct)).WithTags("IoT");
+        r.MapGet("/iot/devices/{id:guid}/hours", (IotHistory h, Guid id, string field, DateTime from, DateTime to, CancellationToken ct) => h.HoursAsync(id, field, from, to, ct)).WithTags("IoT").WithSummary("Average, lowest and highest value of a field per hour");
     }
 
     public void ContributeUi(IUiRegistry ui) => ui.AddMenu(new("iot", "Device monitor", "/iot", "MonitorHeart", "iot.devices.read", 5));
