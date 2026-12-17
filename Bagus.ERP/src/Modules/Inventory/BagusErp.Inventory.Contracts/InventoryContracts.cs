@@ -1,8 +1,14 @@
 namespace BagusErp.Inventory.Contracts;
 
 public sealed record ItemInfo(Guid Id, string Code, string Name, bool IsStock, decimal SalesPrice, decimal PurchasePrice, string? TaxCode,
-    string Uom, bool IsManufactured, decimal ReorderPoint, decimal ReorderQty, int LeadTimeDays, string? Barcode, string? Category = null, IReadOnlyList<ItemPart>? Parts = null)
+    string Uom, bool IsManufactured, decimal ReorderPoint, decimal ReorderQty, int LeadTimeDays, string? Barcode, string? Category = null, IReadOnlyList<ItemPart>? Parts = null, IReadOnlyDictionary<string, decimal>? Units = null)
 {
+    /// <summary>Base units in one of the given unit; empty means the base unit. Throws for a unit the item does not have.</summary>
+    public decimal Factor(string? unit) =>
+        string.IsNullOrWhiteSpace(unit) || unit.Equals(Uom, StringComparison.OrdinalIgnoreCase) ? 1
+        : Units?.FirstOrDefault(u => u.Key.Equals(unit.Trim(), StringComparison.OrdinalIgnoreCase)) is { Key: not null } u ? u.Value
+        : throw new Abstractions.ValidationException($"{Code} has no unit {unit}.");
+
     /// <summary>Sold as one item; delivering it takes its parts out of stock.</summary>
     public bool IsBundle => Parts is { Count: > 0 };
 }
@@ -15,7 +21,9 @@ public interface IItemCatalog
     Task<IReadOnlyList<ItemInfo>> SearchAsync(string? text, int take, CancellationToken ct = default);
 }
 
-public sealed record StockRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, Guid ItemId, Guid WarehouseId, decimal Qty, string? BatchNo = null, string? Serials = null);
+/// <param name="BatchNo">On an issue of an item with batches it may be empty: the batches that expire first are taken.</param>
+/// <param name="ExpiresOn">On a receipt: when the batch expires.</param>
+public sealed record StockRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, Guid ItemId, Guid WarehouseId, decimal Qty, string? BatchNo = null, string? Serials = null, DateOnly? ExpiresOn = null);
 
 /// <summary>Stock ledger. Each call locks the item/warehouse balance, so it must run inside the document's transaction.</summary>
 public interface IStockLedger

@@ -16,7 +16,7 @@ public sealed class LandedCostHandler(ErpDbContext db, IItemCatalog items, IStoc
         var r = await db.Set<GoodsReceipt>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == doc.ReceiptId, ct) ?? throw new ValidationException("The goods receipt was not found.");
         if (r.Status != DocumentStatus.Posted) throw new BusinessRuleException($"{r.DocNo} is not posted.");
         var found = await items.GetAsync(r.Lines.Select(l => l.ItemId).OfType<Guid>(), ct);
-        var goods = r.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).GroupBy(l => l.ItemId!.Value).Select(g => (g.Key, Weight: g.Sum(l => doc.ShareBy == CostShare.Quantity ? l.Qty : l.Cost))).ToList();
+        var goods = r.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).GroupBy(l => l.ItemId!.Value).Select(g => (g.Key, Weight: g.Sum(l => doc.ShareBy == CostShare.Quantity ? l.StockQty : l.Cost))).ToList();
         if (goods.Sum(g => g.Weight) <= 0) throw new BusinessRuleException($"{r.DocNo} has no goods to add cost to.");
         return (r, goods);
     }

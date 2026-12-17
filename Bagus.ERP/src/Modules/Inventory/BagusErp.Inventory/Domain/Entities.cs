@@ -78,6 +78,27 @@ public sealed class StockMove : TenantEntity, ICompanyOwned
     public decimal AdjustedQty { get; set; }
 }
 
+/// <summary>Another unit an item is bought or sold in, such as a box of 24.</summary>
+[ErpType("item-units", "Units of items", Icon = "Straighten")]
+public sealed class ItemUnit : MasterEntity
+{
+    [Field("Item", Order = 1, List = true, Required = true, Ref = "items")] public Guid ItemId { get; set; }
+    [Field("Unit", Order = 2, List = true, Required = true), MaxLength(16)] public string Unit { get; set; } = "";
+    [Field("Base units in one", Order = 3, List = true, Required = true)] public decimal Factor { get; set; } = 1;
+    [Field("Barcode", Order = 4), MaxLength(64)] public string? Barcode { get; set; }
+}
+
+/// <summary>A batch of an item and when it expires. Made by the first receipt of the batch.</summary>
+[ErpType("batches", "Batches", ReadOnly = true, Icon = "Inventory")]
+public sealed class Batch : MasterEntity, ICompanyOwned
+{
+    public Guid CompanyId { get; set; }
+    [Field("Item", Order = 1, List = true, Ref = "items")] public Guid ItemId { get; set; }
+    [Field("Batch", Order = 2, List = true), MaxLength(64)] public string BatchNo { get; set; } = "";
+    [Field("Expires on", Order = 3, List = true)] public DateOnly? ExpiresOn { get; set; }
+    [Field("Received on", Order = 4, List = true)] public DateOnly ReceivedOn { get; set; }
+}
+
 /// <summary>One unit of an item. The code is the item code and the serial number, because two items may share a number.</summary>
 [ErpType("serial-numbers", "Serial numbers", ReadOnly = true, Icon = "QrCode2")]
 public sealed class SerialNumber : MasterEntity, ICompanyOwned

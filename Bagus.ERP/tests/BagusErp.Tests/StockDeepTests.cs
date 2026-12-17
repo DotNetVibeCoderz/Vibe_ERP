@@ -149,3 +149,62 @@ public class StockDeepTests(ErpFixture erp) : IClassFixture<ErpFixture>
         await Assert.ThrowsAsync<ForbiddenException>(() => erp.As(erp.User("tamu", 0, [], ScheduleService.Read), sp => sp.GetRequiredService<ScheduleService>().ApplyAsync()));
     }
 }
+
+/// <summary>Batches with expiry dates.</summary>
+public class BatchTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task Deliveries_take_the_batch_that_expires_first_and_never_an_expired_one()
+    {
+        var today = ErpFixture.Today;
+        var milk = await erp.MasterAsync("items", new { code = "BT-MILK", name = "Susu", trackBatch = true, purchasePrice = 10_000 });
+        async Task Receive(string batch, decimal qty, DateOnly expires)
+        {
+            var po = await erp.PostAsync("purchase-orders", await erp.DraftAsync("purchase-orders", new { partnerId = erp.Vendor, warehouseId = erp.Warehouse, lines = new[] { new { itemId = milk, qty, unitPrice = 10_000 } } }));
+            var gr = await erp.ConvertAsync("purchase-orders", po, "goods-receipts");
+            var d = await erp.GetAsync("goods-receipts", gr);
+            (d["lines"]![0]!["batchNo"], d["lines"]![0]!["expiresOn"]) = (batch, expires.ToString("yyyy-MM-dd"));
+            await erp.Run<DocumentService, JsonObject>(s => s.UpdateAsync("goods-receipts", gr, d, (int)d["version"]!));
+            await erp.PostAsync("goods-receipts", gr);
+        }
+        await Receive("LATE", 10, today.AddDays(60));
+        await Receive("SOON", 4, today.AddDays(5));
+        await Receive("GONE", 3, today.AddDays(-1));
+        Task<Guid> Deliver(decimal qty, string? batch = null) => erp.DraftAsync("deliveries", new { partnerId = erp.Customer, warehouseId = erp.Warehouse, lines = new[] { new { itemId = milk, qty, batchNo = batch } } });
+
+        var d1 = await erp.PostAsync("deliveries", await Deliver(6));
+        var moved = await erp.As(erp.Admin, sp => sp.GetRequiredService<ErpDbContext>().Set<StockMove>().Where(m => m.SourceId == d1).OrderBy(m => m.BatchNo).Select(m => new { m.BatchNo, m.Qty }).ToListAsync());
+        Assert.Equal([("LATE", -2m), ("SOON", -4m)], moved.Select(m => (m.BatchNo!, m.Qty)));
+        await Assert.ThrowsAsync<BusinessRuleException>(async () => await erp.PostAsync("deliveries", await Deliver(1, "GONE")));
+        await Assert.ThrowsAsync<BusinessRuleException>(async () => await erp.PostAsync("deliveries", await Deliver(9))); // 8 usable, 3 expired
+        var batch = await erp.As(erp.Admin, sp => sp.GetRequiredService<ErpDbContext>().Set<Batch>().SingleAsync(b => b.ItemId == milk && b.BatchNo == "SOON"));
+        Assert.Equal(today.AddDays(5), batch.ExpiresOn);
+    }
+}
+
+/// <summary>Several units per item.</summary>
+public class UnitTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task Boxes_are_bought_and_pieces_sold_while_stock_counts_pieces()
+    {
+        var soap = await erp.MasterAsync("items", new { code = "UN-SOAP", name = "Sabun", uom = "PCS", salesPrice = 5_000, purchasePrice = 3_000 });
+        await erp.MasterAsync("item-units", new { code = "UN-SOAP-BOX", name = "Dus isi 24", itemId = soap, unit = "box", factor = 24 });
+        await Assert.ThrowsAsync<ValidationException>(() => erp.MasterAsync("item-units", new { code = "UN-SOAP-PCS", name = "Pcs", itemId = soap, unit = "pcs", factor = 1 }));
+        var po = await erp.PostAsync("purchase-orders", await erp.DraftAsync("purchase-orders", new { partnerId = erp.Vendor, warehouseId = erp.Warehouse, lines = new[] { new { itemId = soap, qty = 2, unit = "BOX" } } }));
+        Assert.Equal(72_000m, (decimal)(await erp.GetAsync("purchase-orders", po))["lines"]![0]!["unitPrice"]!); // 24 × 3 000
+        await erp.PostAsync("goods-receipts", await erp.ConvertAsync("purchase-orders", po, "goods-receipts"));
+        Assert.Equal((48m, 144_000m), await erp.StockAsync(soap));
+
+        var order = await erp.PostAsync("sales-orders", await erp.DraftAsync("sales-orders", new { partnerId = erp.Customer, warehouseId = erp.Warehouse, lines = new object[] { new { itemId = soap, qty = 1, unit = "box" }, new { itemId = soap, qty = 5 } } }));
+        var delivery = await erp.PostAsync("deliveries", await erp.ConvertAsync("sales-orders", order, "deliveries"));
+        Assert.Equal(19m, (await erp.StockAsync(soap)).Qty);
+        var back = await erp.ConvertAsync("deliveries", delivery, "sales-returns");
+        var d = await erp.GetAsync("sales-returns", back);
+        d["lines"]!.AsArray().RemoveAt(1);
+        await erp.Run<DocumentService, JsonObject>(s => s.UpdateAsync("sales-returns", back, d, (int)d["version"]!));
+        await erp.PostAsync("sales-returns", back);
+        Assert.Equal((43m, 129_000m), await erp.StockAsync(soap)); // the box came back at its cost
+        await Assert.ThrowsAsync<ValidationException>(() => erp.DraftAsync("sales-orders", new { partnerId = erp.Customer, lines = new[] { new { itemId = soap, qty = 1, unit = "PALLET" } } }));
+    }
+}

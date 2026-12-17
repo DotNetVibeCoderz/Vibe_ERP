@@ -19,7 +19,7 @@ public sealed class InventoryModule : IErpModule
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddScoped<IStockLedger, StockLedger>().AddScoped<InventoryQueries>().AddScoped<IItemCatalog>(sp => sp.GetRequiredService<InventoryQueries>()).AddScoped<IStockQueries>(sp => sp.GetRequiredService<InventoryQueries>());
-        s.AddDocumentHandler<StockTransfer, StockTransferHandler>().AddDocumentHandler<StockCount, StockCountHandler>().AddRecordRule<Item, ItemRule>();
+        s.AddDocumentHandler<StockTransfer, StockTransferHandler>().AddDocumentHandler<StockCount, StockCountHandler>().AddRecordRule<Item, ItemRule>().AddRecordRule<ItemUnit, ItemUnitRule>();
         const string read = "inventory.reports.read";
         s.AddFunction<StockOnHandFunction>();
         s.AddReport<InventoryQueries>("stock-valuation", "Stock valuation", read, (r, f, t, c) => r.ValuationAsync(f, t, c));

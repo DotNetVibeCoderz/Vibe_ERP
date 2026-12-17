@@ -32,7 +32,8 @@ public abstract class PurchaseHandler<T>(ErpDbContext db, IItemCatalog items, IT
             if (!found.TryGetValue(l.ItemId.Value, out var item)) throw new ValidationException($"Line {l.LineNo}: the item was not found.");
             if (string.IsNullOrWhiteSpace(l.Description)) l.Description = item.Name;
             l.TaxCode ??= item.TaxCode;
-            if (l.UnitPrice == 0) l.UnitPrice = Money.Round(item.PurchasePrice / doc.ExchangeRate);
+            l.UnitFactor = item.Factor(l.Unit);
+            if (l.UnitPrice == 0) l.UnitPrice = Money.Round(item.PurchasePrice * l.UnitFactor / doc.ExchangeRate);
         }
         if (doc is PurchaseInvoice)
         {
@@ -90,7 +91,7 @@ public sealed class GoodsReceiptHandler(ErpDbContext db, IItemCatalog items, ITa
         {
             var value = Money.Round(l.Cost * doc.ExchangeRate, 0);
             var isStock = l.ItemId is { } id && found[id].IsStock;
-            if (isStock) await stock.ReceiveAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo, l.Serials), value, ct);
+            if (isStock) await stock.ReceiveAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.StockQty, l.BatchNo, l.Serials, l.ExpiresOn), value, ct);
             lines.Add(new(isStock ? AccountKeys.Inventory : AccountKeys.Expense, value));
             lines.Add(new(AccountKeys.GoodsReceivedNotInvoiced, -value));
         }

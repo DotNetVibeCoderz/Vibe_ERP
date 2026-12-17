@@ -107,6 +107,7 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         if (value < 0) throw new ValidationException("The stock value cannot be negative.");
         var (item, balance) = await LockAsync(r.ItemId, r.WarehouseId, ct);
         if (item.TrackBatch && string.IsNullOrWhiteSpace(r.BatchNo)) throw new ValidationException($"{item.Code} needs a batch number.");
+        if (item.TrackBatch) await RecordBatchAsync(item, r, ct);
         value = Money.RoundFor(value, _currency!);
         var move = Add(r, r.Qty, value, null);
         Receive(item, balance, move, r.Qty, value);
@@ -121,10 +122,46 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
             db.Add(new StockLayer { CompanyId = b.CompanyId, ItemId = item.Id, WarehouseId = b.WarehouseId, MoveId = move.Id, Qty = qty, Remaining = qty, RemainingValue = value });
     }
 
+    private async Task RecordBatchAsync(Item item, StockRequest r, CancellationToken ct)
+    {
+        var (id, no) = (item.Id, r.BatchNo!.Trim());
+        var batch = await db.Set<Batch>().FirstOrDefaultAsync(b => b.ItemId == id && b.BatchNo == no, ct);
+        if (batch is null) db.Add(new Batch { Code = $"{item.Code}/{no}", Name = $"{item.Name} {no}", ItemId = id, BatchNo = no, ExpiresOn = r.ExpiresOn, ReceivedOn = r.Date });
+        else if (r.ExpiresOn is { } date && batch.ExpiresOn != date)
+        {
+            if (batch.ExpiresOn is not null) throw new BusinessRuleException($"Batch {no} of {item.Code} expires on {batch.ExpiresOn:dd MMM yyyy}, not on {date:dd MMM yyyy}.");
+            batch.ExpiresOn = date;
+        }
+    }
+
+    /// <summary>Sales may not take an expired batch; counts, transfers and returns to the supplier may.</summary>
+    private static bool Sale(StockRequest r) => r.SourceType is "deliveries" or "work-orders";
+
     public async Task<decimal> IssueAsync(StockRequest r, CancellationToken ct = default)
     {
         Check(r);
         var (item, balance) = await LockAsync(r.ItemId, r.WarehouseId, ct);
+        if (item.TrackBatch && string.IsNullOrWhiteSpace(r.BatchNo))
+        {
+            // First expired, first out: whole batches in the order they expire, the last one partly.
+            await FlushAsync(item.Id, ct);
+            var (itemId, warehouse, today) = (r.ItemId, r.WarehouseId, r.Date);
+            var stock = await db.Set<StockMove>().Where(m => m.ItemId == itemId && m.WarehouseId == warehouse && m.BatchNo != null).GroupBy(m => m.BatchNo!).Select(g => new { Batch = g.Key, Qty = g.Sum(m => m.Qty) }).Where(x => x.Qty > 0).ToListAsync(ct);
+            var expiry = await db.Set<Batch>().Where(b => b.ItemId == itemId).ToDictionaryAsync(b => b.BatchNo, b => b.ExpiresOn, ct);
+            var usable = stock.Select(s => (s.Batch, s.Qty, Expires: expiry.GetValueOrDefault(s.Batch))).Where(s => !Sale(r) || s.Expires is null || s.Expires >= today).OrderBy(s => s.Expires ?? DateOnly.MaxValue).ThenBy(s => s.Batch).ToList();
+            if (usable.Sum(s => s.Qty) < r.Qty) throw new BusinessRuleException($"{item.Code} {item.Name}: {usable.Sum(s => s.Qty):0.####} usable in stock, {r.Qty:0.####} needed.");
+            decimal left = r.Qty, total = 0;
+            foreach (var s in usable)
+            {
+                if (left <= 0) break;
+                var take = Math.Min(left, s.Qty);
+                total += await IssueAsync(r with { Qty = take, BatchNo = s.Batch }, ct);
+                left -= take;
+            }
+            return total;
+        }
+        if (item.TrackBatch && Sale(r) && await db.Set<Batch>().Where(b => b.ItemId == item.Id && b.BatchNo == r.BatchNo).Select(b => b.ExpiresOn).FirstOrDefaultAsync(ct) is { } expired && expired < r.Date)
+            throw new BusinessRuleException($"Batch {r.BatchNo} of {item.Code} expired on {expired:dd MMM yyyy}.");
         if (balance.Qty < r.Qty) throw new BusinessRuleException($"{item.Code} {item.Name}: {balance.Qty:0.####} in stock, {r.Qty:0.####} needed.");
         if (item.TrackBatch || item.Costing == CostingMethod.Fifo) await FlushAsync(item.Id, ct);
         if (item.TrackBatch) await CheckBatchAsync(item, r, ct);

@@ -87,6 +87,20 @@ public sealed class StockCountHandler(ErpDbContext db, IStockLedger stock, ILedg
     }
 }
 
+public sealed class ItemUnitRule(ErpDbContext db) : IRecordRule
+{
+    public async Task CheckAsync(AuditableEntity record, CancellationToken ct)
+    {
+        var u = (ItemUnit)record;
+        if (u.Factor <= 0) throw new ValidationException("A unit holds more than zero base units.");
+        u.Unit = u.Unit.Trim().ToUpperInvariant();
+        var (id, item, unit) = (u.Id, u.ItemId, u.Unit);
+        if (await db.Set<Item>().Where(i => i.Id == item).Select(i => i.Uom).FirstOrDefaultAsync(ct) is not { } base1) throw new ValidationException("The item was not found.");
+        if (base1.Equals(unit, StringComparison.OrdinalIgnoreCase) || await db.Set<ItemUnit>().AnyAsync(x => x.Id != id && x.ItemId == item && x.Unit == unit, ct)) throw new ValidationException($"The item already has the unit {unit}.");
+        if (u.Version > 0 && db.Entry(u).Property(x => x.Factor).OriginalValue != u.Factor) throw new BusinessRuleException("The size of a unit cannot change once it exists. Make a new unit.");
+    }
+}
+
 public sealed class ItemRule(ErpDbContext db) : IRecordRule
 {
     public async Task CheckAsync(AuditableEntity record, CancellationToken ct)
@@ -118,7 +132,8 @@ public sealed class InventoryQueries(ErpDbContext db, ErpContext ctx) : IItemCat
     public async Task<IReadOnlyDictionary<Guid, ItemInfo>> GetAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
     {
         var wanted = ids.Distinct().ToArray();
-        return (await db.Set<Item>().AsNoTracking().Where(i => wanted.Contains(i.Id)).ToListAsync(ct)).ToDictionary(i => i.Id, Info);
+        var units = (await db.Set<ItemUnit>().AsNoTracking().Where(u => u.Active && wanted.Contains(u.ItemId)).ToListAsync(ct)).GroupBy(u => u.ItemId).ToDictionary(g => g.Key, g => (IReadOnlyDictionary<string, decimal>)g.ToDictionary(u => u.Unit, u => u.Factor));
+        return (await db.Set<Item>().AsNoTracking().Where(i => wanted.Contains(i.Id)).ToListAsync(ct)).ToDictionary(i => i.Id, i => Info(i) with { Units = units.GetValueOrDefault(i.Id) });
     }
 
     public async Task<IReadOnlyList<ItemInfo>> SearchAsync(string? text, int take, CancellationToken ct = default)

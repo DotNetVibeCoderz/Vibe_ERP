@@ -2619,6 +2619,74 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.ToTable("payrolls", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Inventory.Domain.Batch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BatchNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("batches", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Inventory.Domain.Bin", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2796,6 +2864,73 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .IsUnique();
 
                     b.ToTable("items", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Inventory.Domain.ItemUnit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Factor")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("item_units", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Inventory.Domain.SerialNumber", b =>
@@ -9183,6 +9318,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -9229,6 +9367,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -9272,6 +9418,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -9318,6 +9467,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -9398,6 +9555,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -9444,6 +9604,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -9487,6 +9655,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -9533,6 +9704,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -9613,6 +9792,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -9659,6 +9841,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -9702,6 +9892,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -9748,6 +9941,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -9843,6 +10044,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -9889,6 +10093,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -9932,6 +10144,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -9978,6 +10193,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -10058,6 +10281,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -10104,6 +10330,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -10147,6 +10381,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -10193,6 +10430,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -10236,6 +10481,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -10282,6 +10530,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -10325,6 +10581,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -10371,6 +10630,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")
@@ -10414,6 +10681,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -10460,6 +10730,14 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<decimal>("UnitPrice")

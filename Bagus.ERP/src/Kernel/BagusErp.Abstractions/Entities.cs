@@ -74,10 +74,18 @@ public class TradeLine : DocumentLine
     [Field("Item", Order = 1, Ref = "items")] public Guid? ItemId { get; set; }
     [Field("Description", Order = 2)] public string? Description { get; set; }
     [Field("Qty", Order = 3, Required = true)] public decimal Qty { get; set; } = 1;
+    /// <summary>Empty means the base unit of the item. Price and quantities on the line are in this unit.</summary>
+    [Field("Unit", Order = 3), MaxLength(16)] public string? Unit { get; set; }
+    /// <summary>Base units in one unit of the line.</summary>
+    [Field("Units per", Order = 3, ReadOnly = true, Hidden = true)] public decimal UnitFactor { get; set; } = 1;
+    /// <summary>The quantity in the base unit, as stock counts it.</summary>
+    public decimal StockQty => Qty * UnitFactor;
     [Field("Unit price", Order = 4)] public decimal UnitPrice { get; set; }
     [Field("Disc %", Order = 5), Precision(9, 4)] public decimal DiscountPct { get; set; }
     [Field("Tax", Order = 6, Ref = "tax-rules", RefByCode = true), MaxLength(32)] public string? TaxCode { get; set; }
     [Field("Batch", Order = 7), MaxLength(64)] public string? BatchNo { get; set; }
+    /// <summary>On a goods receipt: when the batch expires.</summary>
+    [Field("Expires on", Order = 7)] public DateOnly? ExpiresOn { get; set; }
     /// <summary>Separated by commas or new lines. A range is written as SN001..SN020.</summary>
     [Field("Serial numbers", Order = 7)] public string? Serials { get; set; }
     /// <summary>On an invoice: revenue or cost counts in equal parts over this many months, from the month of the invoice.</summary>

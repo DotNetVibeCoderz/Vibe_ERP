@@ -40,9 +40,10 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
             if (!found.TryGetValue(l.ItemId.Value, out var item)) throw new ValidationException($"Line {l.LineNo}: the item was not found.");
             if (string.IsNullOrWhiteSpace(l.Description)) l.Description = item.Name;
             l.TaxCode ??= item.TaxCode;
-            if (l.UnitPrice == 0) l.UnitPrice = Money.Round((Best(prices, l) ?? item.SalesPrice) / doc.ExchangeRate);
+            l.UnitFactor = item.Factor(l.Unit);
+            if (l.UnitPrice == 0) l.UnitPrice = Money.Round((Best(prices, l) ?? item.SalesPrice) * l.UnitFactor / doc.ExchangeRate);
             // A discount typed in by hand stays; otherwise the best promotion that fits.
-            if (l.DiscountPct == 0 && promotions.Where(p => (p.ItemId is null || p.ItemId == l.ItemId) && (p.Category is null || p.Category == item.Category) && l.Qty >= p.MinQty).MaxBy(p => p.DiscountPct) is { } promo) l.DiscountPct = promo.DiscountPct;
+            if (l.DiscountPct == 0 && promotions.Where(p => (p.ItemId is null || p.ItemId == l.ItemId) && (p.Category is null || p.Category == item.Category) && l.StockQty >= p.MinQty).MaxBy(p => p.DiscountPct) is { } promo) l.DiscountPct = promo.DiscountPct;
         }
         var term = await PaymentTerms.OfAsync(db, doc, ct);
         if (term is not null) doc.DueDate = doc.Date.AddDays(term.Lines.Max(l => l.Days));
@@ -62,7 +63,7 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
 
     /// <summary>Customer prices beat general ones; within a list the highest quantity break that is reached wins.</summary>
     private static decimal? Best(List<PriceList> lists, TradeLine line) =>
-        lists.OrderByDescending(p => p.PartnerId is not null).Select(p => p.Lines.Where(l => l.ItemId == line.ItemId && l.MinQty <= line.Qty).MaxBy(l => l.MinQty)?.Price).FirstOrDefault(p => p is not null);
+        lists.OrderByDescending(p => p.PartnerId is not null).Select(p => p.Lines.Where(l => l.ItemId == line.ItemId && l.MinQty <= line.StockQty).MaxBy(l => l.MinQty)?.Price).FirstOrDefault(p => p is not null);
 
     protected override async Task ValidateAsync(T doc, CancellationToken ct)
     {
@@ -149,8 +150,8 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
         // A bundle leaves stock as its parts.
         var moves = doc.Lines.Where(l => l.ItemId is not null).SelectMany(l => found[l.ItemId!.Value] switch
         {
-            { IsStock: true } => [(Item: l.ItemId!.Value, l.Qty, l.BatchNo, l.Serials)],
-            { IsBundle: true } b => b.Parts!.Where(p => parts[p.ItemId].IsStock).Select(p => (Item: p.ItemId, Qty: p.Qty * l.Qty, BatchNo: (string?)null, Serials: (string?)null)),
+            { IsStock: true } => [(Item: l.ItemId!.Value, Qty: l.StockQty, l.BatchNo, l.Serials)],
+            { IsBundle: true } b => b.Parts!.Where(p => parts[p.ItemId].IsStock).Select(p => (Item: p.ItemId, Qty: p.Qty * l.StockQty, BatchNo: (string?)null, Serials: (string?)null)),
             _ => []
         }).ToList();
         await stock.PrepareAsync(moves.Select(m => (m.Item, doc.WarehouseId!.Value)), ct);

@@ -48,7 +48,7 @@ public sealed class SalesReturnHandler(ErpDbContext db, IItemCatalog items, ITax
                 foreach (var p in found[bundle].Parts!.Where(p => parts[p.ItemId].IsStock))
                 {
                     var (qty, value) = await stock.MovedAsync("deliveries", d.Id, p.ItemId, ct);
-                    var back = p.Qty * l.Qty;
+                    var back = p.Qty * l.StockQty;
                     var part = qty == 0 ? 0 : Money.Round(value / qty * back, 2);
                     await stock.ReceiveAsync(new("sales-returns", doc.Id, doc.DocNo, doc.Date, p.ItemId, doc.WarehouseId!.Value, back), part, ct);
                     cost += part;
@@ -57,8 +57,8 @@ public sealed class SalesReturnHandler(ErpDbContext db, IItemCatalog items, ITax
             {
                 // What the delivery took out of stock, shared over the returned quantity.
                 var (qty, value) = await stock.MovedAsync("deliveries", d.Id, id, ct);
-                var part = TradeSupport.Share(-value, -qty, d.Lines.Where(x => x.ItemId == id).Sum(x => x.ReturnedQty), l.Qty);
-                await stock.ReceiveAsync(new("sales-returns", doc.Id, doc.DocNo, doc.Date, id, doc.WarehouseId!.Value, l.Qty, l.BatchNo, l.Serials), part, ct);
+                var part = TradeSupport.Share(-value, -qty, d.Lines.Where(x => x.ItemId == id).Sum(x => x.ReturnedQty * x.UnitFactor), l.StockQty);
+                await stock.ReceiveAsync(new("sales-returns", doc.Id, doc.DocNo, doc.Date, id, doc.WarehouseId!.Value, l.StockQty, l.BatchNo, l.Serials), part, ct);
                 cost += part;
             }
             var source = d.Lines.Find(x => x.Id == l.SourceLineId)!;

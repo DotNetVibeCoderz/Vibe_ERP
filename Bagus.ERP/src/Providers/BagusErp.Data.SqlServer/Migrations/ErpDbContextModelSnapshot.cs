@@ -2709,6 +2709,77 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.ToTable("payrolls", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Inventory.Domain.Batch", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("BatchNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("batches", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Inventory.Domain.Bin", b =>
                 {
                     b.Property<byte[]>("Id")
@@ -2890,6 +2961,75 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("items", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Inventory.Domain.ItemUnit", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Factor")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<byte[]>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("item_units", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Inventory.Domain.SerialNumber", b =>
@@ -9495,6 +9635,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -9542,6 +9685,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -9585,6 +9736,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -9632,6 +9786,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -9713,6 +9875,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -9760,6 +9925,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -9803,6 +9976,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -9850,6 +10026,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -9932,6 +10116,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -9979,6 +10166,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -10022,6 +10217,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -10069,6 +10267,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -10167,6 +10373,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -10214,6 +10423,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -10257,6 +10474,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -10304,6 +10524,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -10386,6 +10614,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -10433,6 +10664,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -10476,6 +10715,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -10523,6 +10765,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -10566,6 +10816,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -10613,6 +10866,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -10656,6 +10917,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -10703,6 +10967,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)
@@ -10746,6 +11018,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<DateOnly?>("ExpiresOn")
+                                .HasColumnType("date");
+
                             b1.Property<decimal>("FulfilledQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -10793,6 +11068,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("TaxCode")
                                 .HasMaxLength(32)
                                 .HasColumnType("nvarchar(32)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)");
+
+                            b1.Property<decimal>("UnitFactor")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("UnitPrice")
                                 .HasPrecision(19, 4)

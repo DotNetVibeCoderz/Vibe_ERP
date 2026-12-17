@@ -43,7 +43,7 @@ public static class TradeSupport
             if (qty <= 0) continue;
             target.Lines.Add(new TradeLine
             {
-                ItemId = l.ItemId, Description = l.Description, Qty = qty, UnitPrice = l.UnitPrice, DiscountPct = l.DiscountPct,
+                ItemId = l.ItemId, Description = l.Description, Qty = qty, Unit = l.Unit, UnitFactor = l.UnitFactor, UnitPrice = l.UnitPrice, DiscountPct = l.DiscountPct,
                 TaxCode = l.TaxCode, BatchNo = l.BatchNo, DeferMonths = l.DeferMonths, Serials = qty == l.Qty ? l.Serials : null, SourceLineId = l.Id
             });
         }
