@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using BagusErp.Kernel.Platform;
 using BagusErp.Abstractions;
 using BagusErp.Finance.Contracts;
@@ -216,7 +219,18 @@ public sealed class HrModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
-        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddDocumentHandler<EmployeeLoan, Application.EmployeeLoanHandler>().AddDocumentHandler<OvertimeRequest, Application.OvertimeHandler>().AddDocumentHandler<CashAdvance, Application.CashAdvanceHandler>().AddDocumentHandler<ExpenseClaim, Application.ExpenseClaimHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
+        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddDocumentHandler<EmployeeLoan, Application.EmployeeLoanHandler>().AddDocumentHandler<OvertimeRequest, Application.OvertimeHandler>().AddDocumentHandler<HrChecklist, Application.ChecklistHandler>().AddDocumentHandler<Appraisal, Application.AppraisalHandler>().AddRecordRule<Training, Application.TrainingRule>().AddScoped<Application.RecruitmentService>().AddScoped<Application.SelfService>().AddDocumentHandler<CashAdvance, Application.CashAdvanceHandler>().AddDocumentHandler<ExpenseClaim, Application.ExpenseClaimHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
         s.AddDashboard<HrQueries>("hr", "Human resources", "hr.reports.read", 60, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }
+
+    public void MapEndpoints(IEndpointRouteBuilder r)
+    {
+        var g = r.MapGroup("/hr").WithTags("Human resources");
+        g.MapPost("/applicants/{id:guid}/hire", async (Application.RecruitmentService s, Guid id, DateOnly start, CancellationToken ct) => new { Employee = await s.HireAsync(id, start, ct) }).WithSummary("Make an applicant an employee");
+        g.MapGet("/me", (Application.SelfService s, CancellationToken ct) => s.OverviewAsync(ct)).WithSummary("The signed-in employee: leave, payslips and requests");
+        g.MapPost("/me/leave", async (Application.SelfService s, LeaveType type, DateOnly from, DateOnly to, CancellationToken ct) => new { Request = await s.RequestLeaveAsync(type, from, to, ct) }).WithSummary("Ask for leave");
+        g.MapPost("/me/overtime", async (Application.SelfService s, DateOnly date, decimal hours, string reason, CancellationToken ct) => new { Request = await s.RequestOvertimeAsync(date, hours, reason, ct) }).WithSummary("Ask for overtime");
+    }
+
+    public void ContributeUi(IUiRegistry ui) => ui.AddMenu(new("hr", "My page", "/me", "Person", Application.SelfService.Use, 1));
 }

@@ -167,7 +167,7 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
         for (var i = 0; i < staff.Length; i++)
         {
             var p = staff[i].Split('|');
-            await MasterAsync("employees", new { code = $"E-{i + 1:000}", name = p[0], departmentId = departments[p[1]], position = p[2], taxStatus = p[3], baseSalary = decimal.Parse(p[4]), allowance = decimal.Parse(p[5]), joinedOn = start.AddYears(-1 - i % 5).AddDays(i * 11), nationalId = $"31740000000000{i + 1:00}", bankAccount = $"00000{i + 1:000}", email = $"karyawan{i + 1}@demo.bagus-erp.example" }, ct);
+            await MasterAsync("employees", new { code = $"E-{i + 1:000}", name = p[0], userName = Users.FirstOrDefault(u => u.Name == p[0]).User, departmentId = departments[p[1]], position = p[2], taxStatus = p[3], baseSalary = decimal.Parse(p[4]), allowance = decimal.Parse(p[5]), joinedOn = start.AddYears(-1 - i % 5).AddDays(i * 11), nationalId = $"31740000000000{i + 1:00}", bankAccount = $"00000{i + 1:000}", email = $"karyawan{i + 1}@demo.bagus-erp.example" }, ct);
         }
         foreach (var (code, name, cost, life, asset, accumulated) in new[] { ("FA-001", "Mesin CNC router", 480_000_000m, 96, "1510", "1511"), ("FA-002", "Kompresor dan spray booth", 96_000_000m, 60, "1510", "1511"), ("FA-003", "Truk box", 385_000_000m, 96, "1520", "1521") })
             await MasterAsync("fixed-assets", new { code, name, acquiredOn = start, cost, salvage = cost * 0.1m, lifeMonths = life, assetAccountId = _account[asset], accumulatedAccountId = _account[accumulated], expenseAccountId = _account["6310"] }, ct);

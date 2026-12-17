@@ -74,6 +74,7 @@ var app = builder.Build();
 var panels = app.Services.GetRequiredService<BagusErp.Kernel.UiRegistry>();
 panels.AddSlot(new("record.top", "Loan", typeof(BagusErp.Web.Components.Shared.LoanPanel), "finance.loans.update"));
 panels.AddSlot(new("record.side", "Drop shipping", typeof(BagusErp.Web.Components.Shared.DropShipPanel), "purchasing.purchase-orders.create"));
+panels.AddSlot(new("record.side", "Hiring", typeof(BagusErp.Web.Components.Shared.HirePanel), "hr.employees.create"));
 panels.AddSlot(new("record.side", "Variants", typeof(BagusErp.Web.Components.Shared.VariantPanel), "inventory.items.create"));
 await app.Services.GetRequiredService<Bootstrapper>().RunAsync();
 

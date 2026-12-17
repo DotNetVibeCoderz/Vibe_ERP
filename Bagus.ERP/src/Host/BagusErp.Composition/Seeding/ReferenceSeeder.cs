@@ -14,16 +14,16 @@ public sealed class ReferenceSeeder(ErpDbContext db, EntityService entities) : I
     public static readonly (string Name, string Description, decimal? Limit, string[] Permissions)[] Roles =
     [
         ("Administrator", "Full access", null, ["*"]),
-        ("Director", "Reads everything and approves large documents", null, ["*.*.read", "*.*.approve", "*.*.export", "ai.*"]),
-        ("Finance Manager", "Runs finance and approves journals and payroll", 5_000_000_000, ["finance.*", "indonesia.*", "ai.*", "*.*.export", "core.executive.read", "platform.partners.*", "platform.currencies.*", "platform.reports.update", "platform.audit.read", "sales.*.read", "purchasing.*.read", "inventory.*.read", "hr.payrolls.*", "hr.employees.read", "hr.salary.read", "hr.reports.read", "inventory.stock-counts.approve", "sales.credit-notes.*", "purchasing.debit-notes.*"]),
-        ("Accountant", "Records journals, invoices and payments", 0, ["finance.accounts.*", "finance.journals.create", "finance.journals.update", "finance.journals.submit", "finance.journals.post", "finance.payments.*", "finance.bank-statements.*", "finance.*.read", "sales.sales-invoices.*", "sales.credit-notes.*", "purchasing.purchase-invoices.*", "purchasing.debit-notes.*", "platform.partners.read", "sales.*.read", "purchasing.*.read", "indonesia.*"]),
-        ("Sales Manager", "Leads sales and approves large orders", 500_000_000, ["sales.*", "crm.*", "platform.partners.*", "inventory.*.read", "ai.assistant.use"]),
-        ("Sales", "Quotations, orders and customers", 0, ["sales.quotations.*", "sales.sales-orders.create", "sales.sales-orders.update", "sales.sales-orders.submit", "sales.sales-orders.post", "sales.*.read", "crm.*", "platform.partners.read", "platform.partners.create", "platform.partners.update", "inventory.items.read", "inventory.reports.read", "ai.assistant.use"]),
-        ("Purchasing", "Requisitions to purchase orders", 0, ["purchasing.*", "platform.partners.*", "inventory.*.read", "ai.assistant.use"]),
-        ("Warehouse", "Receipts, deliveries and counts", 0, ["inventory.*", "purchasing.goods-receipts.*", "purchasing.purchase-returns.*", "purchasing.purchase-orders.read", "purchasing.purchase-requisitions.*", "sales.deliveries.*", "sales.sales-returns.*", "sales.sales-orders.read", "platform.partners.read", "iot.*.read"]),
-        ("Production", "Work orders, planning and quality", 0, ["manufacturing.*", "inventory.*.read", "iot.*"]),
-        ("HR Manager", "Employees, leave and payroll preparation", 0, ["hr.*"]),
-        ("Cashier", "Point of sale", 0, ["sales.pos.sell", "inventory.items.read", "inventory.warehouses.read", "sales.sales-invoices.read"]),
+        ("Director", "Reads everything and approves large documents", null, ["hr.self.use", "*.*.read", "*.*.approve", "*.*.export", "ai.*"]),
+        ("Finance Manager", "Runs finance and approves journals and payroll", 5_000_000_000, ["hr.self.use", "finance.*", "indonesia.*", "ai.*", "*.*.export", "core.executive.read", "platform.partners.*", "platform.currencies.*", "platform.reports.update", "platform.audit.read", "sales.*.read", "purchasing.*.read", "inventory.*.read", "hr.payrolls.*", "hr.employees.read", "hr.salary.read", "hr.reports.read", "inventory.stock-counts.approve", "sales.credit-notes.*", "purchasing.debit-notes.*"]),
+        ("Accountant", "Records journals, invoices and payments", 0, ["hr.self.use", "finance.accounts.*", "finance.journals.create", "finance.journals.update", "finance.journals.submit", "finance.journals.post", "finance.payments.*", "finance.bank-statements.*", "finance.*.read", "sales.sales-invoices.*", "sales.credit-notes.*", "purchasing.purchase-invoices.*", "purchasing.debit-notes.*", "platform.partners.read", "sales.*.read", "purchasing.*.read", "indonesia.*"]),
+        ("Sales Manager", "Leads sales and approves large orders", 500_000_000, ["hr.self.use", "sales.*", "crm.*", "platform.partners.*", "inventory.*.read", "ai.assistant.use"]),
+        ("Sales", "Quotations, orders and customers", 0, ["hr.self.use", "sales.quotations.*", "sales.sales-orders.create", "sales.sales-orders.update", "sales.sales-orders.submit", "sales.sales-orders.post", "sales.*.read", "crm.*", "platform.partners.read", "platform.partners.create", "platform.partners.update", "inventory.items.read", "inventory.reports.read", "ai.assistant.use"]),
+        ("Purchasing", "Requisitions to purchase orders", 0, ["hr.self.use", "purchasing.*", "platform.partners.*", "inventory.*.read", "ai.assistant.use"]),
+        ("Warehouse", "Receipts, deliveries and counts", 0, ["hr.self.use", "inventory.*", "purchasing.goods-receipts.*", "purchasing.purchase-returns.*", "purchasing.purchase-orders.read", "purchasing.purchase-requisitions.*", "sales.deliveries.*", "sales.sales-returns.*", "sales.sales-orders.read", "platform.partners.read", "iot.*.read"]),
+        ("Production", "Work orders, planning and quality", 0, ["hr.self.use", "manufacturing.*", "inventory.*.read", "iot.*"]),
+        ("HR Manager", "Employees, leave and payroll preparation", 0, ["hr.self.use", "hr.*"]),
+        ("Cashier", "Point of sale", 0, ["hr.self.use", "sales.pos.sell", "inventory.items.read", "inventory.warehouses.read", "sales.sales-invoices.read"]),
         ("Auditor", "Reads everything, changes nothing", 0, ["*.*.read", "*.*.export"])
     ];
 

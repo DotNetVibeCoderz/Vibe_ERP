@@ -1,0 +1,11 @@
+@using BagusErp.Hr.Application
+@inherits ErpPage
+@if (Type != "applicants") { return; }
+<div class="card pad"><b>@T("Hire")</b>
+    <MudDatePicker @bind-Date="_start" Label="@T("Starts on")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_start is null" OnClick="HireAsync">@T("Make an employee")</MudButton></div>
+@code {
+    [Parameter] public string Type { get; set; } = ""; [Parameter] public Guid Id { get; set; }
+    private DateTime? _start = DateTime.Today;
+    private async Task HireAsync() { Guid e = default; if (await Ui.Try(async sp => e = await sp.GetRequiredService<RecruitmentService>().HireAsync(Id, DateOnly.FromDateTime(_start!.Value)))) Nav.NavigateTo($"/m/employees/{e}"); }
+}

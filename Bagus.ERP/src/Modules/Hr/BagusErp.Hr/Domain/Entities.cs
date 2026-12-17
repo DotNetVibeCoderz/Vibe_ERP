@@ -26,6 +26,8 @@ public sealed class Employee : MasterEntity, ICompanyOwned
     [Field("Fixed allowance", Order = 9, Permission = Sensitive)] public decimal Allowance { get; set; }
     [Field("Bank account", Order = 10, Permission = Sensitive)] public string? BankAccount { get; set; }
     [Field("Annual leave (days)", Order = 11)] public int LeaveDays { get; set; } = 12;
+    /// <summary>The user of this employee, for the self-service page.</summary>
+    [Field("User name", Order = 12), System.ComponentModel.DataAnnotations.MaxLength(128)] public string? UserName { get; set; }
 }
 
 public enum AttendanceStatus { Present, Late, Sick, Absent }
