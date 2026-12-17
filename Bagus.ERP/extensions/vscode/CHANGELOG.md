@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- No changes of its own; the version follows Bagus ERP.
+
 ## 0.4.0
 
 - Workflow designer: an e-mail step can attach the document as PDF (needs Bagus ERP 0.4).

@@ -1,6 +1,6 @@
 # Progress · Perkembangan
 
-Last update · Pembaruan terakhir: 2026-12-17. Version 0.4.0.
+Last update · Pembaruan terakhir: 2026-12-17. Version 0.5.0.
 
 Add a row to the log at the bottom when work lands, and move items between the tables. Tambahkan baris log saat pekerjaan selesai.
 
@@ -20,12 +20,13 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Deeper finance (0.4) | Revaluation, reversing journals, slips, PPnBM, eliminations, PPh 21 surcharge | `FinanceDeepTests` |
 | Serial numbers, landed cost, schedule | | `StockDeepTests` |
 | Commission, offline till | Earned once, taken back by a credit note; a sale sent twice is booked once | `CommissionTests`, browser test with the network cut and the page reloaded |
+| Finance and sales (0.5) | Cost centers, recurring documents, deferrals, instalments, reminders, payment links, bank rules, loans, expense claims, promotions, contracts, bundles, territories, targets, cashier shifts | One test class each (`DimensionTests` … `ShiftTests`); every new form opened in the browser |
 | Print templates, PDF, views, calendar | Values cannot carry markup, endless templates stop | `PresentationTests`, browser test |
 | Manufacturing | BOM, routing, work orders, MRP, quality | Flow tests |
 | HR, CRM | Attendance, leave, payroll with PPh 21 and BPJS; leads, projects, timesheets, tickets | Unit and flow tests |
 | Import and export | Excel and CSV for every master type; dashboards and reports to PDF and Excel | Test over every type |
 | Cache | None, Hybrid, Fusion, each with and without Redis protocol | Tests with an embedded Garnet server |
-| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 240 tests, 233 passed, 7 skipped (they need outside services) |
+| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 257 tests, 250 passed, 7 skipped (they need outside services) |
 | AI | Assistant with tools, permission limits, draft only after confirmation | 3 live tests against gpt-5-mini |
 | API | REST, gRPC, SignalR, webhooks, idempotency, CSRF guard | Host tests |
 | IoT | HTTP and MQTT, alarm opens a ticket | Test with a real MQTT broker in process |
@@ -44,6 +45,8 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | AWS S3 itself, real identity providers (Entra ID, Google), real mail servers | Only compatible servers and fakes were used |
 | systemd unit | Never run |
 | Helm chart | `helm lint` and render only |
+| Payment providers (QRIS, virtual account, cards) | Only the signed confirmation of Bagus ERP itself; no provider is included or tested |
+| Payment reminders | Tested with a fake mail sender; the wording has not been checked with customers |
 | Offline till on real tablets and receipt printers | Only Chromium on Windows was tried |
 | Performance | 300 simulated people meet the targets, but on one laptop that also ran the database and the load, with a small database and over REST. Screens hold a live connection each; 300 open browsers were not tried |
 | Accessibility | Keyboard and contrast considered, no WCAG audit |
@@ -55,6 +58,7 @@ From `solution-design.md` or the brief · Dari desain atau brief:
 - Passkeys; attribute-based rules beyond company, branch, field and amount
 - MySQL and Oracle, Google Cloud Storage, OData
 - Offline use beyond the till, right-to-left layout
+- Accounting dimensions beyond cost centers, bank-specific payment files, payment providers, restaurant tables, loyalty in the core
 - Average rates and a translation reserve in consolidation; public holidays in the production schedule; PDF files from own print templates (they print through the browser)
 - Document search with RAG, reinforcement learning, time-series database, WebXR
 - Desktop application with ThreeNet. 3D exists on the web only, with Three.js
@@ -81,8 +85,8 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 
 | Area | Missing · Belum ada |
 | --- | --- |
-| Finance | Cost centers, deferred and recurring entries, subscriptions, instalments, reminders, online payments, loans, expense claims |
-| Sales | Promotions, coupons, loyalty, bundles, contracts, targets, cashier shifts, restaurant, rental |
+| Finance | Accounting dimensions beyond cost centers, payment providers, bank-specific files |
+| Sales | Loyalty in the core, restaurant, rental |
 | Supply chain | Variants, several units, expiry, reservation, picking, packing, putaway, barcode screen, carriers, dropshipping, consignment, supplier scorecard |
 | Production | Job cards, shop floor, subcontracting, by-products, master schedule, engineering changes, maintenance, repairs, corrective action |
 | People | THR, loans, shifts, recruitment, onboarding, appraisals, training, self-service |
@@ -91,12 +95,13 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 
 ## Published · Sudah diterbitkan
 
-NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.4.0). Not on npm, PyPI, Maven Central or a container registry.
+NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.5.0). Not on npm, PyPI, Maven Central or a container registry.
 
 ## Log
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | 0.5.0: finance and sales from the comparison. Writing the bank rules showed that a draft bank statement held the journals it matched; drafts now hold nothing |
 | 2026-12-17 | 0.4.0: deeper finance, stock and production, commission, offline till, print templates, views and calendar. The commission test showed that EF overwrites a line property named `DocumentId`; the kernel now refuses that name |
 | 2026-12-17 | 0.3.0: custom development support. Functions, web parts, workflows with a canvas, templates in five languages, testing package, Bagus App Generator, gallery, VS Code and Visual Studio extensions. A test with 300 waiting workflows exposed a clock that handled only 200 per half minute, now fixed |
 | 2026-12-17 | 0.2.0: lists per column, returns, second factor, OIDC, e-mail, time zones, antivirus. The load test exposed long lock times in stock posting, now fixed. Comparison with Odoo and ERPNext |

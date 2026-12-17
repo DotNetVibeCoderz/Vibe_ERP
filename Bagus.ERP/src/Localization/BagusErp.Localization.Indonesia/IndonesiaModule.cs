@@ -9,7 +9,7 @@ namespace BagusErp.Localization.Indonesia;
 
 public sealed class IndonesiaModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("indonesia", "Indonesian localization", "0.4.0", "finance", "hr", "sales") { Icon = "Flag", Order = 80 };
+    public ModuleManifest Manifest { get; } = new("indonesia", "Indonesian localization", "0.5.0", "finance", "hr", "sales") { Icon = "Flag", Order = 80 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config) =>
         s.AddScoped<IPayrollCalculator, PayrollCalculator>().AddScoped<EFakturService>().AddScoped<BpuService>().AddScoped<IDataSeeder, IndonesiaSeeder>();

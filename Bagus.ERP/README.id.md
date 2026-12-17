@@ -8,7 +8,7 @@ ERP modular sumber terbuka untuk .NET 10 dan Blazor, lengkap dengan akuntansi da
 
 ![Dasbor eksekutif](docs/images/dashboard-id.png)
 
-> Versi 0.4 masih muda dan belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
+> Versi 0.5 masih muda dan belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
 
 ## Coba sekarang
 

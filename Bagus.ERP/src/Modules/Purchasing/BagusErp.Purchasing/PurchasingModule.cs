@@ -53,7 +53,7 @@ public sealed class PurchasingQueries(ErpDbContext db, ErpContext ctx) : IPurcha
 
 public sealed class PurchasingModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("purchasing", "Purchasing", "0.4.0", "finance", "inventory") { Icon = "ShoppingBag", Order = 30 };
+    public ModuleManifest Manifest { get; } = new("purchasing", "Purchasing", "0.5.0", "finance", "inventory") { Icon = "ShoppingBag", Order = 30 };
 
     private static DocumentConversion FromRequisition<T>(string to, string label) where T : TradeDocument, new() => new("purchase-requisitions", to, label, (_, doc, _) =>
     {

@@ -126,3 +126,10 @@ Questions and the figures needed to answer them go to the service you configure.
 ## IoT
 
 Set `Iot:Mqtt:Host` to subscribe to `bagus/telemetry/{device code}`; the JSON message carries the device key in `key`. Devices can also send over HTTP to `/api/v1/iot/telemetry/{code}` with the header `X-Device-Key`. Create devices, their keys and alarm limits under **Internet of things > IoT devices**. A value outside the limits opens a ticket.
+
+## Payment reminders and payment links
+
+- `finance.reminder-days` (parameter): days after the due date at which customers are reminded by e-mail, for example `3, 14, 30`. Each invoice gets each level once. Needs e-mail; a customer can be switched off with **Send payment reminders**.
+- `finance.transfer-instructions` (parameter): the text on the payment page, such as bank and account number.
+- `Payments:Secret` (setting, at least 16 characters): signs confirmations sent to `POST /api/v1/pay/callback/signed`. The header `X-Signature` is the hex HMAC-SHA256 of the body `{"token": "...", "amount": 100000, "reference": "..."}`. A plugin can add a provider of its own by implementing `IPaymentGateway`. No provider (Xendit, Midtrans and others) is included or tested.
+- `App:BaseUrl` (setting) is the start of the payment links.

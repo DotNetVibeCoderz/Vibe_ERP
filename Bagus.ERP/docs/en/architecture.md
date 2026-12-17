@@ -74,6 +74,10 @@ Where the build differs from [solution-design.md](../../solution-design.md), thi
 | The offline till is a static page, not Blazor | Interactive Server needs a connection. The till writes a sale to the device first; the key of the sale makes sending it twice harmless |
 | Revaluation of foreign balances is taken back the next day | A later payment then shows the whole realised difference, and no invoice needs a second rate |
 | Commission runs and revaluations make their own lines, and again when posting | What was drafted must still be true at that moment; otherwise the user is asked to save again |
+| Deferred parts and loan instalments are posted with the document, dated at the end of their month | Nothing has to run each month, and cancelling the document takes back every part |
+| Recurring documents copy the fields a user could type, and run with today's rights of the person who set them up | A copy is never more than that person could make by hand; when it fails, the schedule stops instead of skipping a month |
+| An invoice with instalments has one open item per instalment | Agings and reminders see each due date; a credit settles the last instalment first |
+| Payment confirmations are signed with a shared secret; providers come as plugins | No provider could be tested without an account; the signature keeps the public endpoint safe |
 | No Rust | Nothing measured needed it. EF Core and the database take most of the time |
 
 ## Tests

@@ -14,25 +14,25 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Bukti potong pajak | ✅ | ✅ | ✅ | |
 | Revaluasi saldo valas | ✅ | ✅ | ✅ | |
 | Konsolidasi dengan eliminasi | ✅ | 🔶 | 🔶 | Eliminasi diusulkan; belum ada kurs rata-rata dan cadangan penjabaran |
-| Pusat biaya dan dimensi akuntansi | ✅ | ✅ | ⬜ | 0.5 |
-| Pendapatan dan beban ditangguhkan, jurnal berulang | ✅ | ✅ | ⬜ | 0.5 |
-| Termin cicilan, surat penagihan, permintaan pembayaran | ✅ | ✅ | ⬜ | 0.5 |
-| Aturan pencocokan bank dan berkas pembayaran massal | ✅ | ✅ | 🔶 | Dicocokkan manual atau per jumlah; aturan di 0.5 |
-| Pinjaman, garansi bank, pemegang saham | ✅ | ✅ | ⬜ | 0.5 |
-| Pembayaran daring (QRIS, virtual account, kartu) | ✅ | ✅ | ⬜ | 0.5 |
-| Klaim biaya dan uang muka karyawan | ✅ | ✅ | ⬜ | 0.5 |
+| Pusat biaya dan dimensi akuntansi | ✅ | ✅ | 🔶 | Pusat biaya; belum ada dimensi lain |
+| Pendapatan dan beban ditangguhkan, jurnal berulang | ✅ | ✅ | ✅ | |
+| Termin cicilan, surat penagihan, permintaan pembayaran | ✅ | ✅ | ✅ | |
+| Aturan pencocokan bank dan berkas pembayaran massal | ✅ | ✅ | 🔶 | Aturan dan daftar transfer untuk diekspor; belum ada format berkas khusus bank |
+| Pinjaman, garansi bank, pemegang saham | ✅ | ✅ | ✅ | |
+| Pembayaran daring (QRIS, virtual account, kartu) | ✅ | ✅ | 🔶 | Tautan bayar dan konfirmasi bertanda tangan; penyedia lewat plugin |
+| Klaim biaya dan uang muka karyawan | ✅ | ✅ | ✅ | |
 | Pelaporan ESG | ✅ | ⬜ | ⬜ | Nanti |
 ## Penjualan dan CRM
 
 | Fitur | Odoo | ERPNext | Bagus ERP | Rencana atau catatan |
 | --- | :-: | :-: | :-: | --- |
 | Prospek, pipeline, penawaran sampai kas | ✅ | ✅ | ✅ |  |
-| Kasir | ✅ | ✅ | 🔶 | Bisa luring. Belum ada sif kasir dan meja restoran, 0.5 |
+| Kasir | ✅ | ✅ | 🔶 | Bisa luring, sif kasir. Belum ada meja restoran |
 | Daftar harga | ✅ | ✅ | ✅ |  |
-| Promosi, kupon, loyalitas | ✅ | ✅ | 🔶 | Loyalitas sebagai contoh plugin; 0.5 |
-| Langganan dan faktur berulang | ✅ | ✅ | ⬜ | 0.5 |
-| Wiraniaga, wilayah, target, komisi | ✅ | ✅ | 🔶 | Tenaga penjual dan komisi; wilayah dan target di 0.5 |
-| Paket produk, kontrak payung, kontrak | ✅ | ✅ | ⬜ | 0.5 |
+| Promosi, kupon, loyalitas | ✅ | ✅ | 🔶 | Promosi dan kupon; loyalitas sebagai contoh plugin |
+| Langganan dan faktur berulang | ✅ | ✅ | ✅ | |
+| Wiraniaga, wilayah, target, komisi | ✅ | ✅ | ✅ | |
+| Paket produk, kontrak payung, kontrak | ✅ | ✅ | ✅ | |
 | Penyewaan | ✅ | ⬜ | ⬜ | 0.7 |
 | Tanda tangan elektronik | ✅ | ⬜ | ⬜ | 0.7 |
 ## Persediaan dan pembelian

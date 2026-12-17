@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.gravicode</groupId>
   <artifactId>bagus-erp</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
   <packaging>jar</packaging>
   <name>Bagus ERP client</name>
   <description>Java client for the Bagus ERP API. No dependencies.</description>

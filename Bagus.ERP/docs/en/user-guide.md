@@ -80,6 +80,24 @@ CSV files may use a comma or a semicolon, and are read as UTF-8.
 
 **Administration > Print templates** holds your own layouts, in HTML with placeholders such as `{{ doc.docNo }}`. Choose a document type to start from a working example, and see the result with a real document next to it. `{{ words raw.total }}` writes an amount in words. One template per type can be the standard. Templates cannot run scripts or load anything from outside; put a logo in as a `data:` address.
 
+## Selling more
+
+- **Payment terms** split an invoice into instalments, such as 30% now and 70% after 60 days. Give one to a customer or supplier, or choose it on the document. Each instalment has its own due date in the agings. A credit note reduces the last instalments first.
+- **Promotions** give a discount on an item, a category or everything, for a period and from a minimum quantity. A discount typed in by hand stays. With a coupon code the promotion is given only to documents that carry the code; **Uses allowed** limits how many invoices may use it.
+- **Sales contracts** agree prices and quantities for a period. **Order from the contract** makes an order with the agreed prices; orders cannot exceed what is left.
+- **Bundles**: an item of type *Bundle* lists its parts. Delivering it takes the parts out of stock; a return brings them back.
+- **Territories** group customers and can name a salesperson, who is then filled in on their documents. **Sales targets** set net sales per salesperson or territory for a period; the report *Sales against targets* shows how far each is.
+- **Recurring documents**: on any document choose **Repeat** to make a copy every few days, weeks, months or years, until a date. A monthly invoice with an end date is a subscription. When a copy cannot be made, the schedule stops and its owner is told why.
+- **Payment requests** send a customer a link to pay an invoice. The link shows the amount and how to transfer. A payment service can confirm the payment, which books the receipt at once (see the configuration).
+
+## Cashier shifts
+
+A cashier opens a shift with the cash in the drawer. Sales at the point of sale count for the open shift of that cashier and cash account. At the end, enter the cash counted and post the shift: the difference goes to account 6250. Set the parameter `sales.pos.require-shift` to `true` to refuse sales without an open shift.
+
+## Employees' expenses
+
+A **cash advance** gives an employee money for costs to come. An **expense claim** lists what was spent, with the receipts as files; it uses the advance first, and the rest is paid from the account you choose or owed to the employee (2350). The costs count for the cost center of the employee unless a line names another one.
+
 ## Dashboards and reports
 
 - Dashboards can be exported to **PDF** or **Excel** for the period shown. The small table icon on a chart shows its figures.

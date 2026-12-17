@@ -126,3 +126,10 @@ Pertanyaan dan angka yang diperlukan untuk menjawabnya dikirim ke layanan yang A
 ## IoT
 
 Isi `Iot:Mqtt:Host` untuk berlangganan `bagus/telemetry/{kode perangkat}`; pesan JSON-nya memuat kunci perangkat di `key`. Perangkat juga bisa mengirim lewat HTTP ke `/api/v1/iot/telemetry/{kode}` dengan header `X-Device-Key`. Buat perangkat, kunci, dan batas alarmnya di **Internet of things > Perangkat IoT**. Nilai di luar batas akan membuka tiket.
+
+## Pengingat dan tautan pembayaran
+
+- `finance.reminder-days` (parameter): hari setelah jatuh tempo saat pelanggan diingatkan lewat email, misalnya `3, 14, 30`. Setiap faktur mendapat setiap tingkat sekali. Perlu email; pelanggan bisa dikecualikan dengan **Kirim pengingat pembayaran**.
+- `finance.transfer-instructions` (parameter): teks di halaman pembayaran, misalnya bank dan nomor rekening.
+- `Payments:Secret` (setelan, minimal 16 karakter): menandatangani konfirmasi ke `POST /api/v1/pay/callback/signed`. Header `X-Signature` berisi HMAC-SHA256 heksadesimal dari isi `{"token": "...", "amount": 100000, "reference": "..."}`. Plugin bisa menambah penyedia sendiri dengan `IPaymentGateway`. Belum ada penyedia (Xendit, Midtrans, dan lainnya) yang disertakan atau diuji.
+- `App:BaseUrl` (setelan) adalah awal tautan pembayaran.

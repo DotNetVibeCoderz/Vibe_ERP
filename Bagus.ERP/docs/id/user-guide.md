@@ -80,6 +80,24 @@ Berkas CSV boleh memakai koma atau titik koma, dan dibaca sebagai UTF-8.
 
 **Administrasi > Templat cetak** menyimpan tata letak Anda sendiri, berupa HTML dengan penanda seperti `{{ doc.docNo }}`. Pilih jenis dokumen untuk mulai dari contoh yang sudah jadi, dan lihat hasilnya dengan dokumen asli di sebelahnya. `{{ words raw.total }}` menulis jumlah sebagai terbilang. Satu templat per jenis bisa menjadi standar. Templat tidak bisa menjalankan skrip atau memuat apa pun dari luar; masukkan logo sebagai alamat `data:`.
 
+## Menjual lebih banyak
+
+- **Termin pembayaran** membagi faktur menjadi cicilan, misalnya 30% sekarang dan 70% setelah 60 hari. Berikan pada pelanggan atau pemasok, atau pilih di dokumen. Setiap cicilan punya jatuh tempo sendiri di laporan umur. Nota kredit mengurangi cicilan terakhir lebih dulu.
+- **Promosi** memberi diskon untuk satu barang, satu kategori, atau semua, selama periode tertentu dan mulai jumlah minimum. Diskon yang diketik manual tetap dipakai. Dengan kode kupon, promosi hanya berlaku untuk dokumen yang memuat kode itu; **Batas pemakaian** membatasi jumlah faktur yang boleh memakainya.
+- **Kontrak penjualan** menyepakati harga dan jumlah untuk suatu periode. **Pesan dari kontrak** membuat pesanan dengan harga kontrak; pesanan tidak bisa melebihi sisa kontrak.
+- **Paket**: barang berjenis *Paket* memuat daftar komponen. Saat dikirim, komponenlah yang keluar dari stok; retur mengembalikannya.
+- **Wilayah** mengelompokkan pelanggan dan bisa menunjuk tenaga penjual, yang lalu terisi pada dokumen pelanggan itu. **Target penjualan** menetapkan penjualan bersih per tenaga penjual atau wilayah untuk suatu periode; laporan *Penjualan terhadap target* menunjukkan capaiannya.
+- **Dokumen berulang**: pada dokumen apa pun pilih **Ulangi** untuk membuat salinan setiap beberapa hari, minggu, bulan, atau tahun, sampai tanggal tertentu. Faktur bulanan dengan tanggal akhir adalah langganan. Bila salinan gagal dibuat, jadwalnya berhenti dan pemiliknya diberi tahu alasannya.
+- **Permintaan pembayaran** mengirim tautan bayar faktur ke pelanggan. Tautan menampilkan jumlah dan cara transfer. Layanan pembayaran bisa mengonfirmasi pembayaran, yang langsung dibukukan sebagai penerimaan (lihat konfigurasi).
+
+## Sif kasir
+
+Kasir membuka sif dengan uang di laci. Penjualan di kasir dihitung untuk sif terbuka milik kasir dan akun kas itu. Di akhir, isi uang yang dihitung lalu posting sifnya: selisihnya masuk ke akun 6250. Atur parameter `sales.pos.require-shift` ke `true` untuk menolak penjualan tanpa sif terbuka.
+
+## Biaya karyawan
+
+**Uang muka karyawan** memberi uang untuk biaya yang akan datang. **Klaim biaya** memuat apa yang dibelanjakan, dengan bukti sebagai berkas; klaim memakai uang muka lebih dulu, dan sisanya dibayar dari akun yang Anda pilih atau dicatat sebagai utang kepada karyawan (2350). Biayanya masuk ke pusat biaya karyawan, kecuali baris menyebut pusat biaya lain.
+
 ## Dasbor dan laporan
 
 - Dasbor bisa diekspor ke **PDF** atau **Excel** untuk periode yang sedang tampil. Ikon tabel kecil pada grafik menampilkan angkanya.

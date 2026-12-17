@@ -74,6 +74,10 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](../../solution-des
 | Kasir luring berupa halaman statis, bukan Blazor | Interactive Server butuh koneksi. Kasir menulis penjualan ke perangkat dulu; kunci penjualan membuat pengiriman ganda tidak berbahaya |
 | Revaluasi saldo valas dibalik keesokan harinya | Pembayaran sesudahnya menampilkan seluruh selisih terealisasi, dan faktur tidak perlu kurs kedua |
 | Komisi dan revaluasi membuat barisnya sendiri, dan sekali lagi saat diposting | Isi draf harus masih benar pada saat itu; bila tidak, pengguna diminta menyimpan ulang |
+| Bagian tangguhan dan angsuran pinjaman diposting bersama dokumennya, bertanggal akhir bulan masing-masing | Tidak ada yang harus dijalankan tiap bulan, dan membatalkan dokumen menarik semua bagian |
+| Dokumen berulang menyalin kolom yang bisa diketik pengguna, dan berjalan dengan hak terkini pembuat jadwal | Salinan tidak pernah melebihi yang bisa dibuat orang itu secara manual; bila gagal, jadwal berhenti, bukan melewatkan satu bulan |
+| Faktur bercicilan punya satu tagihan terbuka per cicilan | Laporan umur dan pengingat melihat setiap jatuh tempo; kredit melunasi cicilan terakhir lebih dulu |
+| Konfirmasi pembayaran ditandatangani dengan rahasia bersama; penyedia datang sebagai plugin | Tanpa akun tidak ada penyedia yang bisa diuji; tanda tangan menjaga endpoint publik |
 | Tanpa Rust | Tidak ada hasil ukur yang membutuhkannya. Sebagian besar waktu ada di EF Core dan basis data |
 
 ## Tes

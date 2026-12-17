@@ -2,6 +2,25 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com), versions follow [Semantic Versioning](https://semver.org).
 
+## [0.5.0] - 2026-12-17
+
+### Added
+- Cost centers on documents, journal lines, employees and budgets, and a profit and loss per cost center. An account can insist on one.
+- Recurring documents of any type, also as subscriptions; revenue and cost spread over months.
+- Payment terms with instalments, e-mailed reminders of late invoices, and payment requests with a public page and signed confirmations.
+- Bank rules for statement lines no journal explains, and a list of outgoing payments for the bank.
+- Loans with an instalment schedule, bank guarantees, a shareholder register.
+- Cash advances and expense claims.
+- Promotions and coupons, sales contracts, bundles, sales territories and targets, cashier shifts.
+
+### Fixed
+- A draft bank statement held the journals it matched, so a corrected statement could not use them.
+
+### Upgrade
+- Migrations run at start.
+- New accounts with these system keys, to add in an existing installation: 1240 `employee-advance`, 1430 `prepaid-expense`, 2350 `employee-payable`, 2410 `deferred-revenue`, 6250 `cash-over-short`, 7210 `interest-expense`; and set `loan-payable` on 2510.
+- `ILedger` has a new member `BaseCurrencyAsync`; `OpenItemRequest`, `PostingLine` and `PostingRequest` have new optional parameters. Plugins that implement `ILedger` themselves must add it.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

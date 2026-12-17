@@ -87,13 +87,13 @@ Yang ada di Odoo atau ERPNext dan belum ada di sini, dari [perbandingan](docs/id
 
 ### 0.5 Finance and sales · Keuangan dan penjualan
 
-- ⬜ Cost centers and accounting dimensions · Pusat biaya dan dimensi akuntansi
-- ⬜ Deferred revenue and expense, recurring journals and invoices, subscriptions · Pendapatan/beban ditangguhkan, jurnal dan faktur berulang, langganan
-- ⬜ Instalment terms, reminders, payment requests, online payments (QRIS, virtual account) · Termin cicilan, penagihan, permintaan pembayaran, pembayaran daring
-- ⬜ Bank matching rules, batch payment files, loans, bank guarantees, shareholders · Aturan pencocokan bank, berkas pembayaran massal, pinjaman, garansi bank, pemegang saham
-- ⬜ Expense claims and cash advances · Klaim biaya dan uang muka
-- ⬜ Promotions, coupons, loyalty, bundles, blanket orders, contracts · Promosi, kupon, loyalitas, paket, kontrak payung
-- 🔶 Salespeople (done), territories, targets; cashier shifts and restaurant tables · Wiraniaga (selesai), wilayah, target; sif kasir dan meja restoran
+- 🔶 Cost centers (done) and accounting dimensions · Pusat biaya dan dimensi akuntansi
+- ✅ Deferred revenue and expense, recurring journals and invoices, subscriptions · Pendapatan/beban ditangguhkan, jurnal dan faktur berulang, langganan
+- 🔶 Instalment terms, reminders, payment requests (done); online payments (QRIS, virtual account) need a provider plugin · Termin cicilan, penagihan, permintaan pembayaran, pembayaran daring
+- 🔶 Bank matching rules, a transfer list (no bank-specific files), loans, bank guarantees, shareholders · Aturan pencocokan bank, berkas pembayaran massal, pinjaman, garansi bank, pemegang saham
+- ✅ Expense claims and cash advances · Klaim biaya dan uang muka
+- 🔶 Promotions, coupons (loyalty is a sample plugin), bundles, blanket orders, contracts · Promosi, kupon, loyalitas, paket, kontrak payung
+- 🔶 Salespeople, territories, targets, cashier shifts (done); restaurant tables · Wiraniaga (selesai), wilayah, target; sif kasir dan meja restoran
 
 ### 0.6 Supply chain · Rantai pasok
 

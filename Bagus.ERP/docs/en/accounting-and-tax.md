@@ -69,10 +69,26 @@ Profit and loss, balance sheet, cash flow, changes in equity, trial balance, gen
 
 Companies with another currency are translated at the latest rate. Average rates for profit and loss, and a translation reserve, are not supported.
 
+## Cost centers
+
+A cost center is a part of the company that answers for its revenue and costs: a branch, a department, a product line. Choose one on sales and purchase documents, on journal lines and on employees; revenue and expense lines get it, receivables and stock do not. **Needs a cost center** on an account refuses postings to it without one. *Profit and loss by cost center* shows a column per cost center, and a budget can be for one cost center.
+
+## Revenue and cost over months
+
+On an invoice line, **Spread over months** puts the amount on the balance sheet (2410 for revenue, 1430 for prepaid cost) and moves an equal part to revenue or expense at the end of each month, starting with the month of the invoice. All parts are posted with the invoice, dated at the end of their month, so cancelling the invoice takes them all back. Lines of received goods cannot be spread, and a credit note on such an invoice is refused: cancel it and make it again.
+
+## Bank statements
+
+Lines are matched with journals of the same amount within three days. **Bank rules** book what no journal explains, such as charges and interest, by a word in the description; the longest matching word wins. A draft statement holds no matches. *Payments to send to the bank* lists outgoing payments with the bank details of each partner, to export and upload.
+
+## Loans
+
+A loan has a schedule of monthly instalments, as an annuity or with equal principal. Posting books the money received (2510); **Pay the instalment** books principal and interest (7210). Bank guarantees and the shareholder register are kept as records with their own reports.
+
 ## Closing a month
 
 1. Post or cancel open documents.
 2. Reconcile the bank statements.
-3. Run depreciation, payroll and sales commission. Choose **Revalue currencies** when you have open foreign balances.
+3. Run depreciation, payroll and sales commission. Check that recurring documents ran and their copies are posted. Choose **Revalue currencies** when you have open foreign balances.
 4. Check that inventory in the stock valuation equals account 1310, and the agings equal 1210 and 2110.
 5. Close the period.

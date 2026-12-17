@@ -69,10 +69,26 @@ Laba rugi, neraca, arus kas, perubahan ekuitas, neraca saldo, buku besar, umur p
 
 Perusahaan dengan mata uang lain dijabarkan dengan kurs terakhir. Kurs rata-rata untuk laba rugi dan cadangan penjabaran belum didukung.
 
+## Pusat biaya
+
+Pusat biaya adalah bagian perusahaan yang bertanggung jawab atas pendapatan dan biayanya: cabang, departemen, lini produk. Pilih pada dokumen penjualan dan pembelian, pada baris jurnal, dan pada karyawan; baris pendapatan dan beban mendapatkannya, piutang dan persediaan tidak. **Wajib pusat biaya** pada akun menolak posting tanpa pusat biaya. *Laba rugi per pusat biaya* menampilkan satu kolom per pusat biaya, dan anggaran bisa dibuat untuk satu pusat biaya.
+
+## Pendapatan dan biaya per bulan
+
+Pada baris faktur, **Dibagi per bulan** menaruh jumlahnya di neraca (2410 untuk pendapatan, 1430 untuk biaya dibayar di muka) lalu memindahkan bagian yang sama ke pendapatan atau beban pada akhir setiap bulan, mulai bulan faktur. Semua bagian diposting bersama faktur dengan tanggal akhir bulannya, sehingga membatalkan faktur menarik semuanya. Baris barang yang diterima tidak bisa dibagi, dan nota kredit atas faktur seperti itu ditolak: batalkan lalu buat ulang.
+
+## Rekening koran
+
+Baris dicocokkan dengan jurnal yang jumlahnya sama dalam tiga hari. **Aturan bank** membukukan yang tidak dijelaskan jurnal, misalnya biaya administrasi dan bunga, menurut kata di keterangan; kata terpanjang yang cocok yang dipakai. Draf rekening koran tidak memegang pencocokan. *Pembayaran untuk dikirim ke bank* memuat pembayaran keluar beserta data rekening tiap mitra, untuk diekspor dan diunggah.
+
+## Pinjaman
+
+Pinjaman punya jadwal angsuran bulanan, anuitas atau pokok tetap. Posting membukukan uang yang diterima (2510); **Bayar angsuran** membukukan pokok dan bunga (7210). Garansi bank dan daftar pemegang saham disimpan sebagai data dengan laporannya sendiri.
+
 ## Menutup bulan
 
 1. Posting atau batalkan dokumen yang masih terbuka.
 2. Rekonsiliasi rekening koran.
-3. Jalankan penyusutan, penggajian, dan komisi penjualan. Pilih **Revaluasi valas** bila ada saldo valas yang masih terbuka.
+3. Jalankan penyusutan, penggajian, dan komisi penjualan. Pastikan dokumen berulang sudah berjalan dan salinannya diposting. Pilih **Revaluasi valas** bila ada saldo valas yang masih terbuka.
 4. Pastikan nilai persediaan sama dengan akun 1310, dan laporan umur sama dengan 1210 dan 2110.
 5. Tutup periodenya.

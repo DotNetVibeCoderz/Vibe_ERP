@@ -14,25 +14,25 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Withholding tax slips | ✅ | ✅ | ✅ | |
 | Revaluation of foreign balances | ✅ | ✅ | ✅ | |
 | Consolidation with eliminations | ✅ | 🔶 | 🔶 | Eliminations are proposed; no average rates or translation reserve |
-| Cost centers and accounting dimensions | ✅ | ✅ | ⬜ | 0.5 |
-| Deferred revenue and expense, recurring journals | ✅ | ✅ | ⬜ | 0.5 |
-| Payment terms in instalments, reminders (dunning), payment requests | ✅ | ✅ | ⬜ | 0.5 |
-| Bank matching rules and batch payment files | ✅ | ✅ | 🔶 | Matching by hand or by amount; rules in 0.5 |
-| Loans, bank guarantees, shareholders | ✅ | ✅ | ⬜ | 0.5 |
-| Online payments (QRIS, virtual account, cards) | ✅ | ✅ | ⬜ | 0.5 |
-| Expense claims and cash advances | ✅ | ✅ | ⬜ | 0.5 |
+| Cost centers and accounting dimensions | ✅ | ✅ | 🔶 | Cost centers; no further dimensions |
+| Deferred revenue and expense, recurring journals | ✅ | ✅ | ✅ | |
+| Payment terms in instalments, reminders (dunning), payment requests | ✅ | ✅ | ✅ | |
+| Bank matching rules and batch payment files | ✅ | ✅ | 🔶 | Rules and a transfer list to export; no bank-specific file formats |
+| Loans, bank guarantees, shareholders | ✅ | ✅ | ✅ | |
+| Online payments (QRIS, virtual account, cards) | ✅ | ✅ | 🔶 | Payment links and signed confirmations; providers through plugins |
+| Expense claims and cash advances | ✅ | ✅ | ✅ | |
 | ESG reporting | ✅ | ⬜ | ⬜ | Later |
 ## Sales and CRM
 
 | Feature | Odoo | ERPNext | Bagus ERP | Plan or note |
 | --- | :-: | :-: | :-: | --- |
 | Leads, pipeline, quotation to cash | ✅ | ✅ | ✅ |  |
-| Point of sale | ✅ | ✅ | 🔶 | Works offline. No cashier shifts or restaurant tables yet, 0.5 |
+| Point of sale | ✅ | ✅ | 🔶 | Works offline, cashier shifts. No restaurant tables |
 | Price lists | ✅ | ✅ | ✅ |  |
-| Promotions, coupons, loyalty | ✅ | ✅ | 🔶 | Loyalty as a sample plugin; 0.5 |
-| Subscriptions and recurring invoices | ✅ | ✅ | ⬜ | 0.5 |
-| Salespeople, territories, targets, commission | ✅ | ✅ | 🔶 | Salespeople and commission; territories and targets in 0.5 |
-| Product bundles, blanket orders, contracts | ✅ | ✅ | ⬜ | 0.5 |
+| Promotions, coupons, loyalty | ✅ | ✅ | 🔶 | Promotions and coupons; loyalty as a sample plugin |
+| Subscriptions and recurring invoices | ✅ | ✅ | ✅ | |
+| Salespeople, territories, targets, commission | ✅ | ✅ | ✅ | |
+| Product bundles, blanket orders, contracts | ✅ | ✅ | ✅ | |
 | Rental | ✅ | ⬜ | ⬜ | 0.7 |
 | Electronic signature | ✅ | ⬜ | ⬜ | 0.7 |
 ## Inventory and purchasing

@@ -14,7 +14,7 @@ namespace BagusErp.Inventory;
 
 public sealed class InventoryModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("inventory", "Inventory", "0.4.0", "finance") { Icon = "Inventory2", Order = 40 };
+    public ModuleManifest Manifest { get; } = new("inventory", "Inventory", "0.5.0", "finance") { Icon = "Inventory2", Order = 40 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
