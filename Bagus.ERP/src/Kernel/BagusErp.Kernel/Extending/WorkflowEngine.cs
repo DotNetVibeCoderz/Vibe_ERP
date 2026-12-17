@@ -67,7 +67,7 @@ public sealed class WorkflowState
 /// repeats them, and a crash right after a call can repeat that one call with the same idempotency key.
 /// </summary>
 public sealed partial class WorkflowEngine(ErpDbContext db, ErpContext ctx, TypeRegistry types, EntityService entities, DocumentService documents, DynamicEntityService dynamic, FunctionService functions,
-    CollaborationService collaboration, ConnectionClient connections, ReportRunner reports, Exporter exporter, IEnumerable<IEmailSender> senders, IConfiguration config, Localizer l)
+    CollaborationService collaboration, ConnectionClient connections, ReportRunner reports, Exporter exporter, IEnumerable<IEmailSender> senders, IConfiguration config, Localizer l, PrintService printing)
 {
     public const int MaxSteps = 5000, MaxItems = 500, MaxState = 4_000_000;
     [GeneratedRegex(@"\{(\w+)\}")] private static partial Regex Placeholder();
@@ -529,8 +529,10 @@ public sealed partial class WorkflowEngine(ErpDbContext db, ErpContext ctx, Type
         }
         if (!send) return [];
         var mail = senders.FirstOrDefault() ?? throw new BusinessRuleException("Email is not set up on this server.");
-        var file = input["report"]?.ToString() is { Length: > 0 } ? await ReportAsync(input, ct) : null;
-        await mail.SendAsync(new EmailMessage(to, Short((input["subject"]?.ToString() ?? "").ReplaceLineEndings(" ")), input["body"]?.ToString() ?? "", file is null ? null : [new(file.FileName, file.ContentType, file.Data)]), ct);
+        var files = new List<ExportFile>();
+        if (input["document"]?.ToString() == "yes") { var (type, id) = Subject(new WorkflowNode("", WorkflowStepKind.Email), "", []); files.Add(await printing.PdfAsync(type.Key, id, ct)); }
+        if (input["report"]?.ToString() is { Length: > 0 }) files.Add(await ReportAsync(input, ct));
+        await mail.SendAsync(new EmailMessage(to, Short((input["subject"]?.ToString() ?? "").ReplaceLineEndings(" ")), input["body"]?.ToString() ?? "", files.Count == 0 ? null : [.. files.Select(f => new EmailAttachment(f.FileName, f.ContentType, f.Data))]), ct);
         return new JsonObject { ["sent"] = to.Length };
     }
 

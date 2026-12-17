@@ -28,6 +28,16 @@
             </div>
         }
         <span class="grow"></span>
+        <MudMenu Label="@(_view?.Name ?? T("Views"))" StartIcon="@Icons.Material.Outlined.BookmarkBorder" Dense Size="Size.Small" Variant="Variant.Text">
+            @foreach (var v in _views) { <MudMenuItem OnClick="() => UseViewAsync(v)">@v.Name@(v.Shared ? $" ({T("shared")})" : "")</MudMenuItem> }
+            @if (_views.Count > 0) { <MudDivider /> }
+            <MudMenuItem OnClick="AskViewName">@T("Save this view")</MudMenuItem>
+            @if (_view is not null) { <MudMenuItem OnClick="() => UseViewAsync(null)">@T("Back to the plain list")</MudMenuItem> @if (!_view.Shared || Ui.Can(ViewService.Share)) { <MudMenuItem OnClick="DeleteViewAsync">@T("Delete this view")</MudMenuItem> } }
+        </MudMenu>
+        @if (_dates.Length > 0)
+        {
+            <select class="cell fit" value="@(_calendar?.Name ?? "")" @onchange="e => CalendarAsync((string?)e.Value)" aria-label="@T("Show as")"><option value="">@T("Show as list")</option>@foreach (var f in _dates) { <option value="@f.Name">@T("Calendar by {0}", T(f.Meta.Label))</option> }</select>
+        }
         <select class="cell fit" value="@(_group?.Name ?? "")" @onchange="e => GroupByAsync((string?)e.Value)" aria-label="@T("Group by")">
             <option value="">@T("No grouping")</option>
             @foreach (var f in _fields.Where(f => f.Kind != FieldKind.DateTime)) { <option value="@f.Name">@T("Group by {0}", T(f.Meta.Label))</option> }
@@ -35,6 +45,20 @@
         <button class="chip @(_showFilters ? "on" : "")" @onclick="() => _showFilters = !_showFilters" aria-pressed="@_showFilters">@T("Column filters")@(_filters.Count > 0 ? $" ({_filters.Count})" : "")</button>
         @if (_filters.Count > 0) { <button class="chip" @onclick="ClearAsync">@T("Clear filters")</button> }
     </div>
+    @if (_calendar is not null)
+    {
+        <div class="calendar-head"><MudIconButton Icon="@Icons.Material.Outlined.ChevronLeft" Size="Size.Small" OnClick="() => MonthAsync(-1)" aria-label="@T("Previous month")" /><b>@_month.ToString("MMMM yyyy")</b><MudIconButton Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" OnClick="() => MonthAsync(1)" aria-label="@T("Next month")" /><button class="chip" @onclick="() => MonthAsync(0)">@T("Today")</button>@if (_total > _rows.Count) { <span class="quiet">@T("Showing {0} of {1}. Use a filter to see the rest.", _rows.Count, _total)</span> }</div>
+        <div class="calendar">
+            @for (var i = 0; i < 7; i++) { <b>@_first.AddDays(i).ToString("ddd")</b> }
+            @for (var d = _first; d <= _last; d = d.AddDays(1))
+            {
+                var day = d; var here = _rows.Where(r => On(r, day)).ToArray();
+                <div class="@(day.Month != _month.Month ? "off" : "") @(day == Today ? "now" : "") @(here.Length == 0 ? "free" : "")"><span>@day.Day</span>@foreach (var r in here.Take(5)) { <a href="@($"{Base}/{r["id"]}")" class="@(r.GetValueOrDefault("status") is DocumentStatus.Cancelled ? "cancelled" : "")" title="@Summary(r)">@Summary(r)</a> }@if (here.Length > 5) { <small class="quiet">+@(here.Length - 5)</small> }</div>
+            }
+        </div>
+    }
+    else
+    {
     <div class="table-wrap @(Scrolling ? "scrolling" : "")" @key="Key">
         <table class="grid rows">
             <thead>
@@ -73,12 +97,20 @@
             <MudIconButton Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" Disabled="_page + 1 >= Pages" OnClick="() => PageAsync(_page + 1)" aria-label="@T("Next page")" />
             <MudIconButton Icon="@Icons.Material.Outlined.LastPage" Size="Size.Small" Disabled="_page + 1 >= Pages" OnClick="() => PageAsync(Pages - 1)" aria-label="@T("Last page")" />
         }</div>
+    }
 </div>
+<MudDialog @bind-Visible="_saving" Options="new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true }"><TitleContent><b>@T("Save this view")</b></TitleContent><DialogContent>
+    <p>@T("Keeps the search, filters, order, grouping and calendar of this list.")</p><MudTextField @bind-Value="_viewName" Label="@T("Name")" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate />
+    @if (Ui.Can(ViewService.Share)) { <MudSwitch T="bool" @bind-Value="_viewShared" Label="@T("For everybody")" Color="Color.Primary" /> } @if (!_viewShared) { <MudSwitch T="bool" @bind-Value="_viewDefault" Label="@T("Open this list with it")" Color="Color.Primary" /> }</DialogContent>
+    <DialogActions><MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="string.IsNullOrWhiteSpace(_viewName)" OnClick="SaveViewAsync">@T("Save")</MudButton></DialogActions></MudDialog>
 @if (!_type.IsDocument && _import) { <ImportDialog Type="_type" @bind-Visible="_import" Imported="ReloadAsync" /> }
 @code {
     private sealed class Group(ListGroup item) { public ListGroup Item => item; public List<Dictionary<string, object?>>? Rows { get; set; } }
     private const string SizeKey = "list.page-size";
     [Parameter] public string Key { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "view")] public Guid? ViewId { get; set; }
+    private List<ViewInfo> _views = []; private ViewInfo? _view; private bool _saving, _viewShared, _viewDefault; private string _viewName = "";
+    private FieldDescriptor[] _dates = []; private FieldDescriptor? _calendar, _until; private DateOnly _month, _first, _last;
     private ErpTypeDescriptor? _type;
     private FieldDescriptor[] _fields = [];
     private List<Dictionary<string, object?>> _rows = [];
@@ -139,6 +171,10 @@
         (_rows, _groups, _group, _search, _sort, _desc, _page, _status, _loaded, _import) = ([], [], null, null, null, false, 0, null, false, false);
         if (_size < 0) await Ui.Try(async sp => _size = await sp.GetRequiredService<ParameterService>().GetDecimalAsync(SizeKey, 25) is var n ? (int)n : 25);
         if (_size < 0) _size = 25;
+        (_view, _views, _calendar) = (null, [], null);
+        _dates = [.. _fields.Where(f => f.Kind is FieldKind.Date)];
+        await Ui.Try(async sp => _views = await sp.GetRequiredService<ViewService>().ListAsync(Key));
+        if (_views.Find(v => ViewId is { } id ? v.Id == id : v.IsDefault) is { } start) { await UseViewAsync(start); return; }
         await LoadAsync();
     }
 
@@ -147,6 +183,60 @@
     private Task StatusAsync(DocumentStatus? s) { _status = s; return ReloadAsync(); }
     private Task SortAsync(string f) { _desc = _sort == f && !_desc; _sort = f; return ReloadAsync(); }
     private Task ClearAsync() { _filters.Clear(); return ReloadAsync(); }
+    // ---- saved views
+    private async Task UseViewAsync(ViewInfo? v)
+    {
+        var s = v?.State ?? new();
+        _view = v;
+        _filters.Clear();
+        // A field may have been removed or hidden since the view was saved.
+        foreach (var (k, x) in s.Filters ?? []) if (Array.Exists(_fields, f => f.Name == k)) _filters[k] = x;
+        (_search, _status, _desc) = (s.Search, Enum.TryParse<DocumentStatus>(s.Status, out var status) ? status : null, s.Desc);
+        _sort = Array.Find(_fields, f => f.Name == s.Sort)?.Name;
+        _group = Array.Find(_fields, f => f.Name == s.Group);
+        _showFilters = _filters.Count > 0;
+        await CalendarAsync(s.Calendar);
+    }
+    private void AskViewName() => (_viewName, _viewShared, _viewDefault, _saving) = (_view?.Name ?? "", _view?.Shared ?? false, _view?.IsDefault ?? false, true);
+    private async Task SaveViewAsync()
+    {
+        var state = new ViewState(_search, _status?.ToString(), new(_filters), _sort, _desc, _group?.Name, _calendar?.Name);
+        if (!await Ui.Try(async sp => { var s = sp.GetRequiredService<ViewService>(); var id = await s.SaveAsync(Key, _viewName, state, _viewShared, _viewDefault); _views = await s.ListAsync(Key); _view = _views.Find(v => v.Id == id); }, "Saved")) return;
+        _saving = false;
+    }
+    private async Task DeleteViewAsync() { if (await Ui.Try(async sp => { var s = sp.GetRequiredService<ViewService>(); await s.DeleteAsync(Key, _view!.Id); _views = await s.ListAsync(Key); })) await UseViewAsync(null); }
+
+    // ---- calendar
+    private static readonly (string From, string To)[] Spans = [("from", "to"), ("plannedStart", "plannedEnd"), ("start", "end"), ("validFrom", "validTo")];
+    private Task CalendarAsync(string? field)
+    {
+        _calendar = Array.Find(_dates, f => f.Name == field);
+        _until = _calendar is { } c ? Array.Find(_dates, f => Spans.Contains((c.Name, f.Name))) : null;
+        if (_calendar is null) return ReloadAsync();
+        if (_month == default) _month = new(Today.Year, Today.Month, 1);
+        return MonthAsync(null);
+    }
+    private Task MonthAsync(int? step)
+    {
+        _month = step == 0 ? new(Today.Year, Today.Month, 1) : _month.AddMonths(step ?? 0);
+        var lead = ((int)_month.DayOfWeek + 6) % 7; // weeks start on Monday
+        _first = _month.AddDays(-lead);
+        _last = _first.AddDays((lead + DateTime.DaysInMonth(_month.Year, _month.Month) + 6) / 7 * 7 - 1);
+        return ReloadAsync();
+    }
+    private bool On(Dictionary<string, object?> r, DateOnly day) => r.GetValueOrDefault(_calendar!.Name) is DateOnly a && (a == day || _until is not null && r.GetValueOrDefault(_until.Name) is DateOnly b && a <= day && b >= day);
+    private string Summary(Dictionary<string, object?> r) => string.Join(" · ", _fields.Where(f => f.Kind is not (FieldKind.Date or FieldKind.DateTime or FieldKind.Bool) && f.Name != "status").Take(4).OrderBy(f => f.Kind != FieldKind.Reference).Select(f => r.GetValueOrDefault(f.Name) is Guid id && Ui.Name(id) is { } n ? n.Name : Ui.Show(f, r.GetValueOrDefault(f.Name))).Where(x => x.Length > 0));
+    private async Task LoadCalendarAsync()
+    {
+        var q = Query();
+        var f = new Dictionary<string, string>(q.Filters!);
+        void And(string name, string condition) => f[name] = f.TryGetValue(name, out var own) ? $"{own} && {condition}" : condition;
+        And(_calendar!.Name, $"<={_last:yyyy-MM-dd}");
+        And((_until ?? _calendar).Name, $">={_first:yyyy-MM-dd}");
+        await Ui.Try(async sp => { var r = await FetchAsync(sp, q with { Filters = f, Sort = _calendar.Name, Desc = false, Take = 500, WithTotal = true }); (_rows, _total) = (r.Items, r.Total ?? 0); });
+        _loaded = true;
+    }
+
     private Task GroupByAsync(string? name) { _group = Array.Find(_fields, f => f.Name == name); return ReloadAsync(); }
     private Task FilterAsync(FieldDescriptor f, string? v)
     {
@@ -183,6 +273,7 @@
 
     private async Task LoadAsync()
     {
+        if (_calendar is not null) { await LoadCalendarAsync(); return; }
         if (_group is { } g)
             await Ui.Try(async sp =>
             {

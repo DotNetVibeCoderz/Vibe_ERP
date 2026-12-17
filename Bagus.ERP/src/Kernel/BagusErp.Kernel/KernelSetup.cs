@@ -57,12 +57,13 @@ public static class KernelSetup
         services.AddScoped<ErpContext>().AddSingleton<ErpScopeFactory>().AddSingleton<AuthService>().AddSingleton<MfaProtector>().AddScoped<UserService>().AddScoped<MfaService>().AddScoped<AuditService>();
         services.AddScoped<RecordBinder>().AddScoped<EntityService>().AddScoped<DocumentService>().AddScoped<NumberingService>().AddScoped<ParameterService>();
         services.AddScoped<CollaborationService>().AddScoped<DataTransferService>().AddScoped<DynamicEntityService>();
-        services.AddScoped<ReportEngine>().AddScoped<DashboardService>().AddScoped<ReportRunner>().AddScoped<Exporter>();
+        services.AddScoped<ReportEngine>().AddScoped<DashboardService>().AddScoped<ReportRunner>().AddScoped<Exporter>().AddScoped<PrintService>().AddScoped<ViewService>();
         services.AddSingleton<LiveFeed>().AddSingleton<OutboxDispatcher>().AddSingleton<ReportScheduler>();
         services.AddScoped<IEventHandler, NotificationEmail>().AddScoped<IEventHandler, ReportEmail>();
         services.AddScoped<FunctionService>().AddScoped<WorkflowService>().AddScoped<DevelopmentService>().AddScoped<Plugins.PluginStore>();
         services.AddScoped<IEventHandler, WorkflowTriggers>().AddScoped<IEventHandler, WorkflowRunner>().AddRecordRule<WorkflowDefinition, WorkflowRule>();
         services.AddScoped<WorkflowEngine>().AddScoped<WorkflowChecker>().AddScoped<WorkflowTaskService>().AddSingleton<SecretProtector>().AddSingleton<ConnectionClient>().AddRecordRule<Connection, ConnectionRule>();
+        services.AddRecordRule<PrintTemplate, PrintTemplateRule>();
         services.AddRecordRule<Company, CompanyRule>().AddRecordRule<ReportSchedule, ReportScheduleRule>();
         if (config["Antivirus:Host"] is { Length: > 0 }) services.AddSingleton<IFileScanner, ClamAvScanner>();
         services.AddSingleton<TranslationStore>().AddScoped<Localizer>().AddScoped<IStringLocalizer>(sp => sp.GetRequiredService<Localizer>());

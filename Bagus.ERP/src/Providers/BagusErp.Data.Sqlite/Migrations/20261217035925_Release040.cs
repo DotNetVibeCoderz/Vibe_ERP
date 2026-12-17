@@ -370,6 +370,48 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "print_templates",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    TypeKey = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Paper = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    IsDefault = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Content = table.Column<string>(type: "TEXT", nullable: false),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    Code = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_print_templates", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "saved_views",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    TypeKey = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UserId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    State = table.Column<string>(type: "TEXT", nullable: false),
+                    IsDefault = table.Column<bool>(type: "INTEGER", nullable: false),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_saved_views", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "serial_numbers",
                 columns: table => new
                 {
@@ -523,6 +565,17 @@ namespace BagusErp.Data.Sqlite.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_print_templates_TenantId_Code",
+                table: "print_templates",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_saved_views_TenantId_TypeKey_UserId",
+                table: "saved_views",
+                columns: new[] { "TenantId", "TypeKey", "UserId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_serial_numbers_TenantId_CompanyId_Code",
                 table: "serial_numbers",
                 columns: new[] { "TenantId", "CompanyId", "Code" },
@@ -553,6 +606,12 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropTable(
                 name: "landed_costs_lines");
+
+            migrationBuilder.DropTable(
+                name: "print_templates");
+
+            migrationBuilder.DropTable(
+                name: "saved_views");
 
             migrationBuilder.DropTable(
                 name: "serial_numbers");

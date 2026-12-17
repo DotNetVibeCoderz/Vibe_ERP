@@ -38,6 +38,7 @@
       x.key = key; x.chart.setOption(option(model, dark), true);
     },
     chartDispose() { for (const [el, x] of charts) if (!el.isConnected) { resize.unobserve(el); x.chart.dispose(); charts.delete(el); } },
+    print(frame, framed) { if (framed && frame?.contentWindow) { frame.contentWindow.focus(); frame.contentWindow.print(); } else print(); },
     hotkeys(ref) { this.ref = ref; if (this.bound) return; this.bound = true; addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); this.ref.invokeMethodAsync("OpenPalette"); } }); },
     warehouseDispose() { scene?.dispose(); scene = null; },
     async warehouse(el, data, ref, dark) {

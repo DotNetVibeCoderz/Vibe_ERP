@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace BagusErp.Data.SqlServer.Migrations
+namespace BagusErp.Data.PostgreSql.Migrations
 {
     /// <inheritdoc />
     public partial class Release040 : Migration
@@ -14,7 +14,7 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "work_orders_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<DateOnly>(
@@ -26,13 +26,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "work_orders",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryRate",
                 table: "tax_rules_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -41,7 +41,7 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<decimal>(
                 name: "NoTaxIdSurcharge",
                 table: "tax_rules_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -50,51 +50,51 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "TransactionCode",
                 table: "tax_rules",
-                type: "nvarchar(16)",
+                type: "character varying(16)",
                 maxLength: 16,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(8)",
+                oldType: "character varying(8)",
                 oldMaxLength: 8,
                 oldNullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "stock_transfers_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "AdjustedQty",
                 table: "stock_moves",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
                 defaultValue: 0m);
 
-            migrationBuilder.AddColumn<byte[]>(
+            migrationBuilder.AddColumn<Guid>(
                 name: "AdjustsMoveId",
                 table: "stock_moves",
-                type: "binary(16)",
+                type: "uuid",
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "stock_moves",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "stock_counts_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "sales_returns_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -103,13 +103,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "sales_returns_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "sales_orders_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -118,13 +118,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "sales_orders_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "sales_invoices_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -133,13 +133,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "sales_invoices_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "rfqs_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -148,13 +148,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "rfqs_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "quotations_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -163,13 +163,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "quotations_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "purchase_returns_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -178,13 +178,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "purchase_returns_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "purchase_orders_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -193,13 +193,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "purchase_orders_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "purchase_invoices_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -208,13 +208,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "purchase_invoices_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "WithholdingBase",
                 table: "payments",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -223,14 +223,14 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "WithholdingCode",
                 table: "payments",
-                type: "nvarchar(32)",
+                type: "character varying(32)",
                 maxLength: 32,
                 nullable: true);
 
-            migrationBuilder.AddColumn<byte[]>(
+            migrationBuilder.AddColumn<Guid>(
                 name: "GroupCompanyId",
                 table: "partners",
-                type: "binary(16)",
+                type: "uuid",
                 nullable: true);
 
             migrationBuilder.AddColumn<DateOnly>(
@@ -242,14 +242,14 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<bool>(
                 name: "TrackSerial",
                 table: "items",
-                type: "bit",
+                type: "boolean",
                 nullable: false,
                 defaultValue: false);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "goods_receipts_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -258,20 +258,20 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "goods_receipts_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "TaxId",
                 table: "employees",
-                type: "nvarchar(32)",
+                type: "character varying(32)",
                 maxLength: 32,
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "deliveries_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -280,13 +280,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "deliveries_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "debit_notes_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -295,13 +295,13 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "debit_notes_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "credit_notes_lines",
-                type: "decimal(19,4)",
+                type: "numeric(19,4)",
                 precision: 19,
                 scale: 4,
                 nullable: false,
@@ -310,35 +310,35 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "Serials",
                 table: "credit_notes_lines",
-                type: "nvarchar(max)",
+                type: "text",
                 nullable: true);
 
             migrationBuilder.CreateTable(
                 name: "fx_revaluations",
                 columns: table => new
                 {
-                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    Difference = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
-                    Version = table.Column<int>(type: "int", nullable: false),
-                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    DocNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Difference = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DocNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     Date = table.Column<DateOnly>(type: "date", nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    BranchId = table.Column<byte[]>(type: "binary(16)", nullable: true),
-                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedByUserId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    PostedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    PostedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
-                    CancelledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    SourceType = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
-                    SourceId = table.Column<byte[]>(type: "binary(16)", nullable: true)
+                    Status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Notes = table.Column<string>(type: "text", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    PostedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CancelReason = table.Column<string>(type: "text", nullable: true),
+                    SourceType = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "uuid", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -349,31 +349,31 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "landed_costs",
                 columns: table => new
                 {
-                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    ReceiptId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    ShareBy = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    Total = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    ToStock = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
-                    Version = table.Column<int>(type: "int", nullable: false),
-                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    DocNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ReceiptId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ShareBy = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    Total = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    ToStock = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DocNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     Date = table.Column<DateOnly>(type: "date", nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    BranchId = table.Column<byte[]>(type: "binary(16)", nullable: true),
-                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedByUserId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    PostedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    PostedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
-                    CancelledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    SourceType = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
-                    SourceId = table.Column<byte[]>(type: "binary(16)", nullable: true)
+                    Status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Notes = table.Column<string>(type: "text", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    PostedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CancelReason = table.Column<string>(type: "text", nullable: true),
+                    SourceType = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "uuid", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -381,28 +381,70 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "print_templates",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    TypeKey = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Paper = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    IsDefault = table.Column<bool>(type: "boolean", nullable: false),
+                    Content = table.Column<string>(type: "text", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    Code = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_print_templates", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "saved_views",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    TypeKey = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: true),
+                    State = table.Column<string>(type: "text", nullable: false),
+                    IsDefault = table.Column<bool>(type: "boolean", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_saved_views", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "serial_numbers",
                 columns: table => new
                 {
-                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    Serial = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    ItemId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    WarehouseId = table.Column<byte[]>(type: "binary(16)", nullable: true),
-                    ReceivedNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Serial = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    ItemId = table.Column<Guid>(type: "uuid", nullable: false),
+                    WarehouseId = table.Column<Guid>(type: "uuid", nullable: true),
+                    ReceivedNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     ReceivedOn = table.Column<DateOnly>(type: "date", nullable: false),
-                    LastNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    LastNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     LastOn = table.Column<DateOnly>(type: "date", nullable: false),
-                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
-                    Version = table.Column<int>(type: "int", nullable: false),
-                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
-                    Active = table.Column<bool>(type: "bit", nullable: false)
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    Code = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -413,29 +455,29 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "withholding_slips",
                 columns: table => new
                 {
-                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    Issued = table.Column<bool>(type: "bit", nullable: false),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Issued = table.Column<bool>(type: "boolean", nullable: false),
                     Date = table.Column<DateOnly>(type: "date", nullable: false),
-                    PartnerId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    TaxCode = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    ObjectCode = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
-                    Base = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    Rate = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    Tax = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    PaymentNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    OfficialNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
-                    PaymentId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
-                    Version = table.Column<int>(type: "int", nullable: false),
-                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
-                    Active = table.Column<bool>(type: "bit", nullable: false)
+                    PartnerId = table.Column<Guid>(type: "uuid", nullable: false),
+                    TaxCode = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    ObjectCode = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: true),
+                    Base = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Rate = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Tax = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    PaymentNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    OfficialNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    PaymentId = table.Column<Guid>(type: "uuid", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    Code = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -446,17 +488,17 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "fx_revaluations_lines",
                 columns: table => new
                 {
-                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    Kind = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    AccountId = table.Column<byte[]>(type: "binary(16)", nullable: true),
-                    Currency = table.Column<string>(type: "nvarchar(3)", maxLength: 3, nullable: false),
-                    ForeignAmount = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    Rate = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    BookValue = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    NewValue = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    Difference = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    DocumentId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    LineNo = table.Column<int>(type: "int", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Kind = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    AccountId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
+                    ForeignAmount = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Rate = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    BookValue = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    NewValue = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Difference = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
+                    LineNo = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -473,12 +515,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "landed_costs_lines",
                 columns: table => new
                 {
-                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Amount = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
-                    AccountId = table.Column<byte[]>(type: "binary(16)", nullable: true),
-                    DocumentId = table.Column<byte[]>(type: "binary(16)", nullable: false),
-                    LineNo = table.Column<int>(type: "int", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Description = table.Column<string>(type: "text", nullable: false),
+                    Amount = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    AccountId = table.Column<Guid>(type: "uuid", nullable: true),
+                    DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
+                    LineNo = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -534,6 +576,17 @@ namespace BagusErp.Data.SqlServer.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_print_templates_TenantId_Code",
+                table: "print_templates",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_saved_views_TenantId_TypeKey_UserId",
+                table: "saved_views",
+                columns: new[] { "TenantId", "TypeKey", "UserId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_serial_numbers_TenantId_CompanyId_Code",
                 table: "serial_numbers",
                 columns: new[] { "TenantId", "CompanyId", "Code" },
@@ -564,6 +617,12 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.DropTable(
                 name: "landed_costs_lines");
+
+            migrationBuilder.DropTable(
+                name: "print_templates");
+
+            migrationBuilder.DropTable(
+                name: "saved_views");
 
             migrationBuilder.DropTable(
                 name: "serial_numbers");
@@ -740,11 +799,11 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "TransactionCode",
                 table: "tax_rules",
-                type: "nvarchar(8)",
+                type: "character varying(8)",
                 maxLength: 8,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(16)",
+                oldType: "character varying(16)",
                 oldMaxLength: 16,
                 oldNullable: true);
         }

@@ -1,0 +1,76 @@
+@page "/print-designer"
+@page "/print-designer/{Id:guid}"
+@using BagusErp.Kernel.Reporting
+@inherits ErpPage
+@inject TypeRegistry Types
+<PageTitle>@T("Print template") · Bagus ERP</PageTitle>
+<nav class="crumb"><a href="/m/print-templates">@T("Print templates")</a></nav>
+<div class="head"><h1>@(_data is { } t && J.Str(t["name"]) is { Length: > 0 } n ? n : T("New print template"))</h1><span class="grow"></span>
+    <MudButton Variant="Variant.Outlined" Disabled="_data is null" OnClick="PreviewAsync">@T("Preview")</MudButton><MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_data is null" OnClick="SaveAsync">@T("Save")</MudButton></div>
+@if (_data is null) { return; }
+<div class="split print-designer">
+    <section class="card pad">
+        <div class="form">
+            <MudTextField T="string" Value="@J.Str(_data["code"])" ValueChanged="@(v => _data["code"] = v)" Label="@T("Code")" Margin="Margin.Dense" Variant="Variant.Outlined" />
+            <MudTextField T="string" Value="@J.Str(_data["name"])" ValueChanged="@(v => _data["name"] = v)" Label="@T("Name")" Margin="Margin.Dense" Variant="Variant.Outlined" />
+            <MudSelect T="string" Value="TypeKey" ValueChanged="ChooseTypeAsync" Label="@T("Document type")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(k => k is { Length: > 0 } ? T(Types.Get(k).Meta.Title) : "")">@foreach (var x in _types) { <MudSelectItem T="string" Value="@x.Key">@T(x.Meta.Title)</MudSelectItem> }</MudSelect>
+            <MudSelect T="PaperSize" Value="Paper" ValueChanged="@(v => _data["paper"] = v.ToString())" Label="@T("Paper")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => T(v.ToString()))">@foreach (var p in Enum.GetValues<PaperSize>()) { <MudSelectItem T="PaperSize" Value="p">@T(p.ToString())</MudSelectItem> }</MudSelect>
+            <MudSwitch T="bool" Value="@J.Bool(_data["isDefault"])" ValueChanged="@(v => _data["isDefault"] = v)" Label="@T("Standard")" Color="Color.Primary" />
+            <MudSwitch T="bool" Value="@J.Bool(_data["active"])" ValueChanged="@(v => _data["active"] = v)" Label="@T("Active")" Color="Color.Primary" />
+        </div>
+        <textarea class="code-area" spellcheck="false" value="@J.Str(_data["content"])" @onchange="@(e => _data["content"] = (string?)e.Value)" aria-label="@T("Content (HTML)")"></textarea>
+        @if (TypeKey.Length > 0)
+        {
+            <details class="hints"><summary>@T("Fields you can use")</summary>
+                <p>@foreach (var f in Types.Get(TypeKey).Fields) { <code title="@T(f.Meta.Label)">@("{{ doc." + f.Name + " }}")</code> }</p>
+                @if (Types.Get(TypeKey).LineFields.Length > 0) { <p><code>@("{{ for line in lines }} … {{ end }}")</code> @foreach (var f in Types.Get(TypeKey).LineFields) { <code title="@T(f.Meta.Label)">@("{{ line." + f.Name + " }}")</code> }</p> }
+                <p><code>@("{{ company.name }}")</code> <code>@("{{ partner.address }}")</code> <code>@("{{ label.docNo }}")</code> <code>@("{{ words raw.total }}")</code> <code>@("{{ number raw.total }}")</code> <code>@("{{ t \"Total\" }}")</code> <code>@("{{ today }}")</code> <code>@("{{ user }}")</code></p></details>
+        }
+    </section>
+    <section class="card pad">
+        <div class="form"><div class="wide">@if (TypeKey.Length > 0) { <MudSelect T="Guid?" Value="_sample" ValueChanged="v => { _sample = v; return PreviewAsync(); }" Label="@T("Preview with")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => _samples.FirstOrDefault(s => s.Id == v).Name ?? "")">@foreach (var s in _samples) { <MudSelectItem T="Guid?" Value="s.Id">@s.Name</MudSelectItem> }</MudSelect> }</div></div>
+        @if (_html is not null) { <iframe class="print-frame" sandbox="" srcdoc="@_html" title="@T("Preview")"></iframe> } else { <p class="quiet">@T("Choose a document type and a document to see the result.")</p> }
+    </section>
+</div>
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    [SupplyParameterFromQuery] public string? Type { get; set; }
+    private JsonObject? _data; private ErpTypeDescriptor[] _types = []; private List<(Guid Id, string Name)> _samples = []; private Guid? _sample; private string? _html;
+    private string TypeKey => J.Str(_data?["typeKey"]) ?? "";
+    private PaperSize Paper => Enum.TryParse<PaperSize>(J.Str(_data?["paper"]), out var p) ? p : PaperSize.A4;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _types = [.. Types.All.Where(t => t.IsDocument && Ui.Can(t.Permission("read"))).OrderBy(t => T(t.Meta.Title))];
+        await Ui.Try(async sp => _data = Id is { } id ? await sp.GetRequiredService<EntityService>().GetAsync("print-templates", id) : new() { ["code"] = "", ["name"] = "", ["typeKey"] = "", ["paper"] = "A4", ["active"] = true, ["content"] = "" });
+        if (_data is null) return;
+        if (Id is null && Type is { } wanted && _types.Any(t => t.Key == wanted)) await ChooseTypeAsync(wanted); else if (TypeKey.Length > 0) await SamplesAsync();
+    }
+
+    private async Task ChooseTypeAsync(string? key)
+    {
+        _data!["typeKey"] = key;
+        if (string.IsNullOrWhiteSpace(J.Str(_data["content"])) && key is not null) await Ui.Try(sp => { _data["content"] = sp.GetRequiredService<PrintService>().Starter(key); return Task.CompletedTask; });
+        await SamplesAsync();
+    }
+
+    private async Task SamplesAsync()
+    {
+        await Ui.Try(async sp => _samples = [.. (await sp.GetRequiredService<EntityService>().ListAsync(TypeKey, new() { Take = 20 })).Items.Select(i => ((Guid)i["id"]!, (string)i["docNo"]!))]);
+        _sample = _samples.Count > 0 ? _samples[0].Id : null;
+        await PreviewAsync();
+    }
+
+    private async Task PreviewAsync()
+    {
+        _html = null;
+        if (_sample is { } id && J.Str(_data!["content"]) is { Length: > 0 } text) await Ui.Try(async sp => _html = await sp.GetRequiredService<PrintService>().HtmlAsync(TypeKey, id, text, Paper));
+    }
+
+    private Task SaveAsync() => Ui.Try(async sp =>
+    {
+        var saved = await sp.GetRequiredService<EntityService>().SaveAsync("print-templates", Id, _data!, Id is null ? null : (int?)J.Dec(_data!["version"]));
+        if (Id is null) Nav.NavigateTo($"/print-designer/{saved["id"]}", replace: true);
+        (Id, _data) = ((Guid)saved["id"]!, saved);
+    }, "Saved");
+}

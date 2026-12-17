@@ -61,6 +61,45 @@ public sealed class Exporter(Localizer l)
         };
     }
 
+    /// <summary>One document in the standard layout: the company, the fields, the lines and the totals.</summary>
+    public ExportFile Document(PrintModel m)
+    {
+        var doc = NewDocument($"{m.Title} {m.Number}", null, m.Columns.Length > 7);
+        var s = doc.LastSection;
+        var c = s.AddParagraph();
+        c.AddFormattedText(m.Company.Name, TextFormat.Bold);
+        foreach (var x in new[] { m.Company.Address, m.Company.City, string.IsNullOrEmpty(m.Company.TaxId) ? null : "NPWP " + m.Company.TaxId }.Where(x => !string.IsNullOrWhiteSpace(x))) { c.AddLineBreak(); c.AddText(x!); }
+        c.Format.SpaceAfter = 10;
+        Pairs(s, m.Fields, 4.5, 13, ParagraphAlignment.Left);
+        if (m.Columns.Length > 0)
+        {
+            s.AddParagraph().Format.SpaceAfter = 4;
+            AddTable(s, new TableModel("", m.Columns, [.. m.Rows.Select(r => r.Cast<object?>().ToArray())]), int.MaxValue, translate: false);
+        }
+        if (m.Totals.Length > 0)
+        {
+            s.AddParagraph().Format.SpaceAfter = 4;
+            var width = m.Columns.Length > 7 ? 26.7 : 18.0;
+            Pairs(s, m.Totals, width - 4.5, 4.5, ParagraphAlignment.Right);
+        }
+        return new(FileName($"{m.Title} {m.Number}", ".pdf"), "application/pdf", Render(doc));
+    }
+
+    private static void Pairs(Section s, (string Label, string Text)[] rows, double left, double right, ParagraphAlignment align)
+    {
+        if (rows.Length == 0) return;
+        var t = s.AddTable();
+        t.AddColumn(Unit.FromCentimeter(left)).Format.Alignment = align;
+        t.AddColumn(Unit.FromCentimeter(right)).Format.Alignment = align;
+        foreach (var (label, text) in rows)
+        {
+            var row = t.AddRow();
+            row.TopPadding = row.BottomPadding = 1.5;
+            row.Cells[0].AddParagraph(label).Format.Font.Color = Colors.Gray;
+            row.Cells[1].AddParagraph(text).Format.Font.Bold = align == ParagraphAlignment.Right;
+        }
+    }
+
     // Excel
 
     private byte[] DashboardXlsx(DashboardModel d, string title, string period)
@@ -258,11 +297,14 @@ public sealed class Exporter(Localizer l)
         return doc;
     }
 
-    private void AddTable(Section s, TableModel t, int maxRows)
+    /// <summary>Text needs more room than numbers.</summary>
+    private static double Share(TableColumn c) => c.Numeric ? 1 : 1.5;
+
+    private void AddTable(Section s, TableModel t, int maxRows, bool translate = true)
     {
         var table = s.AddTable();
-        var width = (s.PageSetup.Orientation == Orientation.Landscape ? 26.7 : 18.0) / t.Columns.Length;
-        foreach (var c in t.Columns) table.AddColumn(Unit.FromCentimeter(width)).Format.Alignment = c.Numeric ? ParagraphAlignment.Right : ParagraphAlignment.Left;
+        var width = (s.PageSetup.Orientation == Orientation.Landscape ? 26.7 : 18.0) / t.Columns.Sum(Share);
+        foreach (var c in t.Columns) table.AddColumn(Unit.FromCentimeter(width * Share(c))).Format.Alignment = c.Numeric ? ParagraphAlignment.Right : ParagraphAlignment.Left;
         var h = table.AddRow();
         h.HeadingFormat = true;
         h.Format.Font.Bold = true;
@@ -274,7 +316,7 @@ public sealed class Exporter(Localizer l)
             row.Borders.Bottom.Color = Colors.LightGray;
             row.Borders.Bottom.Width = 0.25;
             row.TopPadding = row.BottomPadding = 2;
-            for (var c = 0; c < t.Columns.Length; c++) row.Cells[c].AddParagraph(Display(r[c]));
+            for (var c = 0; c < t.Columns.Length; c++) row.Cells[c].AddParagraph(translate ? Display(r[c]) : (string)r[c]!);
         }
         if (t.Rows.Count > maxRows) s.AddParagraph($"+ {t.Rows.Count - maxRows:N0}");
     }

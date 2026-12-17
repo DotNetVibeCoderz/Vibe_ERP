@@ -66,6 +66,8 @@ public static class ErpApi
             s.GroupAsync(key, by, new ListQuery { Search = search, From = from, To = to, Filters = Filters(req) }, ct)).WithSummary("Count the rows per value of a field; dates per month");
         g.MapGet("/lookup", (EntityService s, string? search, CancellationToken ct) => s.LookupAsync(key, search, 20, ct)).WithSummary("Search by code or name");
         g.MapGet("/{id:guid}", (EntityService s, Guid id, CancellationToken ct) => s.GetAsync(key, id, ct)).WithSummary("Get one record").WithName($"get-{key}");
+        g.MapGet("/{id:guid}/pdf", async (PrintService s, Guid id, CancellationToken ct) => File(await s.PdfAsync(key, id, ct))).WithSummary("The record as a PDF in the standard layout");
+        g.MapGet("/views", async (ViewService s, CancellationToken ct) => Results.Json(await s.ListAsync(key, ct), RecordBinder.Json)).WithSummary("Saved list views of the caller and shared ones");
         g.MapGet("/{id:guid}/comments", (CollaborationService s, Guid id, CancellationToken ct) => s.CommentsAsync(key, id, ct));
         g.MapPost("/{id:guid}/comments", (CollaborationService s, Guid id, CommentRequest r, CancellationToken ct) => s.CommentAsync(key, id, r.Text, ct));
         g.MapGet("/{id:guid}/history", (CollaborationService s, Guid id, CancellationToken ct) => s.HistoryAsync(key, id, ct));

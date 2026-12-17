@@ -17,6 +17,7 @@
         @foreach (var c in _conversions) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" EndIcon="@Icons.Material.Outlined.ArrowForward" OnClick="() => ConvertAsync(c.To)">@T(c.Label)</MudButton> }
         <MudIconButton Icon="@Icons.Material.Outlined.Print" Href="@($"/print/{Key}/{Id}")" Target="_blank" title="@T("Print")" aria-label="@T("Print")" />
     }
+    @if (Key == "print-templates") { <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@(IsNew ? "/print-designer" : $"/print-designer/{Id}")">@T("Open the designer")</MudButton> }
     @if (!_type.IsDocument && !IsNew && J.Bool(_data["active"]) && Ui.Can(_type.Permission("delete"))) { <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="DeactivateAsync">@T("Deactivate")</MudButton> }
 </div>
 @if (!IsNew) { <Slot Name="record.top" Type="@Key" Id="Guid.Parse(Id)" @key="@("top" + Id)" /> }

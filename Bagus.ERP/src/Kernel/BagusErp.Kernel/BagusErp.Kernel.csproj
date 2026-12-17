@@ -5,6 +5,7 @@
     <ProjectReference Include="../BagusErp.Abstractions/BagusErp.Abstractions.csproj" />
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <PackageReference Include="Scriban" />
     <PackageReference Include="PDFsharp-MigraDoc" />
     <EmbeddedResource Include="Extending/workflow-templates.json" LogicalName="workflow-templates.json" />
     <EmbeddedResource Include="Extending/designer-texts.json" LogicalName="designer-texts.json" />

@@ -1,25 +1,38 @@
 @page "/print/{Key}/{Id:guid}"
 @layout PrintLayout
+@using BagusErp.Kernel.Reporting
 @inherits ErpPage
-@inject TypeRegistry Types
 @inject IJSRuntime Js
-@if (_doc is null) { return; }
-<PageTitle>@J.Str(_doc["docNo"])</PageTitle>
+@if (_model is null) { return; }
+<PageTitle>@_model.Number</PageTitle>
+<div class="print-bar no-print">
+    @if (_templates.Count > 0) { <select class="cell fit" value="@(_template?.ToString() ?? "")" @onchange="@(e => ChooseAsync(Guid.TryParse((string?)e.Value, out var id) ? id : null))" aria-label="@T("Print template")"><option value="">@T("Standard layout")</option>@foreach (var t in _templates) { <option value="@t.Id">@t.Name</option> }</select> }
+    <button class="print-btn" @onclick="@(() => Js.InvokeVoidAsync("bagus.print", _frame, _html is not null))">@T("Print or save as PDF")</button>
+    <a class="print-btn plain" href="@($"/api/v1/{Key}/{Id}/pdf")" download>@T("Download PDF")</a>
+</div>
+@* No scripts run in the frame: what a template or a record contains can only be shown. *@
+@if (_html is not null) { <iframe class="print-frame" @ref="_frame" sandbox="allow-same-origin allow-modals" srcdoc="@_html" title="@_model.Number"></iframe> return; }
 <div class="paper">
-    <button class="no-print print-btn" @onclick="@(() => Js.InvokeVoidAsync("print"))">@T("Print or save as PDF")</button>
-    <header><div><h2>@_company?.Name</h2><p>@_company?.Address<br />NPWP @_company?.TaxId</p></div><div class="right"><h1>@T(_type!.Meta.Title)</h1><p><b>@J.Str(_doc["docNo"])</b><br />@J.Date(_doc["date"])?.ToString("dd MMMM yyyy")<br />@T(J.Str(_doc["status"]) ?? "")</p></div></header>
-    <dl>@foreach (var f in _type.Fields.Where(f => !f.Meta.Hidden && f.Meta.Order is > 0 and < 100 && f.Name is not ("exchangeRate" or "warehouseId") && (f.Meta.Permission is null || Ui.Can(f.Meta.Permission)))) { var v = Text(f, _doc); if (v.Length > 0) { <dt>@T(f.Meta.Label)</dt><dd>@v</dd> } }</dl>
-    @if (_doc["lines"] is JsonArray lines) { var fields = _type.LineFields.Where(f => f.Meta is { Hidden: false } && f.Name is not ("fulfilledQty" or "invoicedQty") && (f.Meta.Permission is null || Ui.Can(f.Meta.Permission)) && lines.Any(l => Text(f, (JsonObject)l!) is not ("" or "0"))).ToArray();
-        <table><thead><tr>@foreach (var f in fields) { <th class="@(f.Kind is FieldKind.Decimal or FieldKind.Integer ? "n" : "")">@T(f.Meta.Label)</th> }</tr></thead><tbody>@foreach (var l in lines) { <tr>@foreach (var f in fields) { <td class="@(f.Kind is FieldKind.Decimal or FieldKind.Integer ? "n" : "")">@Text(f, (JsonObject)l!)</td> }</tr> }</tbody></table> }
-    <dl class="totals">@foreach (var f in _type.Fields.Where(f => f.Meta is { ReadOnly: true, Order: >= 100 } && f.Kind == FieldKind.Decimal)) { <dt>@T(f.Meta.Label)</dt><dd>@Text(f, _doc)</dd> }</dl>
+    <header><div><h2>@_model.Company.Name</h2><p>@_model.Company.Address<br />NPWP @_model.Company.TaxId</p></div><div class="right"><h1>@_model.Title</h1><p><b>@_model.Number</b></p></div></header>
+    <dl>@foreach (var (label, text) in _model.Fields) { <dt>@label</dt><dd>@text</dd> }</dl>
+    @if (_model.Columns.Length > 0) { <table><thead><tr>@foreach (var c in _model.Columns) { <th class="@(c.Numeric ? "n" : "")">@T(c.Label)</th> }</tr></thead><tbody>@foreach (var r in _model.Rows) { <tr>@for (var i = 0; i < r.Length; i++) { var n = i; <td class="@(_model.Columns[n].Numeric ? "n" : "")">@r[n]</td> }</tr> }</tbody></table> }
+    <dl class="totals">@foreach (var (label, text) in _model.Totals) { <dt>@label</dt><dd>@text</dd> }</dl>
 </div>
 @code {
     [Parameter] public string Key { get; set; } = ""; [Parameter] public Guid Id { get; set; }
-    private ErpTypeDescriptor? _type; private JsonObject? _doc; private Company? _company;
+    [SupplyParameterFromQuery] public Guid? Template { get; set; }
+    private PrintModel? _model; private List<PrintTemplate> _templates = []; private Guid? _template; private string? _html; private ElementReference _frame;
     protected override async Task OnInitializedAsync()
     {
         if (!await Ui.InitAsync()) return;
-        await Ui.Try(async sp => { _type = Types.Get(Key); var id = Ui.Ctx.CompanyId; _company = await sp.GetRequiredService<ErpDbContext>().Set<Company>().AsNoTracking().FirstAsync(c => c.Id == id); var d = await sp.GetRequiredService<EntityService>().GetAsync(Key, Id); await Ui.LoadNamesAsync(sp, Services.Ui.Refs(_type.Fields, d).Concat((d["lines"] as JsonArray ?? []).SelectMany(l => Services.Ui.Refs(_type.LineFields, (JsonObject)l!)))); _doc = d; });
+        await Ui.Try(async sp =>
+        {
+            var s = sp.GetRequiredService<PrintService>();
+            _templates = await s.TemplatesAsync(Key);
+            _template = Template ?? _templates.Find(t => t.IsDefault)?.Id;
+            if (_template is not null) _html = await s.HtmlAsync(Key, Id, _template);
+            _model = await s.ModelAsync(Key, Id);
+        });
     }
-    private string Text(FieldDescriptor f, JsonObject o) => f.Kind switch { FieldKind.Decimal or FieldKind.Integer => Services.Ui.Number(J.Dec(o[f.Name]) ?? 0), FieldKind.Date => J.Date(o[f.Name])?.ToString("dd MMM yyyy") ?? "", FieldKind.Bool => J.Bool(o[f.Name]) ? "✓" : "", FieldKind.Choice => T(J.Str(o[f.Name]) ?? ""), FieldKind.Reference when !f.Meta.RefByCode => J.Id(o[f.Name]) is { } id ? Ui.Show(f, id) : "", _ => J.Str(o[f.Name]) ?? "" };
+    private Task ChooseAsync(Guid? id) => Ui.Try(async sp => { (_template, _html) = (id, id is null ? null : await sp.GetRequiredService<PrintService>().HtmlAsync(Key, Id, id)); });
 }
