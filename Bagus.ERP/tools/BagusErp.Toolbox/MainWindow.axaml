@@ -107,14 +107,14 @@
               <Border Classes="card"><StackPanel Spacing="10">
                 <TextBlock Text="{Binding T[backupNow]}" Classes="h2" />
                 <CheckBox Content="{Binding T[encrypt]}" IsChecked="{Binding Encrypt}" />
-                <TextBox Watermark="{Binding T[password]}" PasswordChar="•" Text="{Binding BackupPassword}" IsVisible="{Binding Encrypt}" />
-                <TextBox Watermark="{Binding T[folder]}" Text="{Binding BackupFolder}" />
+                <TextBox PlaceholderText="{Binding T[password]}" PasswordChar="•" Text="{Binding BackupPassword}" IsVisible="{Binding Encrypt}" />
+                <TextBox PlaceholderText="{Binding T[folder]}" Text="{Binding BackupFolder}" />
                 <Button Classes="primary" Content="{Binding T[backupNow]}" Command="{Binding BackupNowCommand}" IsEnabled="{Binding !Busy}" />
               </StackPanel></Border>
               <Border Classes="card"><StackPanel Spacing="10">
                 <TextBlock Text="{Binding T[restore]}" Classes="h2" />
                 <DockPanel><Button DockPanel.Dock="Right" Classes="outline" Content="{Binding T[chooseFile]}" Command="{Binding ChooseBackupCommand}" Margin="8,0,0,0" /><TextBox Text="{Binding RestoreFile}" FontFamily="{StaticResource Mono}" FontSize="11.5" /></DockPanel>
-                <TextBox Watermark="{Binding T[password]}" PasswordChar="•" Text="{Binding RestorePassword}" />
+                <TextBox PlaceholderText="{Binding T[password]}" PasswordChar="•" Text="{Binding RestorePassword}" />
                 <CheckBox Content="{Binding T[withSettings]}" IsChecked="{Binding RestoreSettings}" />
                 <Button Classes="primary danger" Content="{Binding T[restoreNow]}" Command="{Binding RestoreCommand}" IsEnabled="{Binding !Busy}" />
               </StackPanel></Border>
@@ -149,9 +149,9 @@
               <ComboBox SelectedIndex="{Binding DatabaseChoice}" HorizontalAlignment="Stretch">
                 <ComboBoxItem Content="{Binding T[dbSame]}" /><ComboBoxItem Content="{Binding T[dbPostgres]}" /><ComboBoxItem Content="{Binding T[dbExisting]}" />
               </ComboBox>
-              <TextBox Watermark="{Binding T[connection]}" Text="{Binding MoveConnection}" FontFamily="{StaticResource Mono}" FontSize="12" IsVisible="{Binding IsExisting}" />
-              <TextBox Watermark="{Binding T[domain]}" Text="{Binding MoveDomain}" />
-              <TextBox Watermark="{Binding T[movePassword]}" PasswordChar="•" Text="{Binding BackupPassword}" />
+              <TextBox PlaceholderText="{Binding T[connection]}" Text="{Binding MoveConnection}" FontFamily="{StaticResource Mono}" FontSize="12" IsVisible="{Binding IsExisting}" />
+              <TextBox PlaceholderText="{Binding T[domain]}" Text="{Binding MoveDomain}" />
+              <TextBox PlaceholderText="{Binding T[movePassword]}" PasswordChar="•" Text="{Binding BackupPassword}" />
               <StackPanel Orientation="Horizontal" Spacing="10">
                 <Button Classes="primary" Content="{Binding T[startMove]}" Command="{Binding MoveCommand}" IsEnabled="{Binding !Busy}" />
                 <Button Classes="outline" Content="{Binding T[copyData]}" Command="{Binding CopyDataCommand}" IsEnabled="{Binding !Busy}" />
@@ -230,9 +230,9 @@
           <Grid ColumnDefinitions="320,*" ColumnSpacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=ai}">
             <Border Classes="card" VerticalAlignment="Top"><StackPanel Spacing="10">
               <TextBlock Text="{Binding T[aiText]}" Classes="quiet" TextWrapping="Wrap" />
-              <TextBox Watermark="{Binding T[endpoint]}" Text="{Binding AiEndpoint}" />
-              <TextBox Watermark="{Binding T[model]}" Text="{Binding AiModel}" />
-              <TextBox Watermark="{Binding T[apiKey]}" PasswordChar="•" Text="{Binding AiKey}" />
+              <TextBox PlaceholderText="{Binding T[endpoint]}" Text="{Binding AiEndpoint}" />
+              <TextBox PlaceholderText="{Binding T[model]}" Text="{Binding AiModel}" />
+              <TextBox PlaceholderText="{Binding T[apiKey]}" PasswordChar="•" Text="{Binding AiKey}" />
               <Button Classes="outline" Content="{Binding T[saveAi]}" Command="{Binding SaveAiCommand}" />
               <Button Classes="primary" Content="{Binding T[analyze]}" Command="{Binding AnalyzeCommand}" IsEnabled="{Binding !Busy}" />
             </StackPanel></Border>
@@ -285,12 +285,12 @@
             </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
             <Border Grid.Column="1" Classes="card" VerticalAlignment="Top"><StackPanel Spacing="10">
               <TextBlock Text="{Binding T[addServer]}" Classes="h2" />
-              <TextBox Watermark="{Binding T[name]}" Text="{Binding NewName}" />
-              <Grid ColumnDefinitions="*,110" ColumnSpacing="8"><TextBox Watermark="{Binding T[host]}" Text="{Binding NewHost}" /><NumericUpDown Grid.Column="1" Value="{Binding NewPort}" Minimum="1" Maximum="65535" FormatString="0" /></Grid>
-              <TextBox Watermark="{Binding T[user]}" Text="{Binding NewUser}" />
-              <TextBox Watermark="{Binding T[password]}" PasswordChar="•" Text="{Binding NewPassword}" />
-              <TextBox Watermark="{Binding T[keyFile]}" Text="{Binding NewKey}" FontFamily="{StaticResource Mono}" FontSize="12" />
-              <TextBox Watermark="{Binding T[appDir]}" Text="{Binding NewAppDir}" FontFamily="{StaticResource Mono}" FontSize="12" />
+              <TextBox PlaceholderText="{Binding T[name]}" Text="{Binding NewName}" />
+              <Grid ColumnDefinitions="*,110" ColumnSpacing="8"><TextBox PlaceholderText="{Binding T[host]}" Text="{Binding NewHost}" /><NumericUpDown Grid.Column="1" Value="{Binding NewPort}" Minimum="1" Maximum="65535" FormatString="0" /></Grid>
+              <TextBox PlaceholderText="{Binding T[user]}" Text="{Binding NewUser}" />
+              <TextBox PlaceholderText="{Binding T[password]}" PasswordChar="•" Text="{Binding NewPassword}" />
+              <TextBox PlaceholderText="{Binding T[keyFile]}" Text="{Binding NewKey}" FontFamily="{StaticResource Mono}" FontSize="12" />
+              <TextBox PlaceholderText="{Binding T[appDir]}" Text="{Binding NewAppDir}" FontFamily="{StaticResource Mono}" FontSize="12" />
               <Button Classes="primary" Content="{Binding T[connectSave]}" Command="{Binding AddServerCommand}" IsEnabled="{Binding !Busy}" />
             </StackPanel></Border>
           </Grid>

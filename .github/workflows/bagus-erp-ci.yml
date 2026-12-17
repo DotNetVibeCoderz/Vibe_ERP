@@ -179,12 +179,39 @@ jobs:
           curl -sf http://127.0.0.1:5080/login | grep -q Bagus
           sudo bash deploy/install/install-linux.sh --package "$RUNNER_TEMP/host.zip"   # an update keeps the settings
           curl -sf http://127.0.0.1:5080/health/ready
+      - name: Linux, Bagus Toolbox on this server and over SSH
+        if: runner.os == 'Linux'
+        env: { BAGUS_TOOLBOX_HOME: "${{ runner.temp }}/toolbox-home", BAGUS_BACKUP_PASSWORD: "Ci_only_backup_1" }
+        run: |
+          dotnet build tools/BagusErp.Cli -o "$RUNNER_TEMP/cli" --nologo -v quiet
+          bagus="$RUNNER_TEMP/cli/bagus"
+          "$bagus" check --offline --hours 1 --report "$RUNNER_TEMP/check.pdf" < /dev/null || [ $? = 2 ]
+          test -s "$RUNNER_TEMP/check.pdf"
+          "$bagus" backup --encrypt -o "$RUNNER_TEMP/backups" < /dev/null
+          "$bagus" restore "$(ls "$RUNNER_TEMP"/backups/*.bagusbackup | head -1)" --yes < /dev/null
+          curl -sf --retry 10 --retry-connrefused --retry-delay 3 http://127.0.0.1:5080/health/ready
+          "$bagus" fix tighten-settings --yes < /dev/null
+          # The same over SSH, to this machine
+          ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/toolbox
+          cat ~/.ssh/toolbox.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+          sudo systemctl start ssh || sudo service ssh start
+          "$bagus" server add self --host 127.0.0.1 --user "$USER" --key ~/.ssh/toolbox < /dev/null
+          "$bagus" check -s self --offline --hours 1 < /dev/null || [ $? = 2 ]
+          "$bagus" backup -s self -o "$RUNNER_TEMP/backups-ssh" < /dev/null
+          ls -l "$RUNNER_TEMP"/backups-ssh
+          "$bagus" server list < /dev/null
           sudo bash deploy/install/install-linux.sh --uninstall --purge
       - name: macOS, demo
         if: runner.os == 'macOS'
         run: |
           sudo bash deploy/install/install-macos.sh --package "$RUNNER_TEMP/host.zip" --demo
           curl -sf http://127.0.0.1:5080/login | grep -q Bagus
+          dotnet build tools/BagusErp.Cli -o "$RUNNER_TEMP/cli" --nologo -v quiet
+          export BAGUS_TOOLBOX_HOME="$RUNNER_TEMP/toolbox-home"
+          "$RUNNER_TEMP/cli/bagus" check --offline --hours 1 < /dev/null || [ $? = 2 ]
+          "$RUNNER_TEMP/cli/bagus" backup -o "$RUNNER_TEMP/backups" < /dev/null
+          "$RUNNER_TEMP/cli/bagus" restore "$(ls "$RUNNER_TEMP"/backups/*.zip | head -1)" --yes < /dev/null
+          curl -sf --retry 10 --retry-connrefused --retry-delay 3 http://127.0.0.1:5080/health/ready
           sudo bash deploy/install/install-macos.sh --uninstall --purge
       - name: Windows, demo
         if: runner.os == 'Windows'
@@ -192,7 +219,81 @@ jobs:
         run: |
           .\deploy\install\install-windows.ps1 -Package "$env:RUNNER_TEMP\host.zip" -Demo
           if (-not ((Invoke-WebRequest http://127.0.0.1:5080/login -UseBasicParsing).Content -match "Bagus")) { throw "no login page" }
+          dotnet build tools/BagusErp.Cli -o "$env:RUNNER_TEMP\cli" --nologo -v quiet
+          $env:BAGUS_TOOLBOX_HOME = "$env:RUNNER_TEMP\toolbox-home"
+          $bagus = "$env:RUNNER_TEMP\cli\bagus.exe"
+          & $bagus check --offline --hours 1; if ($LASTEXITCODE -notin 0, 2) { throw "check failed" }
+          & $bagus backup -o "$env:RUNNER_TEMP\backups"; if ($LASTEXITCODE) { throw "backup failed" }
+          $zip = (Get-ChildItem "$env:RUNNER_TEMP\backups\*.zip" | Select-Object -First 1).FullName
+          & $bagus restore $zip --yes; if ($LASTEXITCODE) { throw "restore failed" }
+          for ($i = 0; $i -lt 20; $i++) { try { Invoke-WebRequest http://127.0.0.1:5080/health/ready -UseBasicParsing | Out-Null; break } catch { Start-Sleep 3 } }
+          Invoke-WebRequest http://127.0.0.1:5080/health/ready -UseBasicParsing | Out-Null
           .\deploy\install\install-windows.ps1 -Uninstall -Purge
+
+  toolbox:
+    # Bagus Toolbox: its tests, then each installer built, installed, asked its version and removed again.
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Bagus.ERP/global.json }
+      - name: Tests
+        shell: bash
+        run: dotnet build tests/BagusErp.Toolbox.Tests && dotnet run --no-build --project tests/BagusErp.Toolbox.Tests -- -reporter verbose
+        timeout-minutes: 15
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          out="$RUNNER_TEMP/toolbox"
+          bash deploy/toolbox/package.sh linux-x64 "$out"
+          bash deploy/toolbox/package.sh linux-arm64 "$out"
+          sudo apt-get install -y "$out/bagus-toolbox_${version}_amd64.deb"
+          test "$(bagus-toolbox --version)" = "$version"
+          test -f /usr/share/applications/bagus-toolbox.desktop
+          sudo apt-get remove -y bagus-toolbox
+          tar -xzf "$out/bagus-toolbox-$version-linux-x64.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/bagus-toolbox-$version-linux-x64/install.sh"
+          test "$("$HOME/.local/bin/bagus-toolbox" --version)" = "$version"
+          "$RUNNER_TEMP/bagus-toolbox-$version-linux-x64/install.sh" --uninstall
+          test ! -e "$HOME/.local/bin/bagus-toolbox"
+      - name: macOS disk images
+        if: runner.os == 'macOS'
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          out="$RUNNER_TEMP/toolbox"
+          bash deploy/toolbox/package.sh osx-arm64 "$out"
+          bash deploy/toolbox/package.sh osx-x64 "$out"
+          hdiutil attach "$out/bagus-toolbox-$version-osx-arm64.dmg" -mountpoint /tmp/bagus-toolbox -nobrowse
+          cp -R "/tmp/bagus-toolbox/Bagus Toolbox.app" /Applications/
+          hdiutil detach /tmp/bagus-toolbox
+          codesign --verify --deep "/Applications/Bagus Toolbox.app"
+          test "$("/Applications/Bagus Toolbox.app/Contents/MacOS/bagus-toolbox" --version)" = "$version"
+          rm -rf "/Applications/Bagus Toolbox.app"
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = ([regex]::Match((Get-Content Directory.Build.props -Raw), "<Version>([^<]+)</Version>")).Groups[1].Value
+          $out = "$env:RUNNER_TEMP\toolbox"
+          .\deploy\toolbox\package.ps1 -Output $out
+          Start-Process "$out\bagus-toolbox-$version-win-x64-setup.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/NORESTART" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Bagus Toolbox\bagus-toolbox.exe"
+          if (-not (Test-Path $exe)) { throw "not installed in $exe" }
+          $p = Start-Process $exe -ArgumentList "--version" -RedirectStandardOutput "$env:RUNNER_TEMP\v.txt" -Wait -PassThru -NoNewWindow
+          if ((Get-Content "$env:RUNNER_TEMP\v.txt").Trim() -ne $version) { throw "wrong version: $(Get-Content "$env:RUNNER_TEMP\v.txt")" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Bagus Toolbox.lnk")) { throw "no Start menu entry" }
+          Start-Process "$env:LOCALAPPDATA\Programs\Bagus Toolbox\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path $exe) { throw "still installed" }
+      - uses: actions/upload-artifact@v5
+        with:
+          name: bagus-toolbox-${{ runner.os }}
+          path: ${{ runner.temp }}/toolbox/*
+          if-no-files-found: error
 
   containers:
     runs-on: ubuntu-latest

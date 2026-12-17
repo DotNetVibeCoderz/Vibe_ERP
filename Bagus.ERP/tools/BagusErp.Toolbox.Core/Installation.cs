@@ -88,11 +88,32 @@ public sealed partial class Installation
             }
         }
         if (found is null) return null;
-        if (found.SettingsPath.Length > 0 && (await t.RunAsync(t.Os == OsKind.Windows ? $"Get-Content -Raw {t.Quote(found.SettingsPath)}" : $"cat {t.Quote(found.SettingsPath)}", ct: ct)) is { Ok: true } read)
-            foreach (var (k, v) in found.SettingsPath.EndsWith(".json") ? ParseJson(read.Output) : ParseEnv(read.Output)) found.Settings[k] = v;
+        if (found.SettingsPath.Length > 0 && await ReadSettingsAsync(t, found.SettingsPath, ct) is { } read)
+            foreach (var (k, v) in found.SettingsPath.EndsWith(".json") ? ParseJson(read) : ParseEnv(read)) found.Settings[k] = v;
         if (found.Kind == InstallKind.Docker) found.Settings["Database__Provider"] = "PostgreSql";
         found.Version = await VersionAsync(t, found, ct);
         return found;
+    }
+
+    /// <summary>
+    /// The settings file. On Linux and macOS the install scripts give it to root with mode 600, because it holds the database password:
+    /// an administrator account reads it with sudo, without a password prompt (sudo -n), or not at all.
+    /// </summary>
+    private static async Task<string?> ReadSettingsAsync(ITarget t, string path, CancellationToken ct)
+    {
+        var q = t.Quote(path);
+        var r = await t.RunAsync(t.Os == OsKind.Windows ? $"Get-Content -Raw {q}" : $"cat {q} 2>/dev/null || sudo -n cat {q}", ct: ct);
+        return r.Ok ? r.Output : null;
+    }
+
+    private static async Task WriteSettingsAsync(ITarget t, string path, string text, CancellationToken ct)
+    {
+        if (t.Os == OsKind.Windows) { await t.WriteTextAsync(path, text, ct); return; }
+        // Written over the old file, so that its owner and mode stay.
+        var temp = t.Temp($"bagus-settings-{Guid.NewGuid():N}");
+        await t.WriteTextAsync(temp, text, ct);
+        var copy = $"cat {t.Quote(temp)} > {t.Quote(path)}";
+        await t.MustAsync($"{{ {copy} 2>/dev/null || sudo -n sh -c {t.Quote(copy)}; }}; status=$?; rm -f {t.Quote(temp)}; exit $status", ct: ct);
     }
 
     /// <summary>The version in the deps file of the web host, which every release carries.</summary>
@@ -109,14 +130,14 @@ public sealed partial class Installation
     {
         if (value is null) Settings.Remove(key); else Settings[key] = value;
         if (SettingsPath.EndsWith(".json"))
-            await t.WriteTextAsync(SettingsPath, JsonSerializer.Serialize(Settings, Json.Options), ct);
+            await WriteSettingsAsync(t, SettingsPath, JsonSerializer.Serialize(Settings, Json.Options), ct);
         else
         {
-            var text = await t.ReadTextAsync(SettingsPath, ct);
+            var text = await ReadSettingsAsync(t, SettingsPath, ct) ?? throw new ToolboxException($"{SettingsPath} cannot be read.");
             var lines = text.Replace("\r", "").Split('\n').Where(l => !l.StartsWith(key + "=", StringComparison.Ordinal)).ToList();
             while (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
             if (value is not null) lines.Add($"{key}={value}");
-            await t.WriteTextAsync(SettingsPath, string.Join('\n', lines) + "\n", ct);
+            await WriteSettingsAsync(t, SettingsPath, string.Join('\n', lines) + "\n", ct);
         }
         if (Kind == InstallKind.WindowsService)
             await t.MustAsync($$"""

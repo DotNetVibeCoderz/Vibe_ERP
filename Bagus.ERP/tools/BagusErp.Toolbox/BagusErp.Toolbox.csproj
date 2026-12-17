@@ -7,6 +7,7 @@
     <ApplicationIcon>Assets/toolbox.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <IsPackable>false</IsPackable>
+    <SatelliteResourceLanguages>en;id</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <AvaloniaResource Include="../BagusAppGen/Assets/*.ttf" Link="Assets/%(Filename)%(Extension)" />
@@ -17,4 +18,9 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <InternalsVisibleTo Include="BagusErp.Toolbox.Tests" />
   </ItemGroup>
+  <!-- Debug symbols of the native libraries (SkiaSharp, HarfBuzz) are half the size of the program; installers do without them. -->
+  <Target Name="DropSymbols" AfterTargets="Publish">
+    <ItemGroup><PublishedSymbols Include="$(PublishDir)*.pdb" /></ItemGroup>
+    <Delete Files="@(PublishedSymbols)" />
+  </Target>
 </Project>

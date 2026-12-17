@@ -50,10 +50,13 @@ jobs:
         with: { name: bagus-erp-packages, path: packages }
       - uses: actions/download-artifact@v8
         with: { name: bagus-erp-visualstudio, path: visualstudio }
+      - uses: actions/download-artifact@v8
+        with: { pattern: bagus-toolbox-*, path: toolbox, merge-multiple: true }
       - name: Build the other files of the release
         run: |
           bash Bagus.ERP/tools/pack-release.sh "$PWD/files"
           cp "$(find visualstudio -name '*.vsix')" "files/bagus-erp-visualstudio-$VERSION.vsix"
+          cp toolbox/* files/
           (cd files && sha256sum * > SHA256SUMS && cat SHA256SUMS)
       - name: Check the packages
         run: |
