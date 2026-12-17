@@ -48,7 +48,7 @@ export class RecordFileSystem implements vscode.FileSystemProvider {
         const info = (await this.sites.types()).find(x => x.key === type);
         if (info) {
             const keep = (o: any, names: string[]) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => names.some(n => n.toLowerCase() === k.toLowerCase())));
-            const lines = Array.isArray(body.lines) ? body.lines.map((l: any) => keep(l, [...(info.lineFields as { name: string }[]).map(f => f.name), "id"])) : undefined;
+            const lines = Array.isArray(body.lines) ? body.lines.map((l: any) => keep(l, [...info.lines.map(f => f.name), "id"])) : undefined;
             body = { ...keep(body, [...info.fields.filter(f => !f.readOnly).map(f => f.name), "version", "custom"]), ...(lines ? { lines } : {}) };
         }
         try {
@@ -71,7 +71,7 @@ export class RecordFileSystem implements vscode.FileSystemProvider {
         const site = this.sites.active!;
         const info = (await this.sites.types()).find(x => x.key === type);
         const draft: Record<string, unknown> = {};
-        for (const f of info?.fields ?? []) if (!f.readOnly && f.name !== "docNo") draft[f.name] = f.kind === "Decimal" || f.kind === "Integer" ? 0 : f.kind === "Boolean" ? false : f.kind === "Date" ? new Date().toISOString().slice(0, 10) : f.choices?.[0] ?? (f.required ? "" : null);
+        for (const f of info?.fields ?? []) if (!f.readOnly && f.name !== "docNo") draft[f.name] = f.type === "Decimal" || f.type === "Integer" ? 0 : f.type === "Bool" ? false : f.type === "Date" ? new Date().toISOString().slice(0, 10) : f.choices?.[0] ?? (f.required ? "" : null);
         if (info?.document) draft.lines = [];
         const uri = RecordFileSystem.uri(site.id, type, "new");
         this.drafts.set(uri.toString(), new TextEncoder().encode(JSON.stringify(draft, null, 2) + "\n"));

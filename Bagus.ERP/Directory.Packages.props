@@ -44,6 +44,10 @@
     <PackageVersion Include="QRCoder" Version="1.9.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
     <!-- Desktop tools: Bagus App Generator and the gallery -->
+    <!-- The 17.14 extensibility SDK brings MessagePack 2.5.198, which has GHSA-hv8m-jj95-wg3x. -->
+    <PackageVersion Include="MessagePack" Version="2.5.307" />
+    <PackageVersion Include="Microsoft.VisualStudio.Extensibility.Sdk" Version="17.14.40608" />
+    <PackageVersion Include="Microsoft.VisualStudio.Extensibility.Build" Version="17.14.40608" />
     <PackageVersion Include="Avalonia" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />

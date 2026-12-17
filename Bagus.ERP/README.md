@@ -60,7 +60,7 @@ The demo company sells office furniture and has twelve months of linked transact
 | For users | For administrators | For developers |
 | --- | --- | --- |
 | [Getting started](docs/en/getting-started.md) | [Administration](docs/en/administration.md), [workflows](docs/en/workflows.md) | [Architecture](docs/en/architecture.md) |
-| [User guide](docs/en/user-guide.md) | [Configuration](docs/en/configuration.md) | [API and SDKs](docs/en/api-and-sdks.md) |
+| [User guide](docs/en/user-guide.md) | [Configuration](docs/en/configuration.md) | [API and SDKs](docs/en/api-and-sdks.md), [developer tools](docs/en/developer-tools.md) |
 | [Accounting and tax](docs/en/accounting-and-tax.md), [comparison with Odoo and ERPNext](docs/en/comparison.md) | [Deployment](docs/en/deployment.md) | [Plugins](docs/en/plugins.md) |
 
 [Roadmap](PLAN.md) · [Progress](Progress.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

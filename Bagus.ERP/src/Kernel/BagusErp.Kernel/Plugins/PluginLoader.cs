@@ -21,22 +21,30 @@ public static class PluginLoader
     public static IReadOnlyList<IErpModule> Load(IConfiguration config, bool requireTrust)
     {
         var root = Path.GetFullPath(config["Plugins:Path"] ?? "plugins");
-        if (!Directory.Exists(root)) return [];
+        var result = new List<IErpModule>();
+        // While debugging, a plugin is loaded straight from its build output, so the debugger finds its symbols and a build is enough.
+        var dev = config["Plugins:Dev"] is { Length: > 0 } d && !requireTrust ? Path.GetFullPath(d) : null;
+        if (dev is not null)
+        {
+            if (!File.Exists(dev)) throw new InvalidOperationException($"Plugins:Dev points to {dev}, which does not exist. Build the plugin first.");
+            result.AddRange(Modules(new PluginContext(dev).LoadFromAssemblyPath(dev)));
+        }
+        if (!Directory.Exists(root)) return result;
         PluginStore.ApplyStaged(root);
         var trusted = config.GetSection("Plugins:Trusted").Get<string[]>() ?? [];
-        var result = new List<IErpModule>();
         foreach (var dir in Directory.GetDirectories(root).Where(d => Path.GetFileName(d)[0] != '.'))
         {
             var file = Path.Combine(dir, Path.GetFileName(dir) + ".dll");
-            if (!File.Exists(file)) continue;
+            if (!File.Exists(file) || dev is not null && Path.GetFileName(file).Equals(Path.GetFileName(dev), StringComparison.OrdinalIgnoreCase)) continue;
             var hash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file)));
             if (requireTrust && !trusted.Contains(hash, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"Plugin '{Path.GetFileName(dir)}' is not trusted. Review it, then add {hash} to Plugins:Trusted.");
-            var assembly = new PluginContext(file).LoadFromAssemblyPath(file);
-            result.AddRange(assembly.GetExportedTypes().Where(t => typeof(IErpModule).IsAssignableFrom(t) && !t.IsAbstract).Select(t => (IErpModule)Activator.CreateInstance(t)!));
+            result.AddRange(Modules(new PluginContext(file).LoadFromAssemblyPath(file)));
         }
         return result;
     }
+
+    private static IEnumerable<IErpModule> Modules(Assembly assembly) => assembly.GetExportedTypes().Where(t => typeof(IErpModule).IsAssignableFrom(t) && !t.IsAbstract).Select(t => (IErpModule)Activator.CreateInstance(t)!);
 
     private sealed class PluginContext(string path) : AssemblyLoadContext(Path.GetFileNameWithoutExtension(path))
     {

@@ -47,12 +47,45 @@ public static class DevHost
         var data = Path.Combine(Path.GetFullPath(folder), ".bagus");
         Directory.CreateDirectory(data);
         await File.WriteAllTextAsync(Path.Combine(data, ".gitignore"), "*\n", ct);
-        var settings = new Dictionary<string, string?>
+        return await Shell.RunAsync("dotnet", [Path.Combine(host, "BagusErp.Web.dll")], host, output, Settings(data, url, sample), ct);
+    }
+
+    /// <summary>How the local ERP is configured: everything in one folder, SQLite, sample data, the password Demo12345!.</summary>
+    public static Dictionary<string, string?> Settings(string data, string url, bool sample = true) => new()
+    {
+        ["ASPNETCORE_ENVIRONMENT"] = "Development", ["ASPNETCORE_URLS"] = url, ["Database__Provider"] = "Sqlite", ["ConnectionStrings__Default"] = $"Data Source={Path.Combine(data, "erp.db")}",
+        ["Storage__Path"] = Path.Combine(data, "files"), ["DataProtection__Path"] = Path.Combine(data, "keys"), ["Plugins__Path"] = Path.Combine(data, "plugins"), ["Plugins__AllowUpload"] = "true",
+        ["Demo__Enabled"] = sample ? "true" : "false", ["Setup__AdminPassword"] = "Demo12345!"
+    };
+
+    /// <summary>
+    /// Adds a launch profile to the plugin project that starts the local ERP with the plugin straight from its build output. F5 in Visual Studio
+    /// (or dotnet run) then builds the plugin, starts the ERP and stops at breakpoints in the plugin.
+    /// </summary>
+    public static async Task<string> WriteLaunchProfileAsync(ErpProject project, string url, Action<string> output, CancellationToken ct = default)
+    {
+        var name = project.Plugin ?? throw new InvalidOperationException("This project is not a plugin: bagus.json has no \"plugin\".");
+        var csproj = new[] { Path.Combine(project.Folder, name, name + ".csproj"), Path.Combine(project.Folder, name + ".csproj") }.FirstOrDefault(File.Exists) ?? throw new InvalidOperationException($"{name}.csproj was not found.");
+        var framework = System.Text.RegularExpressions.Regex.Match(await File.ReadAllTextAsync(csproj, ct), "<TargetFramework>([^<]+)</TargetFramework>") is { Success: true } m ? m.Groups[1].Value : "net10.0";
+        var host = await FolderAsync(output, ct);
+        var folder = Path.GetDirectoryName(csproj)!;
+        var data = Path.Combine(Path.GetFullPath(project.Folder), ".bagus");
+        Directory.CreateDirectory(data);
+        await File.WriteAllTextAsync(Path.Combine(data, ".gitignore"), "*\n", ct);
+        var environment = new System.Text.Json.Nodes.JsonObject();
+        foreach (var (k, v) in Settings(data, url)) environment[k] = v;
+        environment["Plugins__Dev"] = Path.Combine(folder, "bin", "Debug", framework, name + ".dll");
+        var file = Path.Combine(folder, "Properties", "launchSettings.json");
+        var settings = File.Exists(file) ? System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(file, ct), documentOptions: new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject() : [];
+        var profiles = settings["profiles"] as System.Text.Json.Nodes.JsonObject ?? [];
+        profiles["Bagus ERP (local)"] = new System.Text.Json.Nodes.JsonObject
         {
-            ["ASPNETCORE_ENVIRONMENT"] = "Development", ["ASPNETCORE_URLS"] = url, ["Database__Provider"] = "Sqlite", ["ConnectionStrings__Default"] = $"Data Source={Path.Combine(data, "erp.db")}",
-            ["Storage__Path"] = Path.Combine(data, "files"), ["DataProtection__Path"] = Path.Combine(data, "keys"), ["Plugins__Path"] = Path.Combine(data, "plugins"), ["Plugins__AllowUpload"] = "true",
-            ["Demo__Enabled"] = sample ? "true" : "false", ["Setup__AdminPassword"] = "Demo12345!"
+            ["commandName"] = "Executable", ["executablePath"] = "dotnet", ["commandLineArgs"] = $"\"{Path.Combine(host, "BagusErp.Web.dll")}\"", ["workingDirectory"] = host,
+            ["launchBrowser"] = true, ["launchUrl"] = url, ["environmentVariables"] = environment
         };
-        return await Shell.RunAsync("dotnet", [Path.Combine(host, "BagusErp.Web.dll")], host, output, settings, ct);
+        settings["profiles"] = profiles;
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await File.WriteAllTextAsync(file, settings.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }) + "\n", ct);
+        return file;
     }
 }

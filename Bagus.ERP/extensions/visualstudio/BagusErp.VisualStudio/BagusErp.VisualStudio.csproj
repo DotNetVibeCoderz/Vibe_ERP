@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Version>0.3.0</Version>
+    <Description>Bagus ERP for Visual Studio. Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The source generators and build steps belong to this project only, not to projects that reference it, such as its tests. -->
+    <PackageReference Include="Microsoft.VisualStudio.Extensibility.Sdk" PrivateAssets="analyzers;build;buildtransitive;contentfiles" />
+    <PackageReference Include="Microsoft.VisualStudio.Extensibility.Build" PrivateAssets="all" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="MessagePack" />
+    <ProjectReference Include="../../../tools/BagusErp.DevKit/BagusErp.DevKit.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="BagusControl.xaml" LogicalName="$(RootNamespace).BagusControl.xaml" />
+    <Page Remove="BagusControl.xaml" />
+    <EmbeddedResource Include="i18n/id.json" LogicalName="i18n.id.json" />
+    <Content Include="Images/icon.png;LICENSE.txt" CopyToOutputDirectory="PreserveNewest" IncludeInVSIX="true" />
+  </ItemGroup>
+</Project>

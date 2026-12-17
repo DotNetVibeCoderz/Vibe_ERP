@@ -1,0 +1,9 @@
+{
+  "BagusErp.ShowWindow": "Bagus ERP",
+  "BagusErp.DesignWorkflow": "Buka di perancang alur kerja",
+  "BagusErp.PushWorkflow": "Kirim alur kerja ke situs",
+  "BagusErp.SendRecord": "Kirim data ke situs",
+  "BagusErp.SetUpDebugging": "Siapkan debug F5 untuk plugin",
+  "BagusErp.Deploy": "Pasang plugin ke situs",
+  "BagusErp.NewProject": "Proyek Bagus ERP baru…"
+}

@@ -69,6 +69,14 @@ export function run(): Promise<void> {
             await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(JSON.stringify({ ...again, name: record.name })));
         });
 
+        it("makes a template for a new document with its fields and lines", async () => {
+            const uri = await api.records.template("sales-orders");
+            const draft = JSON.parse(new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)));
+            assert.ok(Array.isArray(draft.lines));
+            assert.match(draft.date, /^\d{4}-\d{2}-\d{2}$/);
+            assert.equal(draft.docNo, undefined);
+        });
+
         it("lists functions, workflows and the other extension points", async () => {
             const groups = await children(api.trees.extensions);
             const functions = groups.find(g => g.label === "Functions")!;

@@ -205,11 +205,18 @@ async Task<int> DevAsync(ErpProject? project, string address, bool sample, Cance
     return await DevHost.RunAsync(folder, address, Console.WriteLine, sample, ct);
 }
 var empty = Opt<bool>("--empty", "Start without sample data");
-Local(root, "dev", "Run a local ERP with sample data and the plugin in this folder", [empty], (p, ct) =>
+var profile = Opt<bool>("--launch-profile", "Instead of running, add a launch profile to the plugin, for F5 in Visual Studio or dotnet run");
+Local(root, "dev", "Run a local ERP with sample data and the plugin in this folder", [empty, profile], async (p, ct) =>
 {
+    if (p.GetValue(profile))
+    {
+        var file = await DevHost.WriteLaunchProfileAsync(ErpProject.Find("."), p.GetValue(url) ?? "http://localhost:5080", Console.WriteLine, ct);
+        Console.WriteLine($"Added the profile \"Bagus ERP (local)\" to {file}. Choose it and press F5.");
+        return 0;
+    }
     ErpProject? project = null;
     try { project = ErpProject.Find("."); } catch (InvalidOperationException) { /* an ERP without a plugin is fine too */ }
-    return DevAsync(project, p.GetValue(url) ?? "http://localhost:5080", !p.GetValue(empty), ct);
+    return await DevAsync(project, p.GetValue(url) ?? "http://localhost:5080", !p.GetValue(empty), ct);
 });
 
 var plugin = new Command("plugin", "Install plugins on a server");

@@ -73,7 +73,7 @@ export class DataTree extends Tree {
     type(x: TypeInfo, search?: string) {
         const i = new Item(x.title, vscode.TreeItemCollapsibleState.Collapsed, { type: x, search }, () => this.records(x, search));
         i.description = search ? `${x.key} · "${search}"` : x.key; i.contextValue = "type"; i.iconPath = new vscode.ThemeIcon(x.document ? "file-text" : "symbol-class");
-        i.tooltip = new vscode.MarkdownString(`**${x.title}** \`${x.key}\`\n\n` + x.fields.map(f => `- \`${f.name}\` ${f.label} (${f.kind}${f.required ? ", " + t("required") : ""}${f.ref ? " → " + f.ref : ""})`).join("\n"));
+        i.tooltip = new vscode.MarkdownString(`**${x.title}** \`${x.key}\`\n\n` + x.fields.map(f => `- \`${f.name}\` ${f.label} (${f.type}${f.required ? ", " + t("required") : ""}${f.ref ? " → " + f.ref : ""})`).join("\n"));
         return i;
     }
 

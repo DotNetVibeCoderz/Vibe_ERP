@@ -7,7 +7,8 @@ export { BagusError };
 /** A connected installation. The secret is kept in the editor's secret storage, never in settings. */
 export interface Site { id: string; name: string; url: string; auth: "client" | "password"; user: string }
 
-export interface TypeInfo { key: string; title: string; module: string; document: boolean; fields: { name: string; label: string; kind: string; required: boolean; readOnly: boolean; ref?: string; choices?: string[] }[]; lineFields: unknown[] }
+export interface FieldInfo { name: string; label: string; type: string; required: boolean; readOnly: boolean; ref?: string; choices?: string[] }
+export interface TypeInfo { key: string; title: string; module: string; document: boolean; fields: FieldInfo[]; lines: FieldInfo[] }
 
 /** Keeps the sites, the one in use and a client for it. Everything else asks this class for a client. */
 export class Sites {

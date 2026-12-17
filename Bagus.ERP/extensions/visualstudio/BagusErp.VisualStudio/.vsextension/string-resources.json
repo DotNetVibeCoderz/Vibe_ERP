@@ -1,0 +1,9 @@
+{
+  "BagusErp.ShowWindow": "Bagus ERP",
+  "BagusErp.DesignWorkflow": "Open in workflow designer",
+  "BagusErp.PushWorkflow": "Send workflow to the site",
+  "BagusErp.SendRecord": "Send record to the site",
+  "BagusErp.SetUpDebugging": "Set up F5 debugging of the plugin",
+  "BagusErp.Deploy": "Deploy plugin to the site",
+  "BagusErp.NewProject": "New Bagus ERP project…"
+}

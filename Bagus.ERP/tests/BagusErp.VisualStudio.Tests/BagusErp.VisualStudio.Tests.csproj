@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);xUnit1051;VSTHRD200;VSTHRD002;VSTHRD003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="MessagePack" />
+    <ProjectReference Include="../../extensions/visualstudio/BagusErp.VisualStudio/BagusErp.VisualStudio.csproj" />
+    <ProjectReference Include="../../src/Host/BagusErp.Web/BagusErp.Web.csproj" />
+    <ProjectReference Include="../../src/Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <!-- The generators of the extensibility SDK expect an extension project; this is only its tests. -->
+  <Target Name="DropExtensibilityGenerators" AfterTargets="ResolveLockFileAnalyzers" BeforeTargets="CoreCompile">
+    <ItemGroup><Analyzer Remove="@(Analyzer)" Condition="$([System.String]::Copy('%(Filename)').Contains('VisualStudio.Extensibility'))" /></ItemGroup>
+  </Target>
+</Project>

@@ -88,6 +88,40 @@ public partial class WorkflowFileTests(HostFixture host) : IClassFixture<HostFix
     }
 }
 
+public class DebugProfileTests
+{
+    private static string Loyalty => Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "samples", "BagusErp.Plugin.Loyalty", "bin"), "BagusErp.Plugin.Loyalty.dll", SearchOption.AllDirectories).First();
+
+    [Fact]
+    public void A_plugin_loads_from_its_build_output_only_in_development()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Plugins:Dev"] = Loyalty, ["Plugins:Path"] = Path.Combine(Path.GetTempPath(), "none") }).Build();
+        Assert.Contains(BagusErp.Kernel.Plugins.PluginLoader.Load(config, requireTrust: false), m => m.Manifest.Id == "loyalty");
+        Assert.Empty(BagusErp.Kernel.Plugins.PluginLoader.Load(config, requireTrust: true));
+        var missing = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Plugins:Dev"] = "nowhere.dll" }).Build();
+        Assert.Throws<InvalidOperationException>(() => BagusErp.Kernel.Plugins.PluginLoader.Load(missing, false));
+    }
+
+    [Fact]
+    public async Task The_launch_profile_starts_the_local_ERP_with_the_plugin_from_its_build_output()
+    {
+        var folder = Directory.CreateTempSubdirectory("bagus-profile-").FullName;
+        Directory.CreateDirectory(Path.Combine(folder, "Fleet"));
+        await File.WriteAllTextAsync(Path.Combine(folder, "Fleet", "Fleet.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+        Environment.SetEnvironmentVariable("BAGUS_HOST", AppContext.BaseDirectory);
+        try
+        {
+            var file = await DevHost.WriteLaunchProfileAsync(new ErpProject(folder, "C#", "plugin", Plugin: "Fleet"), "http://localhost:5099", _ => { });
+            var profile = JsonNode.Parse(await File.ReadAllTextAsync(file))!["profiles"]!["Bagus ERP (local)"]!;
+            Assert.Equal("Executable", profile["commandName"]!.ToString());
+            Assert.EndsWith(Path.Combine("Fleet", "bin", "Debug", "net10.0", "Fleet.dll"), profile["environmentVariables"]!["Plugins__Dev"]!.ToString());
+            Assert.Equal("http://localhost:5099", profile["environmentVariables"]!["ASPNETCORE_URLS"]!.ToString());
+            Assert.Contains("BagusErp.Web.dll", profile["commandLineArgs"]!.ToString());
+        }
+        finally { Environment.SetEnvironmentVariable("BAGUS_HOST", null); Directory.Delete(folder, true); }
+    }
+}
+
 public sealed class FakeModel : IChatClient
 {
     public string Reply { get; set; } = "";
