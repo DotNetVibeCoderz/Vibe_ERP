@@ -96,7 +96,7 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 
 ## Published · Sudah diterbitkan
 
-NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.6.0). Not on npm, PyPI, Maven Central or a container registry.
+NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.6.0). The Python client is on [PyPI](https://pypi.org/project/bagus-erp/) as `bagus-erp` from 0.6.0. Not on npm (the token could not publish), Maven Central or a container registry.
 
 ## Log
 
