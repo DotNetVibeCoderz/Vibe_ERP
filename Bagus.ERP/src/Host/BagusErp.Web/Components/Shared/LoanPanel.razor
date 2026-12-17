@@ -1,0 +1,18 @@
+@using BagusErp.Finance.Application
+@using BagusErp.Finance.Domain
+@inherits ErpPage
+@if (Type != "loans" || _loan is not { Status: DocumentStatus.Posted, Outstanding: > 0 }) { return; }
+<div class="card pad loan-panel">
+    <b>@T("Next instalment")</b>
+    @if (_loan.Lines.Where(l => l.PaidWith is null).MinBy(l => l.LineNo) is { } next) { <span>@next.Due.ToString("dd MMM yyyy") · @T("Principal") @Ui.Cell(next.Principal) · @T("Interest") @Ui.Cell(next.Interest)</span> }
+    <div style="width:260px"><RefPicker Type="accounts" Label="@T("Pay from")" Value="@_account" ValueChanged="v => _account = v" /></div>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_account is null" OnClick="PayAsync">@T("Pay the instalment")</MudButton>
+</div>
+@code {
+    [Parameter] public string Type { get; set; } = "";
+    [Parameter] public Guid Id { get; set; }
+    private Loan? _loan; private string? _account;
+    protected override Task OnParametersSetAsync() => Type == "loans" ? LoadAsync() : Task.CompletedTask;
+    private Task LoadAsync() => Ui.Try(async sp => _loan = await sp.GetRequiredService<ErpDbContext>().Set<Loan>().AsNoTracking().FirstOrDefaultAsync(l => l.Id == Id));
+    private async Task PayAsync() { if (await Ui.Try(sp => sp.GetRequiredService<LoanService>().RepayAsync(Id, Guid.Parse(_account!)), "Saved")) { await LoadAsync(); Nav.Refresh(); } }
+}

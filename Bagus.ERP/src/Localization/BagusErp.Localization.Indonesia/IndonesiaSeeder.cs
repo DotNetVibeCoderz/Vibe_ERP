@@ -17,12 +17,12 @@ public sealed class IndonesiaSeeder(EntityService entities) : IDataSeeder
         "1310|Persediaan|Asset|inventory", "1320|Barang dalam proses|Asset|wip", "1410|PPN masukan|Asset|vat-in", "1420|PPh dibayar di muka|Asset|wht-prepaid", "1430|Biaya dibayar di muka|Asset|prepaid-expense",
         "1510|Peralatan dan mesin|Asset||Investing", "1511|Akumulasi penyusutan peralatan|Asset||Investing", "1520|Kendaraan|Asset||Investing", "1521|Akumulasi penyusutan kendaraan|Asset||Investing",
         "2110|Utang usaha|Liability|payable", "2120|Barang diterima belum difaktur|Liability|grni", "2130|Uang muka pelanggan|Liability|customer-advance", "2210|PPN keluaran|Liability|vat-out",
-        "2220|Utang PPh 21|Liability|pph21-payable", "2230|Utang PPh 23|Liability|wht-payable", "2240|Utang PPnBM|Liability|luxury-tax-payable", "2340|Utang komisi penjualan|Liability|commission-payable", "2350|Utang kepada karyawan|Liability|employee-payable", "2410|Pendapatan diterima di muka|Liability|deferred-revenue", "2310|Utang gaji|Liability|salary-payable", "2320|Utang BPJS|Liability|bpjs-payable", "2510|Pinjaman bank|Liability||Financing",
+        "2220|Utang PPh 21|Liability|pph21-payable", "2230|Utang PPh 23|Liability|wht-payable", "2240|Utang PPnBM|Liability|luxury-tax-payable", "2340|Utang komisi penjualan|Liability|commission-payable", "2350|Utang kepada karyawan|Liability|employee-payable", "2410|Pendapatan diterima di muka|Liability|deferred-revenue", "2310|Utang gaji|Liability|salary-payable", "2320|Utang BPJS|Liability|bpjs-payable", "2510|Pinjaman bank|Liability|loan-payable|Financing",
         "3110|Modal disetor|Equity||Financing", "3210|Saldo laba|Equity|retained-earnings|Financing",
         "4110|Penjualan barang|Revenue|sales", "4120|Pendapatan jasa|Revenue|service-revenue",
         "5110|Harga pokok penjualan|Expense|cogs", "5120|Selisih harga pembelian|Expense|price-variance", "5130|Selisih persediaan|Expense|stock-adjustment", "5140|Biaya konversi dibebankan|Expense|overhead-absorbed",
         "6110|Beban gaji|Expense|salary-expense", "6120|Beban BPJS|Expense|bpjs-expense", "6210|Beban sewa|Expense", "6220|Beban listrik dan air|Expense", "6230|Beban pemasaran|Expense",
-        "6235|Beban komisi penjualan|Expense|commission-expense", "6240|Beban operasional lain|Expense|expense", "6310|Beban penyusutan|Expense", "7110|Selisih kurs|Expense|fx", "7120|Selisih kurs belum direalisasi|Expense|fx-unrealised"
+        "6235|Beban komisi penjualan|Expense|commission-expense", "6240|Beban operasional lain|Expense|expense", "6310|Beban penyusutan|Expense", "7110|Selisih kurs|Expense|fx", "7210|Beban bunga|Expense|interest-expense", "7120|Selisih kurs belum direalisasi|Expense|fx-unrealised"
     ];
 
     // Upper bound:rate. PP 58/2023, monthly average effective rates.

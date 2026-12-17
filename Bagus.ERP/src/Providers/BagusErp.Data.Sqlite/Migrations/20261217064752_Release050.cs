@@ -318,6 +318,35 @@ namespace BagusErp.Data.Sqlite.Migrations
                 defaultValue: false);
 
             migrationBuilder.CreateTable(
+                name: "bank_guarantees",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    BankId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    BeneficiaryId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Amount = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Currency = table.Column<string>(type: "TEXT", maxLength: 3, nullable: false),
+                    From = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Until = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Margin = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Purpose = table.Column<string>(type: "TEXT", nullable: true),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    Code = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_bank_guarantees", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "bank_rules",
                 columns: table => new
                 {
@@ -438,6 +467,44 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "loans",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    LenderId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Principal = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    RatePct = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Months = table.Column<int>(type: "INTEGER", nullable: false),
+                    Method = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    BankAccountId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Outstanding = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DocNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Status = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Notes = table.Column<string>(type: "TEXT", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    PostedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    CancelReason = table.Column<string>(type: "TEXT", nullable: true),
+                    SourceType = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_loans", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "payment_terms",
                 columns: table => new
                 {
@@ -491,6 +558,32 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "shareholders",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    PartnerId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    TaxId = table.Column<string>(type: "TEXT", maxLength: 32, nullable: true),
+                    Shares = table.Column<long>(type: "INTEGER", nullable: false),
+                    Nominal = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Since = table.Column<DateOnly>(type: "TEXT", nullable: true),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    Code = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_shareholders", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "expense_claims_lines",
                 columns: table => new
                 {
@@ -515,6 +608,29 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "loans_lines",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Due = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Principal = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Interest = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    PaidWith = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    DocumentId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    LineNo = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_loans_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_loans_lines_loans_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "loans",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "payment_terms_lines",
                 columns: table => new
                 {
@@ -534,6 +650,12 @@ namespace BagusErp.Data.Sqlite.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_bank_guarantees_TenantId_Code",
+                table: "bank_guarantees",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_bank_rules_TenantId_Code",
@@ -585,6 +707,27 @@ namespace BagusErp.Data.Sqlite.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_loans_SourceId",
+                table: "loans",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_loans_TenantId_CompanyId_DocNo",
+                table: "loans",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_loans_TenantId_CompanyId_Status_Date",
+                table: "loans",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_loans_lines_DocumentId",
+                table: "loans_lines",
+                column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_payment_terms_TenantId_Code",
                 table: "payment_terms",
                 columns: new[] { "TenantId", "Code" },
@@ -600,11 +743,20 @@ namespace BagusErp.Data.Sqlite.Migrations
                 table: "recurring_documents",
                 columns: new[] { "TenantId", "CompanyId", "Code" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_shareholders_TenantId_Code",
+                table: "shareholders",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "bank_guarantees");
+
             migrationBuilder.DropTable(
                 name: "bank_rules");
 
@@ -618,13 +770,22 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "expense_claims_lines");
 
             migrationBuilder.DropTable(
+                name: "loans_lines");
+
+            migrationBuilder.DropTable(
                 name: "payment_terms_lines");
 
             migrationBuilder.DropTable(
                 name: "recurring_documents");
 
             migrationBuilder.DropTable(
+                name: "shareholders");
+
+            migrationBuilder.DropTable(
                 name: "expense_claims");
+
+            migrationBuilder.DropTable(
+                name: "loans");
 
             migrationBuilder.DropTable(
                 name: "payment_terms");

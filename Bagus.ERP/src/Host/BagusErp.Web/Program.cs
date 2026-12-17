@@ -70,6 +70,8 @@ var telemetry = services.AddOpenTelemetry().WithTracing(t => t.AddAspNetCoreInst
 if (config["OTEL_EXPORTER_OTLP_ENDPOINT"] is { Length: > 0 }) telemetry.WithTracing(t => t.AddOtlpExporter()).WithMetrics(m => m.AddOtlpExporter());
 
 var app = builder.Build();
+// Panels of the web app on the record pages of modules.
+app.Services.GetRequiredService<BagusErp.Kernel.UiRegistry>().AddSlot(new("record.top", "Loan", typeof(BagusErp.Web.Components.Shared.LoanPanel), "finance.loans.update"));
 await app.Services.GetRequiredService<Bootstrapper>().RunAsync();
 
 app.UseForwardedHeaders();

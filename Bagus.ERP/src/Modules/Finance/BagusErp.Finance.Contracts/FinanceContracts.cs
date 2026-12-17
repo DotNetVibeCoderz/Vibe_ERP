@@ -12,7 +12,8 @@ public static class AccountKeys
         VendorAdvance = "vendor-advance", OverheadAbsorbed = "overhead-absorbed", SalaryExpense = "salary-expense", BpjsExpense = "bpjs-expense",
         SalaryPayable = "salary-payable", Pph21Payable = "pph21-payable", BpjsPayable = "bpjs-payable", RetainedEarnings = "retained-earnings",
         LuxuryTaxPayable = "luxury-tax-payable", FxUnrealised = "fx-unrealised", CommissionExpense = "commission-expense", CommissionPayable = "commission-payable",
-        DeferredRevenue = "deferred-revenue", PrepaidExpense = "prepaid-expense", EmployeeAdvance = "employee-advance", EmployeePayable = "employee-payable";
+        DeferredRevenue = "deferred-revenue", PrepaidExpense = "prepaid-expense", EmployeeAdvance = "employee-advance", EmployeePayable = "employee-payable",
+        LoanPayable = "loan-payable", InterestExpense = "interest-expense";
 }
 
 /// <summary>One journal line in base currency. Positive is debit, negative is credit.</summary>
