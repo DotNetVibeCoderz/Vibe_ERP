@@ -8,7 +8,7 @@ A modular, open source ERP for .NET 10 and Blazor, with Indonesian accounting an
 
 ![Executive dashboard](docs/images/dashboard-en.png)
 
-> Version 1.0 completes the plan, but it has no production users yet. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
+> Version 1.1 builds on the completed plan, but it has no production users yet. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
 
 ## Install
 
@@ -71,6 +71,7 @@ The demo company sells office furniture and has twelve months of linked transact
 
 - **One document flow everywhere.** Draft, Submitted, Approved, Posted, Cancelled. Posting writes the journal and the stock movement in one database transaction. Corrections are reversing entries; financial records are never deleted.
 - **Ready for Indonesia.** PPN with the 11/12 tax base, PPh 21 (TER and Article 17), PPh 23 and 4(2), BPJS, withholding slips, PPnBM, e-Faktur XML. Every rate has a start date, so old transactions keep their old rules.
+- **Paid online.** Payment links through Midtrans, Xendit, DOKU, Duitku or iPaymu, each confirmation checked before it is booked once.
 - **Shops with a bad connection.** A till that sells offline and books every sale once when the connection is back.
 - **Import and export.** Every master record type can be exported to and imported from Excel and CSV. Dashboards export to PDF and Excel.
 - **Adaptable without code.** Custom fields, custom record types with formulas, approval rules, report designer, dashboard designer, print templates, saved views, translations, theme.

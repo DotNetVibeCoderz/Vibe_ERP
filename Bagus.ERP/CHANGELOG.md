@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), versions foll
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
 ### Added
 - Payment links through Midtrans, Xendit, DOKU, Duitku and iPaymu: each is offered once its keys are set, and its confirmations are checked (signature, callback token, or asking the service back) before a payment is booked once.
 - Marketing images for social media in Indonesian and English (`docs/marketing`).

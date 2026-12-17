@@ -2,7 +2,7 @@
   "name": "bagus-erp",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "GravicodeStudios",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
