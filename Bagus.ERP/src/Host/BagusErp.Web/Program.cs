@@ -38,7 +38,7 @@ services.AddScoped<Ui>().AddCascadingAuthenticationState().AddHttpContextAccesso
 
 // Browser pages use the cookie; anything with an Authorization header uses the bearer token.
 services.AddAuthentication("smart")
-    .AddPolicyScheme("smart", null, o => o.ForwardDefaultSelector = c => c.Request.Headers.ContainsKey("Authorization") || c.Request.ContentType?.StartsWith("application/grpc") == true || (c.Request.Path.StartsWithSegments("/hubs") && c.Request.Query.ContainsKey("access_token")) ? BearerTokenDefaults.AuthenticationScheme : CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddPolicyScheme("smart", null, o => o.ForwardDefaultSelector = c => BagusErp.Kernel.Api.ODataBasicHandler.Applies(c) ? BagusErp.Kernel.Api.ODataBasicHandler.Name : c.Request.Headers.ContainsKey("Authorization") || c.Request.ContentType?.StartsWith("application/grpc") == true || (c.Request.Path.StartsWithSegments("/hubs") && c.Request.Query.ContainsKey("access_token")) ? BearerTokenDefaults.AuthenticationScheme : CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
         (o.LoginPath, o.ExpireTimeSpan, o.SlidingExpiration) = ("/login", TimeSpan.FromHours(10), true);
@@ -47,6 +47,7 @@ services.AddAuthentication("smart")
         o.Events.OnRedirectToLogin = c => { if (c.Request.Path.StartsWithSegments("/api")) c.Response.StatusCode = 401; else c.Response.Redirect(c.RedirectUri); return Task.CompletedTask; };
     })
     .AddBearerToken(o => o.Events = new BearerTokenEvents { OnMessageReceived = c => { if (c.HttpContext.Request.Path.StartsWithSegments("/hubs")) c.Token = c.Request.Query["access_token"]; return Task.CompletedTask; } })
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, BagusErp.Kernel.Api.ODataBasicHandler>(BagusErp.Kernel.Api.ODataBasicHandler.Name, null)
     .AddSso(config);
 services.AddAuthorization();
 services.AddDataProtection().SetApplicationName("BagusErp").PersistKeysToFileSystem(new DirectoryInfo(config["DataProtection:Path"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")));

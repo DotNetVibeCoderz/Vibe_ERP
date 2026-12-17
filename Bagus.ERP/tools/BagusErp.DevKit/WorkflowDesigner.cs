@@ -25,7 +25,8 @@ public sealed class WorkflowDesigner : IDisposable
         (_erp, _file) = (erp, Path.GetFullPath(file));
         for (var attempt = 0; ; attempt++)
         {
-            var port = RandomNumberGenerator.GetInt32(20000, 60000);
+            // Below the ports the system hands out for outgoing connections (Linux from 32768, Windows from 49152), so no one else holds it.
+            var port = RandomNumberGenerator.GetInt32(20000, 32700);
             _base = "/" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(20)) + "/";
             Url = $"http://127.0.0.1:{port}{_base}";
             _http.Prefixes.Add(Url);

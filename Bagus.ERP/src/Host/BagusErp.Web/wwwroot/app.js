@@ -41,10 +41,12 @@
     print(frame, framed) { if (framed && frame?.contentWindow) { frame.contentWindow.focus(); frame.contentWindow.print(); } else print(); },
     hotkeys(ref) { this.ref = ref; if (this.bound) return; this.bound = true; addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); this.ref.invokeMethodAsync("OpenPalette"); } }); },
     warehouseDispose() { scene?.dispose(); scene = null; },
+    warehouseTour(step) { return scene?.tour(step) ?? -1; },
+    warehouseVr() { return scene?.vr(); },
     async warehouse(el, data, ref, dark) {
       this.warehouseDispose();
       const T = await import("./lib/three.min.js");
-      let renderer; try { renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch { return false; }
+      let renderer; try { renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch { return null; }
       const size = () => [el.clientWidth, el.clientHeight], world = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, .1, 200), controls = new T.OrbitControls(camera, renderer.domElement);
       world.background = new T.Color(dark ? "#141C2E" : "#F3F5FA"); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; el.replaceChildren(renderer.domElement);
       world.add(new T.HemisphereLight("#ffffff", dark ? "#24304a" : "#b8c2d8", 2.1)); const sun = new T.DirectionalLight("#fff3e2", 2.2); sun.position.set(12, 22, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22 }); world.add(sun);
@@ -67,9 +69,37 @@
       const ray = new T.Raycaster(); let picked, down;
       renderer.domElement.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
       renderer.domElement.addEventListener("pointerup", e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; const r = renderer.domElement.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); const hit = ray.intersectObjects(bins)[0]?.object; picked?.material.emissive.set(0); if (hit) { hit.material.emissive.set("#7a3f0c"); ref.invokeMethodAsync("Select", hit.userData.code); } picked = hit; });
-      const ro = new ResizeObserver(frame); ro.observe(el); renderer.setAnimationLoop(() => { controls.update(); renderer.render(world, camera); });
-      scene = { dispose() { ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); world.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); renderer.dispose(); el.replaceChildren(); } };
-      return true;
+      // The tour: a stop in each aisle at eye height, looking along the rack. On a screen the camera glides there; in a headset the
+      // rig jumps (gliding makes people sick) and the trigger moves to the next stop.
+      const eye = 1.6, stops = [];
+      for (let x = -1; x <= maxX; x++) stops.push({ at: new T.Vector3(x * gx + gx / 2, eye, cz - (maxZ + 1) * gz / 2 - .6), look: new T.Vector3(x * gx + gx / 2, eye - .3, cz + (maxZ + 1) * gz / 2) });
+      const rig = new T.Group(); world.add(rig); let stop = -1, glide = null, session = null;
+      const go = i => {
+        stop = (i + stops.length) % stops.length; const s = stops[stop];
+        if (session) { rig.position.set(s.at.x, 0, s.at.z); rig.lookAt(s.look.x, 0, s.look.z); rig.rotateY(Math.PI); return stop; }
+        glide = { from: camera.position.clone(), fromTarget: controls.target.clone(), to: s.at, toTarget: s.look, t: 0 }; controls.minDistance = .1; return stop;
+      };
+      renderer.xr.enabled = true;
+      for (const n of [0, 1]) renderer.xr.getController(n).addEventListener("select", () => go(stop + 1));
+      let vr = false; try { vr = !!navigator.xr && await navigator.xr.isSessionSupported("immersive-vr"); } catch { }
+      const ro = new ResizeObserver(frame); ro.observe(el);
+      let last = performance.now();
+      renderer.setAnimationLoop(now => {
+        const dt = Math.min(.1, (now - last) / 1000); last = now;
+        if (glide) { glide.t = Math.min(1, glide.t + dt / (still ? .01 : 1.2)); const k = glide.t * glide.t * (3 - 2 * glide.t); camera.position.lerpVectors(glide.from, glide.to, k); controls.target.lerpVectors(glide.fromTarget, glide.toTarget, k); if (glide.t === 1) glide = null; }
+        if (!session) controls.update(); renderer.render(world, camera);
+      });
+      scene = {
+        tour: step => go(stop < 0 && step < 0 ? 0 : stop + step),
+        async vr() {
+          if (session) { await session.end(); return; }
+          session = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] });
+          rig.add(camera); session.addEventListener("end", () => { session = null; world.attach(camera); rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); });
+          await renderer.xr.setSession(session); go(Math.max(0, stop));
+        },
+        dispose() { session?.end(); ro.disconnect(); renderer.setAnimationLoop(null); controls.dispose(); world.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); renderer.dispose(); el.replaceChildren(); }
+      };
+      return { stops: stops.length, vr };
     }
   };
   document.addEventListener("click", e => { const b = e.target.closest("[data-user]"); if (b) { userName.value = b.dataset.user; password.value = b.dataset.password; password.form.requestSubmit(); } });
