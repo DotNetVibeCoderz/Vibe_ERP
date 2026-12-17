@@ -713,6 +713,42 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "signature_requests",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    TypeKey = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DocumentNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    SignerName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    SignerEmail = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    State = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    ValidUntil = table.Column<DateOnly>(type: "date", nullable: false),
+                    SignedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    SignedName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    SignedFrom = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    DocumentHash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    SignatureImage = table.Column<string>(type: "text", nullable: true),
+                    Token = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    RequestedBy = table.Column<Guid>(type: "uuid", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    Code = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_signature_requests", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "trainings",
                 columns: table => new
                 {
@@ -738,7 +774,7 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "vehicle_logs",
+                name: "vehicle_costs",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -772,7 +808,7 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_vehicle_logs", x => x.Id);
+                    table.PrimaryKey("PK_vehicle_costs", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -1191,6 +1227,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_signature_requests_TenantId_CompanyId_Code",
+                table: "signature_requests",
+                columns: new[] { "TenantId", "CompanyId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_trainings_TenantId_Code",
                 table: "trainings",
                 columns: new[] { "TenantId", "Code" },
@@ -1202,19 +1244,19 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_vehicle_logs_SourceId",
-                table: "vehicle_logs",
+                name: "IX_vehicle_costs_SourceId",
+                table: "vehicle_costs",
                 column: "SourceId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_vehicle_logs_TenantId_CompanyId_DocNo",
-                table: "vehicle_logs",
+                name: "IX_vehicle_costs_TenantId_CompanyId_DocNo",
+                table: "vehicle_costs",
                 columns: new[] { "TenantId", "CompanyId", "DocNo" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_vehicle_logs_TenantId_CompanyId_Status_Date",
-                table: "vehicle_logs",
+                name: "IX_vehicle_costs_TenantId_CompanyId_Status_Date",
+                table: "vehicle_costs",
                 columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
 
             migrationBuilder.CreateIndex(
@@ -1291,10 +1333,13 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 name: "shifts");
 
             migrationBuilder.DropTable(
+                name: "signature_requests");
+
+            migrationBuilder.DropTable(
                 name: "trainings_lines");
 
             migrationBuilder.DropTable(
-                name: "vehicle_logs");
+                name: "vehicle_costs");
 
             migrationBuilder.DropTable(
                 name: "vehicles");

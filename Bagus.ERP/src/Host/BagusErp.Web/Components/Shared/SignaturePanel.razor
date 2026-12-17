@@ -1,0 +1,18 @@
+@using BagusErp.Kernel.Platform
+@inject TypeRegistry Types
+@inherits ErpPage
+@if (Types.Find(Type) is not { IsDocument: true }) { return; }
+<details class="card pad"><summary><b>@T("Signatures")</b> @if (_requests.Count > 0) { <span class="chip">@_requests.Count</span> }</summary>
+    @foreach (var r in _requests) { <p>@r.SignerName · @T(r.State.ToString())@(r.SignedAt is { } at ? $" · {Ui.Time(at)}" : "")</p> }
+    <MudTextField @bind-Value="_name" Label="@T("Signer")" Margin="Margin.Dense" Variant="Variant.Outlined" />
+    <MudTextField @bind-Value="_email" Label="@T("Signer e-mail")" Margin="Margin.Dense" Variant="Variant.Outlined" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="string.IsNullOrWhiteSpace(_name)" OnClick="AskAsync">@T("Ask for a signature")</MudButton>
+    @if (_link is not null) { <p class="quiet">@T("Send this link to the signer:")<br /><code style="word-break:break-all">@_link</code></p> }
+</details>
+@code {
+    [Parameter] public string Type { get; set; } = ""; [Parameter] public Guid Id { get; set; }
+    private List<SignatureRequest> _requests = []; private string? _name, _email, _link;
+    protected override Task OnParametersSetAsync() => Types.Find(Type) is { IsDocument: true } ? LoadAsync() : Task.CompletedTask;
+    private Task LoadAsync() => Ui.Try(async sp => _requests = await sp.GetRequiredService<ErpDbContext>().Set<SignatureRequest>().AsNoTracking().Where(r => r.DocumentId == Id).OrderByDescending(r => r.Id).ToListAsync());
+    private async Task AskAsync() { if (await Ui.Try(async sp => _link = (await sp.GetRequiredService<SignatureService>().RequestAsync(Type, Id, _name!, _email)).Link)) { _name = _email = null; await LoadAsync(); } }
+}

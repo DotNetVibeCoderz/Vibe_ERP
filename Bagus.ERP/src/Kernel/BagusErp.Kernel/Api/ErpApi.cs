@@ -107,6 +107,10 @@ public static class ErpApi
     private static void MapPlatform(RouteGroupBuilder api)
     {
         api.MapGet("/attachments/{id:guid}", async (CollaborationService s, Guid id, CancellationToken ct) => { var (info, data) = await s.OpenAsync(id, ct); return Results.File(data, info.ContentType, info.FileName); }).WithTags("Attachments");
+        api.MapPost("/signatures", (SignatureService s, string type, Guid id, string signer, string? email, int? days, CancellationToken ct) => s.RequestAsync(type, id, signer, email, days ?? 14, ct)).WithTags("Signatures").WithSummary("Ask someone outside to sign a document through a link");
+        // Public: the signer is not a user. The token is the key; the page shows the document as its type allows anyone to read it.
+        api.MapGet("/sign/{token}", (SignaturePages p, string token, HttpContext http, CancellationToken ct) => p.PageAsync(token, http, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
+        api.MapPost("/sign/{token}", (SignaturePages p, string token, HttpContext http, CancellationToken ct) => p.SubmitAsync(token, http, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
         api.MapGet("/approvals", (DocumentService s, CancellationToken ct) => s.MyApprovalsAsync(ct)).WithTags("Approvals").WithSummary("Documents waiting for the caller");
 
         var d = api.MapGroup("/dashboards").WithTags("Dashboards");

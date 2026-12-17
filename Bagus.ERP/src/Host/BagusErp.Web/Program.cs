@@ -76,6 +76,7 @@ panels.AddSlot(new("record.top", "Loan", typeof(BagusErp.Web.Components.Shared.L
 panels.AddSlot(new("record.side", "Drop shipping", typeof(BagusErp.Web.Components.Shared.DropShipPanel), "purchasing.purchase-orders.create"));
 panels.AddSlot(new("record.side", "Hiring", typeof(BagusErp.Web.Components.Shared.HirePanel), "hr.employees.create"));
 panels.AddSlot(new("record.side", "Rental return", typeof(BagusErp.Web.Components.Shared.RentalPanel), "sales.rentals.update"));
+panels.AddSlot(new("record.side", "Signatures", typeof(BagusErp.Web.Components.Shared.SignaturePanel), BagusErp.Kernel.Platform.SignatureService.Create));
 panels.AddSlot(new("record.side", "Variants", typeof(BagusErp.Web.Components.Shared.VariantPanel), "inventory.items.create"));
 await app.Services.GetRequiredService<Bootstrapper>().RunAsync();
 

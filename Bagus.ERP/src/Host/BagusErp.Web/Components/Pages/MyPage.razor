@@ -5,7 +5,7 @@
 <PageTitle>@T("My page") · Bagus ERP</PageTitle>
 @if (_me is null) { @if (_problem is not null) { <div class="empty"><p>@_problem</p></div> } return; }
 <div class="head"><h1>@_me.Name</h1><span class="quiet">@_me.Position</span></div>
-<div class="split">
+<div class="split me-split">
     <section class="card pad">
         <h2>@T("Annual leave")</h2>
         <p class="kpi-big">@(_me.LeaveAllowed - _me.LeaveUsed) <small class="quiet">@T("of {0} days left", _me.LeaveAllowed)</small></p>
@@ -25,10 +25,10 @@
     </section>
     <section class="card pad">
         <h2>@T("Payslips")</h2>
-        <table class="grid"><thead><tr><th>@T("Month")</th><th class="n">@T("Gross")</th><th class="n">@T("Income tax (PPh 21)")</th><th class="n">@T("BPJS employee")</th><th class="n">@T("Net pay")</th></tr></thead>
-            <tbody>@foreach (var p in _me.Payslips) { <tr><td>@($"{p.Year}-{p.Month:00}")</td><td class="n">@Ui.Cell(p.Gross)</td><td class="n">@Ui.Cell(p.Tax)</td><td class="n">@Ui.Cell(p.Bpjs)</td><td class="n"><b>@Ui.Cell(p.Net)</b></td></tr> }</tbody></table>
+        <div class="table-wrap"><table class="grid"><thead><tr><th>@T("Month")</th><th class="n">@T("Gross")</th><th class="n">@T("Income tax (PPh 21)")</th><th class="n">@T("BPJS employee")</th><th class="n">@T("Net pay")</th></tr></thead>
+            <tbody>@foreach (var p in _me.Payslips) { <tr><td>@($"{p.Year}-{p.Month:00}")</td><td class="n">@Ui.Cell(p.Gross)</td><td class="n">@Ui.Cell(p.Tax)</td><td class="n">@Ui.Cell(p.Bpjs)</td><td class="n"><b>@Ui.Cell(p.Net)</b></td></tr> }</tbody></table></div>
         <h2 style="margin-top:20px">@T("My requests")</h2>
-        <table class="grid"><tbody>@foreach (var r in _me.Requests) { <tr><td>@r.DocNo</td><td>@T(r.Kind)</td><td>@r.From.ToString("dd MMM yyyy")@(r.To != r.From ? $" – {r.To:dd MMM yyyy}" : "")</td><td class="n">@Ui.Cell(r.Amount)</td><td>@T(r.Status.ToString())</td></tr> }</tbody></table>
+        <div class="table-wrap"><table class="grid"><tbody>@foreach (var r in _me.Requests) { <tr><td>@r.DocNo</td><td>@T(r.Kind)</td><td>@r.From.ToString("dd MMM yyyy")@(r.To != r.From ? $" – {r.To:dd MMM yyyy}" : "")</td><td class="n">@Ui.Cell(r.Amount)</td><td>@T(r.Status.ToString())</td></tr> }</tbody></table></div>
     </section>
 </div>
 @code {
