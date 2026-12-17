@@ -1,6 +1,7 @@
+@using BagusErp.Kernel.Extending
 @inherits ErpPage
 <aside class="card side-panel">
-    <div class="tabs" role="tablist">@foreach (var t in new[] { "Discussion", "Files", "History" }) { <button role="tab" aria-selected="@(_tab == t ? "true" : "false")" class="@(_tab == t ? "on" : "")" @onclick="() => _tab = t">@T(t)@(t == "Files" && _files.Count > 0 ? $" ({_files.Count})" : t == "Discussion" && _comments.Count > 0 ? $" ({_comments.Count})" : "")</button> }</div>
+    <div class="tabs" role="tablist">@foreach (var t in Tabs) { <button role="tab" aria-selected="@(_tab == t ? "true" : "false")" class="@(_tab == t ? "on" : "")" @onclick="() => _tab = t">@T(t)@(t == "Files" && _files.Count > 0 ? $" ({_files.Count})" : t == "Discussion" && _comments.Count > 0 ? $" ({_comments.Count})" : "")</button> }</div>
     @if (_tab == "Discussion")
     {
         @foreach (var c in _comments) { <div class="note"><b>@c.Author</b> <small class="quiet">@Ui.Time(c.At)</small><p>@c.Text</p></div> }
@@ -12,6 +13,11 @@
     {
         @foreach (var f in _files) { <p><a href="/api/v1/attachments/@f.Id" download>@f.FileName</a><br /><small class="quiet">@((f.Size / 1024m).ToString("N0")) KB · @f.UploadedBy · @Ui.Time(f.At)</small></p> }
         <label class="drop"><InputFile OnChange="UploadAsync" />@T("Attach a file (up to 20 MB)")</label>
+    }
+    else if (_tab == "Workflows")
+    {
+        @foreach (var (r, name) in _runs) { <p><a href="/workflows/@r.WorkflowId?run=@r.Id">@(name.Length > 0 ? name : T("Workflow"))</a> <span class="status @RunClass(r.Status)">@T(r.Status.ToString())</span><br /><small class="quiet">@Ui.Time(r.At)@(r.Error is { } e ? " · " + e : "")</small></p> }
+        @if (_runs.Count == 0) { <p class="quiet">@T("No workflow has run for this record.")</p> }
     }
     else
     {
@@ -26,9 +32,12 @@
     [Parameter] public string Type { get; set; } = "";
     [Parameter] public Guid Id { get; set; }
     private string _tab = "Discussion", _text = "";
+    private string[] Tabs => Ui.Ctx.Can("platform.workflows.read") ? ["Discussion", "Files", "History", "Workflows"] : ["Discussion", "Files", "History"];
+    private List<(RunInfo Run, string Workflow)> _runs = [];
+    private static string RunClass(WorkflowRunStatus s) => s switch { WorkflowRunStatus.Done => "posted", WorkflowRunStatus.Failed or WorkflowRunStatus.Cancelled => "cancelled", _ => "submitted" };
     private List<Comment> _comments = []; private List<Attachment> _files = []; private List<AuditEntry> _history = [];
     protected override Task OnInitializedAsync() => LoadAsync();
-    private Task LoadAsync() => Ui.Try(async sp => { var s = sp.GetRequiredService<CollaborationService>(); _comments = await s.CommentsAsync(Type, Id); _files = await s.AttachmentsAsync(Type, Id); _history = await s.HistoryAsync(Type, Id); });
+    private Task LoadAsync() => Ui.Try(async sp => { var s = sp.GetRequiredService<CollaborationService>(); _comments = await s.CommentsAsync(Type, Id); _files = await s.AttachmentsAsync(Type, Id); _history = await s.HistoryAsync(Type, Id); if (Ui.Ctx.Can("platform.workflows.read")) _runs = await sp.GetRequiredService<WorkflowService>().ForRecordAsync(Id); });
     private async Task CommentAsync() { if (await Ui.Try(sp => sp.GetRequiredService<CollaborationService>().CommentAsync(Type, Id, _text))) { _text = ""; await LoadAsync(); } }
     private async Task UploadAsync(InputFileChangeEventArgs e)
     {

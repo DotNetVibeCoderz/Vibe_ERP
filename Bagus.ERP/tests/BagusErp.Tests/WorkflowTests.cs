@@ -209,6 +209,40 @@ public class WorkflowTests(WorkflowFixture erp) : IClassFixture<WorkflowFixture>
     }
 
     [Fact]
+    public async Task A_task_for_the_manager_goes_to_the_manager_of_the_starter_and_circles_are_refused()
+    {
+        var (fani, gita) = (await PersonAsync("hana", "platform.workflows.run"), await PersonAsync("indra"));
+        await Db(async db => { (await db.Set<User>().SingleAsync(u => u.Id == fani.UserId)).ManagerId = gita.UserId; return await db.SaveChangesAsync(); });
+        var flow = await FlowAsync(new { }, [new { id = "t", kind = "Task", target = "manager", input = new { title = "Cuti fani" } }, new { id = "n", kind = "Notify", target = "manager", input = new { title = "Info atasan" } }], "start>t t:Done>n");
+        var run = (await erp.As(fani, sp => sp.GetRequiredService<WorkflowService>().StartAsync(flow, null, null))).RunId!.Value;
+        Assert.Empty(await TasksAsync(fani));
+        await AnswerAsync(gita, Assert.Single(await TasksAsync(gita)).Id, "Done");
+        Assert.Equal(WorkflowRunStatus.Done, (await RunAsync(run)).Status);
+        Assert.Equal(1, await Db(db => db.Set<Notification>().CountAsync(n => n.UserId == gita.UserId && n.Title == "Info atasan")));
+
+        var gitaUser = await Db(db => db.Set<User>().AsNoTracking().SingleAsync(u => u.Id == gita.UserId));
+        gitaUser.ManagerId = fani.UserId;
+        await Assert.ThrowsAsync<ValidationException>(() => erp.Run<UserService, int>(async s => { await s.SaveUserAsync(gitaUser, null); return 0; }));
+    }
+
+    [Fact]
+    public async Task Many_waiting_runs_continue_together_when_their_time_comes()
+    {
+        const int count = 300;
+        var flow = await FlowAsync(new { }, [new { id = "w", kind = "Wait", input = new { @for = "1 hours" } }, new { id = "s", kind = "Set", input = new { done = "=1" } }], "start>w w:next>s");
+        for (var i = 0; i < count; i++) await StartAsync(flow);
+        Assert.Equal(count, (await Db(db => db.Set<WorkflowWait>().CountAsync(w => w.DueAt != null && db.Set<WorkflowRun>().Any(r => r.Id == w.RunId && r.WorkflowId == flow)))));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await LaterAsync(TimeSpan.FromHours(2));
+        clock.Stop();
+        var runs = await erp.Run<WorkflowService, List<RunInfo>>(s => s.RunsAsync(flow, 200));
+        Assert.All(runs, r => Assert.Equal(WorkflowRunStatus.Done, r.Status));
+        Assert.Equal(0, await Db(db => db.Set<WorkflowRun>().CountAsync(r => r.WorkflowId == flow && r.Status != WorkflowRunStatus.Done)));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), $"{count} runs took {clock.Elapsed}");
+        TestContext.Current.SendDiagnosticMessage($"{count} waiting runs continued in {clock.Elapsed.TotalSeconds:N1} s");
+    }
+
+    [Fact]
     public async Task Waiting_for_an_event_takes_the_matching_one()
     {
         var flow = await FlowAsync(new { }, [new { id = "w", kind = "Wait", name = "got", input = new { @event = "custom.paid", match = "no={no}", @for = "5 days" } }, new { id = "y", kind = "Set", input = new { by = "{got_by}" } }, new { id = "n", kind = "Set", input = new { late = 1 } }], "start>w w>y w:expired>n");

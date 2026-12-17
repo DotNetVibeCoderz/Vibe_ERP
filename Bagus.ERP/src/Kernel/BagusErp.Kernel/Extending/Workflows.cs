@@ -222,8 +222,10 @@ public static class WorkflowSignals
         var names = target.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var roles = names.Where(n => n.StartsWith("role:", StringComparison.OrdinalIgnoreCase)).Select(n => n[5..].Trim()).ToArray();
         var roleIds = await db.Set<Role>().Where(r => roles.Contains(r.Name)).Select(r => r.Id).ToListAsync(ct);
+        var staff = names.Where(n => n.StartsWith("manager:", StringComparison.OrdinalIgnoreCase)).Select(n => n[8..].Trim().ToLowerInvariant()).ToArray();
+        var managers = staff.Length == 0 ? [] : await db.Set<User>().AsNoTracking().Where(u => staff.Contains(u.UserName) && u.ManagerId != null).Select(u => u.ManagerId!.Value).ToListAsync(ct);
         var users = await db.Set<User>().AsNoTracking().Where(u => u.Active).Select(u => new { u.Id, u.UserName, u.RoleIds, u.DefaultCompanyId, u.CompanyIds }).ToListAsync(ct);
-        return [.. users.Where(u => names.Contains(u.UserName, StringComparer.OrdinalIgnoreCase) || u.RoleIds.Any(roleIds.Contains)).Where(u => u.DefaultCompanyId == company || u.CompanyIds.Count == 0 || u.CompanyIds.Contains(company)).Select(u => u.Id)];
+        return [.. users.Where(u => names.Contains(u.UserName, StringComparer.OrdinalIgnoreCase) || u.RoleIds.Any(roleIds.Contains) || managers.Contains(u.Id)).Where(u => u.DefaultCompanyId == company || u.CompanyIds.Count == 0 || u.CompanyIds.Contains(company)).Select(u => u.Id)];
     }
 
     /// <summary>One run per matching record for workflows that go through a list. Returns how many records matched the filter.</summary>
@@ -253,6 +255,15 @@ public sealed class WorkflowService(ErpDbContext db, ErpContext ctx, TypeRegistr
         var runs = await db.Set<WorkflowRun>().AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && (workflow == null || r.WorkflowId == workflow) && (record == null || r.RecordId == record)).OrderByDescending(r => r.Id).Take(Math.Clamp(take, 1, 200))
             .Select(r => new { r.Id, r.WorkflowId, r.TriggerType, r.Status, r.At, r.FinishedAt, r.Error, r.Revision, r.RecordId, r.Log }).ToListAsync(ct);
         return [.. runs.Select(r => new RunInfo(r.Id, r.WorkflowId, r.TriggerType, r.Status, r.At, r.FinishedAt, r.Error, r.Revision, r.RecordId, JsonNode.Parse(r.Log)!))];
+    }
+
+    /// <summary>The latest runs about one record, with the names of their workflows.</summary>
+    public async Task<List<(RunInfo Run, string Workflow)>> ForRecordAsync(Guid record, CancellationToken ct = default)
+    {
+        var runs = await RunsAsync(null, 20, record, ct);
+        var ids = runs.Select(r => r.WorkflowId).Distinct().ToList();
+        var names = await db.Set<WorkflowDefinition>().AsNoTracking().Where(w => ids.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+        return [.. runs.Select(r => (r, names.GetValueOrDefault(r.WorkflowId) ?? ""))];
     }
 
     private async Task<WorkflowRun> LoadRunAsync(Guid id, CancellationToken ct) =>
@@ -511,15 +522,29 @@ public sealed class WorkflowTriggers(ErpDbContext db) : IEventHandler
 /// <summary>Continues runs whose time has come and reminds people of their tasks. Called by the scheduler.</summary>
 public static class WorkflowClock
 {
+    private const int Batch = 200;
+
+    /// <summary>Works in batches until nothing is due any more, for at most 50 seconds, so many runs that wait for the same moment do not fall behind.</summary>
     public static async Task<int> TickAsync(ErpScopeFactory scopes, DateTime now, CancellationToken ct)
+    {
+        var (total, clock) = (0, System.Diagnostics.Stopwatch.StartNew());
+        while (true)
+        {
+            var (done, more) = await OnceAsync(scopes, now, ct);
+            total += done;
+            if (!more || done == 0 || clock.Elapsed > TimeSpan.FromSeconds(50)) return total;
+        }
+    }
+
+    private static async Task<(int Done, bool More)> OnceAsync(ErpScopeFactory scopes, DateTime now, CancellationToken ct)
     {
         List<WorkflowWait> due; List<WorkflowTask> tasks; List<WorkflowRun> stuck;
         await using (var scope = scopes.CreateSystem())
         {
             var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
-            due = await db.Set<WorkflowWait>().IgnoreQueryFilters().AsNoTracking().Where(w => w.DueAt <= now).OrderBy(w => w.DueAt).Take(200).ToListAsync(ct);
-            tasks = await db.Set<WorkflowTask>().IgnoreQueryFilters().AsNoTracking().Where(t => t.Status == WorkflowTaskStatus.Open && (t.RemindAt <= now || t.EscalateAt <= now)).OrderBy(t => t.Id).Take(200).ToListAsync(ct);
-            stuck = await db.Set<WorkflowRun>().IgnoreQueryFilters().AsNoTracking().Where(r => r.FinishedAt == null && r.BusyUntil <= now).Take(200).ToListAsync(ct);
+            due = await db.Set<WorkflowWait>().IgnoreQueryFilters().AsNoTracking().Where(w => w.DueAt <= now).OrderBy(w => w.DueAt).Take(Batch).ToListAsync(ct);
+            tasks = await db.Set<WorkflowTask>().IgnoreQueryFilters().AsNoTracking().Where(t => t.Status == WorkflowTaskStatus.Open && (t.RemindAt <= now || t.EscalateAt <= now)).OrderBy(t => t.Id).Take(Batch).ToListAsync(ct);
+            stuck = await db.Set<WorkflowRun>().IgnoreQueryFilters().AsNoTracking().Where(r => r.FinishedAt == null && r.BusyUntil <= now).Take(Batch).ToListAsync(ct);
         }
         var done = 0;
         foreach (var r in stuck) // the process that made the call has gone
@@ -562,7 +587,7 @@ public static class WorkflowClock
                 return 1;
             }, ct);
         }
-        return done;
+        return (done, due.Count == Batch || tasks.Count == Batch || stuck.Count == Batch);
     }
 }
 

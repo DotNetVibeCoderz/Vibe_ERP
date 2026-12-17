@@ -12,6 +12,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<Guid>(
+                name: "ManagerId",
+                table: "users",
+                type: "uuid",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "Depth",
                 table: "outbox",
@@ -268,6 +274,10 @@ namespace BagusErp.Data.PostgreSql.Migrations
 
             migrationBuilder.DropTable(
                 name: "workflows");
+
+            migrationBuilder.DropColumn(
+                name: "ManagerId",
+                table: "users");
 
             migrationBuilder.DropColumn(
                 name: "Depth",

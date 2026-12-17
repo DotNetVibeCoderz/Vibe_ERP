@@ -402,7 +402,7 @@ export function mount(root, options) {
             case "connection": return [...choose(catalog.connections.map(y => [y.code, y.name])), !catalog.connections.length && el("p", { class: "wf-hint" }, t("An administrator adds connections under Administration."))];
             case "workflow": return choose(catalog.workflows.map(y => [y.code, y.name]));
             case "event": return [row(label, input(current, v => set(v), { options: listId("events"), hint }), datalist("events", catalog.events.map(e => [e, ""])))];
-            case "people": return [row(label, input(current, set, { options: listId("people"), hint: "role:Finance, budi, {createdBy}" }), datalist("people", [...catalog.roles.map(r => ["role:" + r, r]), ...catalog.users.map(u => [u.userName, u.displayName])]))];
+            case "people": return [row(label, input(current, set, { options: listId("people"), hint: "role:Finance, budi, manager" }), datalist("people", [["manager", t("Manager of the person who started it")], ...catalog.roles.map(r => ["role:" + r, r]), ...catalog.users.map(u => [u.userName, u.displayName])]))];
             case "list-name": return [row(label, input(current, v => set(v), { options: listId("lists"), hint }), datalist("lists", names(n.id).filter(y => /(^|_)(lines|items)$/.test(y.name)).map(y => [y.name, y.group])))];
             case "json": return [row(label, input(show(current), v => set(parse(v)), { area: true, expr: true, hint: '{ "number": "{docNo}" }' }))];
             case "object": return values(n, label, () => n.input?.[x.key] ?? {}, (m, o) => put(m, x.key, Object.keys(o).length ? o : undefined), [], x.key);

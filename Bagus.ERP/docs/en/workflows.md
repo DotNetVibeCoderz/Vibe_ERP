@@ -25,7 +25,7 @@ A workflow acts with the current rights of the person who published it last. Whe
 | | For each | Repeats a branch for every line or found record, at most 500 |
 | | Wait | For a period (`3 days`, `4 hours`), until a date, or for an event, with a *too late* way out |
 | | Stop | Ends the whole workflow |
-| People | Ask someone | A task with choices and optional questions, for user names and `role:Name`, separated by commas, or a value such as `{user}`. One or all must answer. Reminders, a time to answer and escalation to someone else |
+| People | Ask someone | A task with choices and optional questions, for user names, `role:Name` and `manager`, separated by commas, or a value such as `{user}`. `manager` is the manager, set under **Users**, of the person who started the run; for a run started by an event, of the person who made the record. One or all must answer. Reminders, a time to answer and escalation to someone else |
 | | Notify | A message in the ERP, and by e-mail for people who want that |
 | | Send email | To any address, with a report attached if you like |
 | Records | Find records, Create record, Change record | As the owner of the workflow, with its permissions |
@@ -46,7 +46,7 @@ Every step can have a condition (*Only when*), a number of repeats after an erro
 
 **Try** runs the steps as they are on the canvas and then undoes everything. Nobody is asked, nothing is e-mailed and no web service is called; those steps use their *Sample result*. Click a step afterwards to see what it received and gave.
 
-**Runs** shows the latest runs. Opening one shows the path it took on the canvas, the step it waits at, and the error of a failed step. A failed run can be continued from the failed step after the cause is fixed; steps that were done are not repeated.
+**Runs** shows the latest runs. Opening one shows the path it took on the canvas, the step it waits at, and the error of a failed step. A failed run can be continued from the failed step after the cause is fixed; steps that were done are not repeated. The **Workflows** tab on a record page lists the runs about that record.
 
 ## Tasks
 

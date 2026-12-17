@@ -4214,6 +4214,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("ManagerId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<long>("MfaLastStep")
                         .HasColumnType("bigint");
 

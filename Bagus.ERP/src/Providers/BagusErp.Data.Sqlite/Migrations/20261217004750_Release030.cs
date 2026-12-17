@@ -11,6 +11,12 @@ namespace BagusErp.Data.Sqlite.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<Guid>(
+                name: "ManagerId",
+                table: "users",
+                type: "TEXT",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "Depth",
                 table: "outbox",
@@ -267,6 +273,10 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropTable(
                 name: "workflows");
+
+            migrationBuilder.DropColumn(
+                name: "ManagerId",
+                table: "users");
 
             migrationBuilder.DropColumn(
                 name: "Depth",

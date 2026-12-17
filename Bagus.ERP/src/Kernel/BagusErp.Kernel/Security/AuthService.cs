@@ -248,6 +248,14 @@ public sealed class UserService(ErpDbContext db, ErpContext ctx, AuthService aut
         if (!string.IsNullOrEmpty(password)) { AuthService.CheckPassword(password); u.PasswordHash = AuthService.Hash(password); u.SecurityStamp = Guid.NewGuid().ToString("N"); }
         if (!input.Active && u.Active) u.SecurityStamp = Guid.NewGuid().ToString("N");
         (u.DisplayName, u.Email, u.Active, u.RoleIds, u.BranchId) = (input.DisplayName, input.Email, input.Active, [.. input.RoleIds], input.BranchId);
+        if (input.ManagerId != u.ManagerId)
+        {
+            // Following the managers upwards must end, or a task for "manager" could go round in a circle.
+            var chain = await db.Set<User>().AsNoTracking().Where(x => x.ManagerId != null).ToDictionaryAsync(x => x.Id, x => x.ManagerId!.Value, ct);
+            for (Guid? m = input.ManagerId; m is { } id; m = chain.TryGetValue(id, out var up) ? up : null)
+                if (id == u.Id) throw new ValidationException("A user cannot be their own manager, also not through others.");
+            u.ManagerId = input.ManagerId;
+        }
         await db.SaveChangesAsync(ct);
         auth.Forget(u.Id, u.DefaultCompanyId);
     }

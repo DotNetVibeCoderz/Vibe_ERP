@@ -25,7 +25,7 @@ Alur kerja bertindak dengan hak orang yang terakhir menerbitkannya, sesuai keada
 | | Untuk setiap | Mengulang cabang untuk setiap baris atau data yang ditemukan, paling banyak 500 |
 | | Tunggu | Selama jangka waktu (`3 days`, `4 hours`), sampai tanggal, atau sampai event, dengan jalan keluar *terlambat* |
 | | Berhenti | Mengakhiri seluruh alur kerja |
-| Orang | Minta seseorang | Tugas dengan pilihan dan pertanyaan opsional, untuk nama pengguna dan `role:Nama`, dipisah koma, atau nilai seperti `{user}`. Satu atau semua orang menjawab. Pengingat, batas waktu menjawab, dan eskalasi ke orang lain |
+| Orang | Minta seseorang | Tugas dengan pilihan dan pertanyaan opsional, untuk nama pengguna, `role:Nama`, dan `manager`, dipisah koma, atau nilai seperti `{user}`. `manager` adalah atasan, yang diatur di **Pengguna**, dari orang yang memulai proses; untuk proses yang dimulai oleh event, atasan orang yang membuat datanya. Satu atau semua orang menjawab. Pengingat, batas waktu menjawab, dan eskalasi ke orang lain |
 | | Beri tahu | Pesan di ERP, dan lewat email bagi yang menginginkannya |
 | | Kirim email | Ke alamat mana pun, dapat disertai laporan |
 | Data | Cari data, Buat data, Ubah data | Sebagai pemilik alur kerja, dengan izinnya |
@@ -46,7 +46,7 @@ Setiap langkah dapat diberi syarat (*Hanya jika*), jumlah pengulangan setelah ga
 
 **Coba** menjalankan langkah seperti yang tampil di kanvas, lalu membatalkan semuanya. Tidak ada orang yang diminta, tidak ada email terkirim, dan tidak ada layanan web yang dipanggil; langkah-langkah itu memakai *Contoh hasil untuk uji coba*. Klik sebuah langkah sesudahnya untuk melihat masukan dan hasilnya.
 
-**Riwayat** menampilkan proses terakhir. Membukanya menunjukkan jalur yang dilalui di kanvas, langkah yang sedang ditunggu, dan galat langkah yang gagal. Proses yang gagal dapat dilanjutkan dari langkah tersebut setelah penyebabnya diperbaiki; langkah yang sudah selesai tidak diulang.
+**Riwayat** menampilkan proses terakhir. Membukanya menunjukkan jalur yang dilalui di kanvas, langkah yang sedang ditunggu, dan galat langkah yang gagal. Proses yang gagal dapat dilanjutkan dari langkah tersebut setelah penyebabnya diperbaiki; langkah yang sudah selesai tidak diulang. Tab **Alur kerja** di halaman data menampilkan proses yang menyangkut data itu.
 
 ## Tugas
 

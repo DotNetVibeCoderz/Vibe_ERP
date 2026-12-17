@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BagusErp.Data.PostgreSql.Migrations
 {
     [DbContext(typeof(ErpDbContext))]
-    [Migration("20261217002003_Release030")]
+    [Migration("20261217004823_Release030")]
     partial class Release030
     {
         /// <inheritdoc />
@@ -4074,6 +4074,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
 
                     b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ManagerId")
+                        .HasColumnType("uuid");
 
                     b.Property<long>("MfaLastStep")
                         .HasColumnType("bigint");

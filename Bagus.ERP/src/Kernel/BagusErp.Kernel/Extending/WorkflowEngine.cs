@@ -356,7 +356,7 @@ public sealed partial class WorkflowEngine(ErpDbContext db, ErpContext ctx, Type
 
     private async Task AskAsync(WorkflowState.Token t, WorkflowNode n, IReadOnlyDictionary<string, object?> vars, CancellationToken ct)
     {
-        var target = Fill(JsonValue.Create(n.Target), vars)?.ToString() ?? "";
+        var target = Manager(Fill(JsonValue.Create(n.Target), vars)?.ToString() ?? "", vars);
         var i = (JsonObject?)Fill(n.Input, vars) ?? [];
         var choices = WorkflowDesign.Choices(n);
         var people = await PeopleAsync(target, ct);
@@ -371,7 +371,7 @@ public sealed partial class WorkflowEngine(ErpDbContext db, ErpContext ctx, Type
         }
         var expires = _d.From(n.Id, WorkflowDesign.Expired).Any();
         var due = i["within"]?.ToString() is { Length: > 0 } within ? DateTime.UtcNow + WorkflowDesign.Duration(within) : (DateTime?)null;
-        var escalate = i["escalateTo"]?.ToString() is { Length: > 0 } boss ? boss : null;
+        var escalate = i["escalateTo"]?.ToString() is { Length: > 0 } boss ? Manager(boss, vars) : null;
         var wait = new WorkflowWait { CompanyId = ctx.CompanyId, RunId = _run.Id, DueAt = expires ? due : null, Port = WorkflowDesign.Expired };
         var href = Href();
         var task = new WorkflowTask
@@ -461,7 +461,7 @@ public sealed partial class WorkflowEngine(ErpDbContext db, ErpContext ctx, Type
                 await collaboration.AttachAsync(ft.Key, fid, file.FileName, file.ContentType, new MemoryStream(file.Data), file.Data.Length, ct);
                 return ("attached " + file.FileName, new JsonObject { ["fileName"] = file.FileName });
             case WorkflowStepKind.Notify:
-                var people = await PeopleAsync(target, ct);
+                var people = await PeopleAsync(Manager(target, Vars()), ct);
                 var href = input["href"]?.ToString() is { Length: > 0 } h ? h : Href();
                 if (href is not null && !(href.StartsWith('/') && !href.StartsWith("//"))) throw new ValidationException("A notification can only link to a page of the ERP.");
                 foreach (var u in people) Notifications.Add(db, u, Short(input["title"]?.ToString() ?? ""), href);
@@ -532,6 +532,13 @@ public sealed partial class WorkflowEngine(ErpDbContext db, ErpContext ctx, Type
         var file = input["report"]?.ToString() is { Length: > 0 } ? await ReportAsync(input, ct) : null;
         await mail.SendAsync(new EmailMessage(to, Short((input["subject"]?.ToString() ?? "").ReplaceLineEndings(" ")), input["body"]?.ToString() ?? "", file is null ? null : [new(file.FileName, file.ContentType, file.Data)]), ct);
         return new JsonObject { ["sent"] = to.Length };
+    }
+
+    /// <summary>"manager" is the manager of the person who started the run; for a run started by an event, of the person who made the record.</summary>
+    private string Manager(string target, IReadOnlyDictionary<string, object?> vars)
+    {
+        var person = (_run.TriggerType is "manual" or "workflow" ? null : vars.GetValueOrDefault("createdBy")?.ToString() is { Length: > 0 } maker ? maker : null) ?? vars.GetValueOrDefault("user")?.ToString() ?? "";
+        return string.Join(", ", target.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(x => x.Equals("manager", StringComparison.OrdinalIgnoreCase) ? "manager:" + person : x));
     }
 
     private async Task<List<Guid>> PeopleAsync(string target, CancellationToken ct) => await WorkflowSignals.PeopleAsync(db, ctx.CompanyId, target, ct);

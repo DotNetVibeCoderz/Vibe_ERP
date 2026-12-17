@@ -91,6 +91,8 @@ public sealed class User : AuditableEntity
     public bool EmailNotifications { get; set; } = true;
     /// <summary>Companies the user may switch to. Empty means all.</summary>
     public List<Guid> CompanyIds { get; set; } = [];
+    /// <summary>Gets the tasks of workflows that ask for "manager".</summary>
+    public Guid? ManagerId { get; set; }
 }
 
 public sealed class Role : AuditableEntity

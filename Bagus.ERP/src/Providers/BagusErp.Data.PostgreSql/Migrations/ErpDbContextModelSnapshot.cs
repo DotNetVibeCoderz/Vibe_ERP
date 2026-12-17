@@ -4072,6 +4072,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ManagerId")
+                        .HasColumnType("uuid");
+
                     b.Property<long>("MfaLastStep")
                         .HasColumnType("bigint");
 

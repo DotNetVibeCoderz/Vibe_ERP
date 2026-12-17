@@ -4066,6 +4066,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ManagerId")
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("MfaLastStep")
                         .HasColumnType("INTEGER");
 
