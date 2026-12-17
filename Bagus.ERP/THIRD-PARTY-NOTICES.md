@@ -110,6 +110,7 @@ Bagus ERP uses these components. Each keeps its own licence.
 | RBush.Signed | 4.0.0 | MIT |
 | RESPite | 3.4.35 | MIT |
 | Scalar.AspNetCore | 3.5.2 | MIT |
+| Scriban | 7.6.1 | BSD-2-Clause |
 | Serilog.AspNetCore | 10.0.0 | Apache-2.0 |
 | Serilog.Extensions.Hosting | 10.0.0 | Apache-2.0 |
 | Serilog.Extensions.Logging | 10.0.0 | Apache-2.0 |

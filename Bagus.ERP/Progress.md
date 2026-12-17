@@ -1,6 +1,6 @@
 # Progress · Perkembangan
 
-Last update · Pembaruan terakhir: 2026-12-17. Version 0.2.0.
+Last update · Pembaruan terakhir: 2026-12-17. Version 0.4.0.
 
 Add a row to the log at the bottom when work lands, and move items between the tables. Tambahkan baris log saat pekerjaan selesai.
 
@@ -17,16 +17,20 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Finance | Journals, receivables, payables, payments, exchange differences, assets, budgets, bank statements, period closing, statements | Flow tests, books reconcile on sample data |
 | Sales, purchasing | Returns, credit and debit notes; quotation to cash, requisition to pay, three-way match, price lists, point of sale | Flow tests |
 | Inventory | Average and FIFO cost, batches, transfers, counts, no negative stock under concurrent posting | Flow tests |
+| Deeper finance (0.4) | Revaluation, reversing journals, slips, PPnBM, eliminations, PPh 21 surcharge | `FinanceDeepTests` |
+| Serial numbers, landed cost, schedule | | `StockDeepTests` |
+| Commission, offline till | Earned once, taken back by a credit note; a sale sent twice is booked once | `CommissionTests`, browser test with the network cut and the page reloaded |
+| Print templates, PDF, views, calendar | Values cannot carry markup, endless templates stop | `PresentationTests`, browser test |
 | Manufacturing | BOM, routing, work orders, MRP, quality | Flow tests |
 | HR, CRM | Attendance, leave, payroll with PPh 21 and BPJS; leads, projects, timesheets, tickets | Unit and flow tests |
 | Import and export | Excel and CSV for every master type; dashboards and reports to PDF and Excel | Test over every type |
 | Cache | None, Hybrid, Fusion, each with and without Redis protocol | Tests with an embedded Garnet server |
-| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 202 tests, 195 passed, 7 skipped (they need outside services) |
+| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 240 tests, 233 passed, 7 skipped (they need outside services) |
 | AI | Assistant with tools, permission limits, draft only after confirmation | 3 live tests against gpt-5-mini |
 | API | REST, gRPC, SignalR, webhooks, idempotency, CSRF guard | Host tests |
 | IoT | HTTP and MQTT, alarm opens a ticket | Test with a real MQTT broker in process |
 | Plugins | Loading, tables, events, refusal of unknown files | Host tests, template tried end to end |
-| Web | All pages in both languages, dark mode, phone width | Browser test 17/17; all 46 "new" forms open without errors |
+| Web | All pages in both languages, dark mode, phone width | Browser test 20/20; all 46 "new" forms open without errors |
 | SDKs, CLI | .NET, JS/TS, Python, Go, Java | JS, Python, Go and Java each have a round trip test against a live server. .NET is exercised by the CLI and the performance tool |
 | Templates | 20 templates in five languages | Every one created, built and run by `tests/templates.py` |
 | Worker | Delivers events when the web host has none | Tried with a webhook |
@@ -36,10 +40,11 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | What · Apa | Missing · Yang kurang |
 | --- | --- |
 | Tax rates, PPh 21 tables, BPJS | Review by a tax consultant |
-| e-Faktur XML | Check against the official DJP schema, import into Coretax |
+| e-Faktur and BPU (withholding slip) XML | Check against the official DJP schema, import into Coretax |
 | AWS S3 itself, real identity providers (Entra ID, Google), real mail servers | Only compatible servers and fakes were used |
 | systemd unit | Never run |
 | Helm chart | `helm lint` and render only |
+| Offline till on real tablets and receipt printers | Only Chromium on Windows was tried |
 | Performance | 300 simulated people meet the targets, but on one laptop that also ran the database and the load, with a small database and over REST. Screens hold a live connection each; 300 open browsers were not tried |
 | Accessibility | Keyboard and contrast considered, no WCAG audit |
 
@@ -47,11 +52,10 @@ Add a row to the log at the bottom when work lands, and move items between the t
 
 From `solution-design.md` or the brief · Dari desain atau brief:
 
-- Sales commission, landed cost, serial numbers, production scheduling
-- Revaluation of open foreign balances, consolidation eliminations, withholding slips, PPnBM
 - Passkeys; attribute-based rules beyond company, branch, field and amount
 - MySQL and Oracle, Google Cloud Storage, OData
-- Offline use (PWA), calendar view, saved list views, print template designer, right-to-left layout
+- Offline use beyond the till, right-to-left layout
+- Average rates and a translation reserve in consolidation; public holidays in the production schedule; PDF files from own print templates (they print through the browser)
 - Document search with RAG, reinforcement learning, time-series database, WebXR
 - Desktop application with ThreeNet. 3D exists on the web only, with Three.js
 - Aspire app host, DocFX site
@@ -87,12 +91,13 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 
 ## Published · Sudah diterbitkan
 
-NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.3.0). Not on npm, PyPI, Maven Central or a container registry.
+NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.4.0). Not on npm, PyPI, Maven Central or a container registry.
 
 ## Log
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | 0.4.0: deeper finance, stock and production, commission, offline till, print templates, views and calendar. The commission test showed that EF overwrites a line property named `DocumentId`; the kernel now refuses that name |
 | 2026-12-17 | 0.3.0: custom development support. Functions, web parts, workflows with a canvas, templates in five languages, testing package, Bagus App Generator, gallery, VS Code and Visual Studio extensions. A test with 300 waiting workflows exposed a clock that handled only 200 per half minute, now fixed |
 | 2026-12-17 | 0.2.0: lists per column, returns, second factor, OIDC, e-mail, time zones, antivirus. The load test exposed long lock times in stock posting, now fixed. Comparison with Odoo and ERPNext |
 | 2026-12-17 | 0.1.0 published on nuget.org and GitHub, source moved to the Vibe_ERP repository |

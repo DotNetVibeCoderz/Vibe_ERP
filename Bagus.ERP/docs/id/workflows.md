@@ -27,7 +27,7 @@ Alur kerja bertindak dengan hak orang yang terakhir menerbitkannya, sesuai keada
 | | Berhenti | Mengakhiri seluruh alur kerja |
 | Orang | Minta seseorang | Tugas dengan pilihan dan pertanyaan opsional, untuk nama pengguna, `role:Nama`, dan `manager`, dipisah koma, atau nilai seperti `{user}`. `manager` adalah atasan, yang diatur di **Pengguna**, dari orang yang memulai proses; untuk proses yang dimulai oleh event, atasan orang yang membuat datanya. Satu atau semua orang menjawab. Pengingat, batas waktu menjawab, dan eskalasi ke orang lain |
 | | Beri tahu | Pesan di ERP, dan lewat email bagi yang menginginkannya |
-| | Kirim email | Ke alamat mana pun, dapat disertai laporan |
+| | Kirim email | Ke alamat mana pun, dapat disertai PDF dokumennya atau laporan |
 | Data | Cari data, Buat data, Ubah data | Sebagai pemilik alur kerja, dengan izinnya |
 | | Ajukan, posting, atau batalkan | Pada dokumen. Batas persetujuan tetap berlaku: persetujuan tetap dilakukan orang |
 | | Buat dokumen lanjutan, Tambah komentar, Lampirkan laporan | Misalnya faktur dari pengiriman |

@@ -2,6 +2,27 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com), versions follow [Semantic Versioning](https://semver.org).
 
+## [0.4.0] - 2026-12-17
+
+### Added
+- Finance: revaluation of open foreign balances, journals that reverse themselves, withholding slips with a file for Coretax, PPnBM, consolidated statements with proposed eliminations.
+- PPh 21 for employees without NPWP or NIK; PTKP as dated parameters.
+- Serial numbers, landed cost, and a production schedule over the real hours of each work center.
+- Sales commission per salesperson, earned on the invoice or on its payment.
+- A till that keeps selling without a connection.
+- Print templates with a designer and a live preview, amounts in words, and a PDF of every document (`GET /api/v1/{type}/{id}/pdf`). Workflow e-mails can attach it.
+- Saved list views, private or shared, and a calendar for every list with a date.
+
+### Fixed
+- `bagus workflow design` could fail to start when the port it chose was taken.
+- Leaving a page with charts could end the session of the browser tab.
+- A line property named `DocumentId` in a module or plugin was silently overwritten. It is now refused at start.
+
+### Upgrade
+- Migrations run at start.
+- New installations have the accounts 2240 (`luxury-tax-payable`), 2340 (`commission-payable`), 6235 (`commission-expense`) and 7120 (`fx-unrealised`). In an existing one, add them with these system keys before you use PPnBM or commission. Without 7120, revaluation uses the account for exchange differences.
+- Payroll now withholds 20% more PPh 21 from employees without NPWP or NIK. Fill in **Tax id** before the next run.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

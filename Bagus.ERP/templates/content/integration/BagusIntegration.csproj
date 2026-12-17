@@ -6,6 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="BagusErp.Client" Version="0.3.0" />
+    <PackageReference Include="BagusErp.Client" Version="0.4.0" />
   </ItemGroup>
 </Project>

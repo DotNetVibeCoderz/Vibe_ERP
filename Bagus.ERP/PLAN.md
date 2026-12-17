@@ -63,7 +63,7 @@ Aturan untuk semuanya: kode kustom hanya mendapat hak pengguna yang masuk atau k
 - ✅ Engine on a graph that can wait for days and survives a restart; existing workflows are converted · Mesin berbasis graf yang bisa menunggu berhari-hari dan tahan restart; alur kerja lama dikonversi
 - ✅ Flow control: if, switch, parallel and join, loop over records or lines, delay, wait until a date, wait for an event, sub-workflow, stop · Kendali alur: jika, pilihan, paralel dan gabung, perulangan, tunda, tunggu tanggal atau event, sub-alur, berhenti
 - ✅ People: task with a form and choices, assign to user, role, manager or by expression, one or all must answer, reminder, escalation, delegation; my tasks page. Document approval limits stay in force · Tugas orang: formulir dan pilihan, penugasan, satu atau semua menjawab, pengingat, eskalasi, delegasi; halaman tugas saya. Batas persetujuan dokumen tetap berlaku
-- 🔶 Actions (a PDF only as an attached report): find records, create, update, submit/post/cancel, convert, run report, make PDF, attach file, email, notification, publish event, call function, ask the AI model · Aksi: cari, buat, ubah, proses dokumen, konversi, laporan, PDF, lampiran, email, notifikasi, event, fungsi, model AI
+- ✅ Actions: find records, create, update, submit/post/cancel, convert, run report, make PDF, attach file, email, notification, publish event, call function, ask the AI model · Aksi: cari, buat, ubah, proses dokumen, konversi, laporan, PDF, lampiran, email, notifikasi, event, fungsi, model AI
 - ✅ Connections: HTTP request with stored credentials (encrypted, host allow-list, no private addresses), incoming webhook start; ready-made connectors as functions from plugins · Koneksi: permintaan HTTP dengan kredensial tersimpan, pemicu webhook masuk; konektor siap pakai sebagai fungsi dari plugin
 - ✅ Data: variables, mapping with expression help and field picker, start form · Data: variabel, pemetaan dengan bantuan ekspresi dan pemilih field, formulir awal
 - ✅ Reliability: retry and error path per node, timeout, draft and published versions, running instances keep their version · Keandalan: coba ulang dan jalur galat per node, batas waktu, versi draf dan terbit
@@ -72,13 +72,13 @@ Aturan untuk semuanya: kode kustom hanya mendapat hak pengguna yang masuk atau k
 
 ## 0.4 Deeper · Pendalaman
 
-- ⬜ Revaluation of open foreign balances · Revaluasi saldo valas
-- ⬜ Withholding slips, PPnBM, PPh for employees without NPWP · Bukti potong, PPnBM, PPh karyawan tanpa NPWP
-- ⬜ Eliminations in consolidation · Eliminasi konsolidasi
-- ⬜ Serial numbers, landed cost, production scheduling · Nomor seri, biaya perolehan, penjadwalan produksi
-- ⬜ Print templates, saved list views, calendar · Templat cetak, tampilan daftar tersimpan, kalender
-- ⬜ Offline point of sale · Kasir luring
-- ⬜ Sales commission · Komisi penjualan
+- ✅ Revaluation of open foreign balances · Revaluasi saldo valas
+- ✅ Withholding slips, PPnBM, PPh for employees without NPWP · Bukti potong, PPnBM, PPh karyawan tanpa NPWP
+- ✅ Eliminations in consolidation · Eliminasi konsolidasi
+- ✅ Serial numbers, landed cost, production scheduling · Nomor seri, biaya perolehan, penjadwalan produksi
+- ✅ Print templates, saved list views, calendar · Templat cetak, tampilan daftar tersimpan, kalender
+- ✅ Offline point of sale · Kasir luring
+- ✅ Sales commission · Komisi penjualan
 
 ## Closing the gap · Mengejar kelengkapan
 
@@ -93,7 +93,7 @@ Yang ada di Odoo atau ERPNext dan belum ada di sini, dari [perbandingan](docs/id
 - ⬜ Bank matching rules, batch payment files, loans, bank guarantees, shareholders · Aturan pencocokan bank, berkas pembayaran massal, pinjaman, garansi bank, pemegang saham
 - ⬜ Expense claims and cash advances · Klaim biaya dan uang muka
 - ⬜ Promotions, coupons, loyalty, bundles, blanket orders, contracts · Promosi, kupon, loyalitas, paket, kontrak payung
-- ⬜ Salespeople, territories, targets; cashier shifts and restaurant tables · Wiraniaga, wilayah, target; sif kasir dan meja restoran
+- 🔶 Salespeople (done), territories, targets; cashier shifts and restaurant tables · Wiraniaga (selesai), wilayah, target; sif kasir dan meja restoran
 
 ### 0.6 Supply chain · Rantai pasok
 

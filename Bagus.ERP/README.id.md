@@ -8,7 +8,7 @@ ERP modular sumber terbuka untuk .NET 10 dan Blazor, lengkap dengan akuntansi da
 
 ![Dasbor eksekutif](docs/images/dashboard-id.png)
 
-> Versi 0.2 masih muda dan belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
+> Versi 0.4 masih muda dan belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
 
 ## Coba sekarang
 
@@ -39,7 +39,8 @@ Perusahaan demonya menjual furnitur kantor dan memiliki transaksi saling terkait
 ## Kemampuan utama
 
 - **Satu alur dokumen di semua modul.** Draf, Diajukan, Disetujui, Diposting, Dibatalkan. Posting menulis jurnal dan mutasi stok dalam satu transaksi basis data. Koreksi dilakukan dengan jurnal balik; data keuangan tidak pernah dihapus.
-- **Siap untuk Indonesia.** PPN dengan DPP 11/12, PPh 21 (TER dan Pasal 17), PPh 23 dan 4(2), BPJS, XML e-Faktur. Setiap tarif punya tanggal berlaku, jadi transaksi lama tetap memakai aturan lamanya.
+- **Siap untuk Indonesia.** PPN dengan DPP 11/12, PPh 21 (TER dan Pasal 17), PPh 23 dan 4(2), BPJS, bukti potong, PPnBM, XML e-Faktur. Setiap tarif punya tanggal berlaku, jadi transaksi lama tetap memakai aturan lamanya.
+- **Toko dengan koneksi buruk.** Kasir yang tetap menjual saat luring dan membukukan setiap penjualan tepat sekali begitu tersambung lagi.
 - **Impor dan ekspor.** Semua data master bisa diekspor ke dan diimpor dari Excel maupun CSV. Dasbor bisa diekspor ke PDF dan Excel.
 - **Bisa disesuaikan tanpa kode.** Kolom tambahan, jenis catatan buatan sendiri beserta rumusnya, aturan persetujuan, perancang laporan, perancang dasbor, terjemahan, tema.
 - **Bisa disesuaikan dengan kode.** [Plugin](docs/id/plugins.md) menambah catatan, aturan, layar, dan endpoint tanpa menyentuh inti.

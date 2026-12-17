@@ -140,7 +140,7 @@ public sealed class HrQueries(ErpDbContext db, ErpContext ctx)
 
 public sealed class HrModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("hr", "Human resources", "0.3.0", "finance") { Icon = "Badge", Order = 60 };
+    public ModuleManifest Manifest { get; } = new("hr", "Human resources", "0.4.0", "finance") { Icon = "Badge", Order = 60 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {

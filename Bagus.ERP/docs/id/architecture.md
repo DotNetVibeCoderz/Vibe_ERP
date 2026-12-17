@@ -69,6 +69,11 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](../../solution-des
 | Alur kerja hanya boleh memanggil koneksi terdaftar dengan alamat https publik | Tanpa itu, siapa pun yang merancang alur kerja bisa menjangkau jaringan dalam |
 | Galeri menampilkan berkas dari templat dan proyek contoh, bukan salinannya sendiri | Yang ditampilkan di-build dan diuji di setiap versi |
 | Ekstensi Visual Studio berjalan di luar proses dan membuka kanvas di peramban | Remote UI tidak bisa memuat web view. Masalah di ekstensi tidak dapat menghentikan Visual Studio |
+| Templat cetak memakai Scriban dan tampil dalam bingkai tanpa skrip | Lisensi BSD, tanpa akses ke objek .NET, perulangan dan keluaran dibatasi. Nilai dikodekan sebelum dilihat templat |
+| PDF dokumen memakai tata letak standar; templat sendiri dicetak lewat browser | Mengubah HTML bebas menjadi PDF di server butuh mesin browser atau pustaka dengan lisensi yang tidak cocok |
+| Kasir luring berupa halaman statis, bukan Blazor | Interactive Server butuh koneksi. Kasir menulis penjualan ke perangkat dulu; kunci penjualan membuat pengiriman ganda tidak berbahaya |
+| Revaluasi saldo valas dibalik keesokan harinya | Pembayaran sesudahnya menampilkan seluruh selisih terealisasi, dan faktur tidak perlu kurs kedua |
+| Komisi dan revaluasi membuat barisnya sendiri, dan sekali lagi saat diposting | Isi draf harus masih benar pada saat itu; bila tidak, pengguna diminta menyimpan ulang |
 | Tanpa Rust | Tidak ada hasil ukur yang membutuhkannya. Sebagian besar waktu ada di EF Core dan basis data |
 
 ## Tes

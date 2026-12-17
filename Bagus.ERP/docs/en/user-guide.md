@@ -23,7 +23,7 @@ Orders, invoices, payments, stock transfers and payroll all work the same way. T
 - You cannot approve a document you wrote, unless the administrator allows it.
 - Cancelling a posted document records a reversal. The original stays visible. It is refused when later documents, such as payments, depend on it.
 - The panel on the right holds **Discussion**, **Files** and **History**.
-- The printer icon opens a page you can print or save as PDF.
+- The printer icon opens a page to print, and **Download PDF** for a file in the standard layout. With a [print template](#print-templates) you choose how it looks.
 
 Documents that follow each other are created with one button, with the open quantities filled in:
 
@@ -43,6 +43,9 @@ Every list, of master data and of documents, works the same way.
 - **Group**: choose a column in **Group by**. You see each value with its number of records; click to open it. Dates are grouped by month.
 - **Pages**: choose 25 to 250 rows per page, or **Continuous scrolling**, which loads rows while you scroll. The choice is remembered.
 
+- **Calendar**: choose **Calendar by …** to see the records on the days of a date field. Filters keep working.
+- **Views**: choose **Views > Save this view** to keep the search, filters, order, grouping and calendar under a name. A view can open by itself when you go to the list. With the permission `platform.views.share` you can save one for everybody.
+
 **Export** uses the same search, filters and order.
 
 ## Import and export
@@ -57,6 +60,25 @@ Every master data list has **Export** and **Import** (you need the permission).
 4. Choose **Import rows**. Either every row is saved or none. Errors name the row and what to correct.
 
 CSV files may use a comma or a semicolon, and are read as UTF-8.
+
+## Serial numbers and extra costs
+
+- Switch on **Serial numbers** for an item, and every receipt, delivery, transfer and return asks for one number per unit. Separate them with a comma or a new line, or write a range: `SN001..SN020`. **Inventory > Serial numbers** shows where each unit is.
+- Freight, duty and insurance: make a **Landed cost** and choose the goods receipts. The cost is shared by value or quantity and raises the stock value. The part for goods already sold goes to cost of goods sold.
+
+## Production schedule
+
+**Manufacturing > Production schedule** plans the open work orders over the hours each work center has, most urgent first. **Save these dates** writes the planned dates to the orders. Weekends are skipped; public holidays are not.
+
+## Sales commission
+
+1. Under **Salespeople**, enter the percentage and when it is earned: when the invoice is posted or when it is paid. With a user name, new documents of that user get the salesperson by themselves. With a partner, the commission becomes a bill you can pay.
+2. Make a **Sales commission** document. It lists every invoice that had none yet. You may change the rate of a line; lines come back when you remove them, so enter 0% to pay nothing.
+3. Post it. A later credit note takes its share back in the next run.
+
+## Print templates
+
+**Administration > Print templates** holds your own layouts, in HTML with placeholders such as `{{ doc.docNo }}`. Choose a document type to start from a working example, and see the result with a real document next to it. `{{ words raw.total }}` writes an amount in words. One template per type can be the standard. Templates cannot run scripts or load anything from outside; put a logo in as a `data:` address.
 
 ## Dashboards and reports
 
@@ -73,7 +95,18 @@ Reports show only what you may see. A shared report does not give anyone extra a
 
 ![Point of sale](../images/pos-en.png)
 
-Scan a barcode or type a name, set the quantity, take the payment. One step creates the delivery, the invoice and the receipt of cash. The till needs a connection; selling offline is not supported yet.
+Scan a barcode or type a name, set the quantity, take the payment. One step creates the delivery, the invoice and the receipt of cash. 
+
+### The till that works offline
+
+![Offline till](../images/till-en.png)
+
+**Point of sale > Till that works offline** opens a separate page for a shop with an unreliable connection. Open it once while connected; after that it starts, sells and prints without one.
+
+- Sales made offline are kept on the device and sent when the connection returns. **Waiting to be sent** shows how many there are. Each is booked once, on its own day and at the price the customer paid.
+- The server may refuse a sale, for instance because stock has run out. It stays on the list with the reason: correct the cause and choose **Try again**.
+- Do not clear the browser data while sales are waiting: they exist only there. Sales older than 31 days are refused.
+- It needs https (or localhost), and a currency without cents such as the rupiah.
 
 ## Assistant
 

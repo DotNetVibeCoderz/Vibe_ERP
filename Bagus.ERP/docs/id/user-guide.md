@@ -23,7 +23,7 @@ Pesanan, faktur, pembayaran, transfer stok, dan penggajian bekerja dengan cara y
 - Anda tidak bisa menyetujui dokumen buatan sendiri, kecuali administrator mengizinkannya.
 - Membatalkan dokumen yang sudah diposting akan mencatat pembalikan. Dokumen aslinya tetap terlihat. Pembatalan ditolak bila ada dokumen lanjutan yang bergantung padanya, misalnya pembayaran.
 - Panel di kanan berisi **Diskusi**, **Berkas**, dan **Riwayat**.
-- Ikon printer membuka halaman yang bisa dicetak atau disimpan sebagai PDF.
+- Ikon printer membuka halaman untuk dicetak, dan **Unduh PDF** memberi berkas dengan tata letak standar. Dengan [templat cetak](#templat-cetak) Anda menentukan tampilannya.
 
 Dokumen yang berurutan dibuat dengan satu tombol, lengkap dengan jumlah yang belum terpenuhi:
 
@@ -43,6 +43,9 @@ Semua daftar, baik data master maupun dokumen, bekerja dengan cara yang sama.
 - **Kelompokkan**: pilih kolom di **Kelompokkan menurut**. Setiap nilai tampil bersama jumlah catatannya; klik untuk membukanya. Tanggal dikelompokkan per bulan.
 - **Halaman**: pilih 25 sampai 250 baris per halaman, atau **Gulir terus** yang memuat baris sambil digulir. Pilihan ini diingat.
 
+- **Kalender**: pilih **Kalender menurut …** untuk melihat catatan pada hari-hari sebuah kolom tanggal. Filter tetap berlaku.
+- **Tampilan**: pilih **Tampilan > Simpan tampilan ini** untuk menyimpan pencarian, filter, urutan, pengelompokan, dan kalender dengan sebuah nama. Tampilan bisa terbuka sendiri saat Anda membuka daftar itu. Dengan izin `platform.views.share` Anda bisa menyimpannya untuk semua orang.
+
 **Ekspor** memakai pencarian, filter, dan urutan yang sama.
 
 ## Impor dan ekspor
@@ -57,6 +60,25 @@ Setiap daftar data master punya tombol **Ekspor** dan **Impor** (perlu izin).
 4. Pilih **Impor baris**. Semua baris tersimpan atau tidak sama sekali. Pesan galat menyebutkan baris dan apa yang harus diperbaiki.
 
 Berkas CSV boleh memakai koma atau titik koma, dan dibaca sebagai UTF-8.
+
+## Nomor seri dan biaya tambahan
+
+- Nyalakan **Nomor seri** pada barang, maka setiap penerimaan, pengiriman, transfer, dan retur meminta satu nomor per unit. Pisahkan dengan koma atau baris baru, atau tulis rentang: `SN001..SN020`. **Persediaan > Nomor seri** menampilkan lokasi setiap unit.
+- Ongkos angkut, bea masuk, dan asuransi: buat **Biaya perolehan** lalu pilih penerimaan barangnya. Biaya dibagi menurut nilai atau jumlah dan menambah nilai persediaan. Bagian untuk barang yang sudah terjual masuk ke harga pokok penjualan.
+
+## Jadwal produksi
+
+**Produksi > Jadwal produksi** menyusun perintah kerja terbuka menurut jam yang dimiliki tiap pusat kerja, yang paling mendesak dulu. **Simpan tanggal ini** menulis tanggal rencana ke perintah kerja. Akhir pekan dilewati; hari libur nasional belum.
+
+## Komisi penjualan
+
+1. Di **Tenaga penjual**, isi persentase dan kapan komisi diperoleh: saat faktur diposting atau saat lunas. Dengan nama pengguna, dokumen baru dari pengguna itu otomatis mendapat tenaga penjualnya. Dengan mitra, komisi menjadi tagihan yang bisa dibayar.
+2. Buat dokumen **Komisi penjualan**. Isinya semua faktur yang belum mendapat komisi. Tarif per baris boleh diubah; baris yang dihapus akan muncul lagi, jadi isi 0% bila tidak dibayar.
+3. Posting. Nota kredit yang dibuat kemudian menarik bagiannya pada perhitungan berikutnya.
+
+## Templat cetak
+
+**Administrasi > Templat cetak** menyimpan tata letak Anda sendiri, berupa HTML dengan penanda seperti `{{ doc.docNo }}`. Pilih jenis dokumen untuk mulai dari contoh yang sudah jadi, dan lihat hasilnya dengan dokumen asli di sebelahnya. `{{ words raw.total }}` menulis jumlah sebagai terbilang. Satu templat per jenis bisa menjadi standar. Templat tidak bisa menjalankan skrip atau memuat apa pun dari luar; masukkan logo sebagai alamat `data:`.
 
 ## Dasbor dan laporan
 
@@ -73,7 +95,18 @@ Laporan hanya menampilkan data yang boleh Anda lihat. Laporan yang dibagikan tid
 
 ![Kasir](../images/pos-id.png)
 
-Pindai barcode atau ketik nama, atur jumlah, lalu terima pembayaran. Satu langkah ini membuat pengiriman, faktur, dan penerimaan kasnya. Kasir memerlukan koneksi; penjualan luring belum didukung.
+Pindai barcode atau ketik nama, atur jumlah, lalu terima pembayaran. Satu langkah ini membuat pengiriman, faktur, dan penerimaan kasnya.
+
+### Kasir yang bisa luring
+
+![Kasir luring](../images/till-id.png)
+
+**Kasir > Kasir yang bisa luring** membuka halaman terpisah untuk toko dengan koneksi yang sering putus. Buka sekali saat tersambung; setelah itu halaman bisa dibuka, menjual, dan mencetak tanpa koneksi.
+
+- Penjualan luring disimpan di perangkat dan dikirim saat koneksi kembali. **Menunggu dikirim** menampilkan jumlahnya. Setiap penjualan dibukukan sekali, pada tanggalnya sendiri dan dengan harga yang dibayar pelanggan.
+- Server bisa menolak penjualan, misalnya karena stok habis. Penjualan itu tetap di daftar beserta alasannya: perbaiki penyebabnya lalu pilih **Coba lagi**.
+- Jangan menghapus data browser selama masih ada yang menunggu, karena penjualan itu hanya ada di sana. Penjualan yang lebih tua dari 31 hari ditolak.
+- Perlu https (atau localhost), dan mata uang tanpa sen seperti rupiah.
 
 ## Asisten
 

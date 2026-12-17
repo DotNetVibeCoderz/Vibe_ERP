@@ -69,6 +69,11 @@ Where the build differs from [solution-design.md](../../solution-design.md), thi
 | Workflows may call only listed connections with public https addresses | Otherwise anyone who designs workflows could reach the inner network |
 | The gallery shows files from templates and sample projects, not its own copies | What it shows is built and tested with each version |
 | The Visual Studio extension runs out of process and opens the canvas in the browser | Remote UI cannot host a web view. A problem in the extension cannot stop Visual Studio |
+| Print templates use Scriban and are shown in a frame without scripts | BSD licence, no access to .NET objects, limits on loops and output. Values are encoded before the template sees them |
+| The PDF of a document has the standard layout; own templates print through the browser | Turning free HTML into PDF on the server needs a browser engine or a library with a licence that does not fit |
+| The offline till is a static page, not Blazor | Interactive Server needs a connection. The till writes a sale to the device first; the key of the sale makes sending it twice harmless |
+| Revaluation of foreign balances is taken back the next day | A later payment then shows the whole realised difference, and no invoice needs a second rate |
+| Commission runs and revaluations make their own lines, and again when posting | What was drafted must still be true at that moment; otherwise the user is asked to save again |
 | No Rust | Nothing measured needed it. EF Core and the database take most of the time |
 
 ## Tests

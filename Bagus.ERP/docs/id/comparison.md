@@ -11,9 +11,9 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Buku besar, piutang, utang, aset, anggaran, rekening koran, tutup buku | ✅ | ✅ | ✅ |  |
 | Nota kredit dan debit | ✅ | ✅ | ✅ | 0.2 |
 | e-Faktur, PPh 21 (TER), BPJS | ? | ? | 🔶 | Bawaan, belum diperiksa konsultan pajak |
-| Bukti potong pajak | ✅ | ✅ | ⬜ | 0.4 |
-| Revaluasi saldo valas | ✅ | ✅ | ⬜ | 0.4 |
-| Konsolidasi dengan eliminasi | ✅ | 🔶 | 🔶 | Menjumlahkan perusahaan; eliminasi di 0.4 |
+| Bukti potong pajak | ✅ | ✅ | ✅ | |
+| Revaluasi saldo valas | ✅ | ✅ | ✅ | |
+| Konsolidasi dengan eliminasi | ✅ | 🔶 | 🔶 | Eliminasi diusulkan; belum ada kurs rata-rata dan cadangan penjabaran |
 | Pusat biaya dan dimensi akuntansi | ✅ | ✅ | ⬜ | 0.5 |
 | Pendapatan dan beban ditangguhkan, jurnal berulang | ✅ | ✅ | ⬜ | 0.5 |
 | Termin cicilan, surat penagihan, permintaan pembayaran | ✅ | ✅ | ⬜ | 0.5 |
@@ -27,11 +27,11 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Fitur | Odoo | ERPNext | Bagus ERP | Rencana atau catatan |
 | --- | :-: | :-: | :-: | --- |
 | Prospek, pipeline, penawaran sampai kas | ✅ | ✅ | ✅ |  |
-| Kasir | ✅ | ✅ | 🔶 | Belum ada sif kasir, meja restoran, dan mode luring. Luring 0.4, sisanya 0.5 |
+| Kasir | ✅ | ✅ | 🔶 | Bisa luring. Belum ada sif kasir dan meja restoran, 0.5 |
 | Daftar harga | ✅ | ✅ | ✅ |  |
 | Promosi, kupon, loyalitas | ✅ | ✅ | 🔶 | Loyalitas sebagai contoh plugin; 0.5 |
 | Langganan dan faktur berulang | ✅ | ✅ | ⬜ | 0.5 |
-| Wiraniaga, wilayah, target, komisi | ✅ | ✅ | ⬜ | 0.4 komisi, 0.5 sisanya |
+| Wiraniaga, wilayah, target, komisi | ✅ | ✅ | 🔶 | Tenaga penjual dan komisi; wilayah dan target di 0.5 |
 | Paket produk, kontrak payung, kontrak | ✅ | ✅ | ⬜ | 0.5 |
 | Penyewaan | ✅ | ⬜ | ⬜ | 0.7 |
 | Tanda tangan elektronik | ✅ | ⬜ | ⬜ | 0.7 |
@@ -42,7 +42,7 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Biaya rata-rata dan FIFO, batch, rak, transfer, opname | ✅ | ✅ | ✅ |  |
 | Permintaan, RFQ, pesanan, penerimaan, pencocokan tiga arah | ✅ | ✅ | ✅ |  |
 | Titik pesan ulang dan saran | ✅ | ✅ | ✅ |  |
-| Nomor seri, biaya perolehan | ✅ | ✅ | ⬜ | 0.4 |
+| Nomor seri, biaya perolehan | ✅ | ✅ | ✅ | |
 | Varian, beberapa satuan per barang, tanggal kedaluwarsa | ✅ | ✅ | ⬜ | 0.6 |
 | Reservasi, picking, packing, putaway, kurir | ✅ | ✅ | ⬜ | 0.6 |
 | Layar barcode untuk petugas gudang | ✅ | 🔶 | ⬜ | Barcode tersimpan dan dipakai di kasir; 0.6 |
@@ -53,7 +53,7 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Fitur | Odoo | ERPNext | Bagus ERP | Rencana atau catatan |
 | --- | :-: | :-: | :-: | --- |
 | BOM, routing, perintah kerja, MRP, inspeksi | ✅ | ✅ | ✅ |  |
-| Penjadwalan kapasitas terbatas | ✅ | ✅ | ⬜ | 0.4 |
+| Penjadwalan kapasitas terbatas | ✅ | ✅ | ✅ | |
 | Kartu kerja dan layar lantai produksi, waktu henti | ✅ | ✅ | ⬜ | 0.6 |
 | Subkontrak, produk samping, pembongkaran | ✅ | ✅ | ⬜ | 0.6 |
 | Prakiraan dan jadwal induk produksi | ✅ | ✅ | 🔶 | Baru prakiraan permintaan; 0.6 |
@@ -87,7 +87,7 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | --- | :-: | :-: | :-: | --- |
 | Field kustom, tipe kustom, aturan persetujuan, dasbor dan laporan oleh pengguna | ✅ | ✅ | ✅ | Odoo: Studio |
 | Urut, filter, dan kelompokkan daftar per kolom | ✅ | ✅ | ✅ | 0.2 |
-| Tampilan tersimpan, kalender, perancang cetak | ✅ | ✅ | ⬜ | 0.4 |
+| Tampilan tersimpan, kalender, perancang cetak | ✅ | ✅ | ✅ | |
 | Otomasi alur kerja buatan pengguna | ✅ | ✅ | ✅ | Kanvas dengan cabang, perulangan, penantian, tugas orang, layanan web, dan webhook masuk; lihat [Alur kerja](workflows.md) |
 | Lampiran dan komentar | ✅ | ✅ | ✅ |  |
 | Manajemen dokumen, basis pengetahuan, spreadsheet | ✅ | 🔶 | ⬜ | 0.8 |

@@ -27,7 +27,7 @@ A workflow acts with the current rights of the person who published it last. Whe
 | | Stop | Ends the whole workflow |
 | People | Ask someone | A task with choices and optional questions, for user names, `role:Name` and `manager`, separated by commas, or a value such as `{user}`. `manager` is the manager, set under **Users**, of the person who started the run; for a run started by an event, of the person who made the record. One or all must answer. Reminders, a time to answer and escalation to someone else |
 | | Notify | A message in the ERP, and by e-mail for people who want that |
-| | Send email | To any address, with a report attached if you like |
+| | Send email | To any address, with the document as PDF or a report attached if you like |
 | Records | Find records, Create record, Change record | As the owner of the workflow, with its permissions |
 | | Submit, post or cancel | On a document. Approval limits still apply: approving stays with people |
 | | Make next document, Add comment, Attach report | Such as an invoice from a delivery |
