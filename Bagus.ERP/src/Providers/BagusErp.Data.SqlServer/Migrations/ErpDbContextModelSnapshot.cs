@@ -2864,6 +2864,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Attributes")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<string>("Barcode")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -2923,6 +2927,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<string>("TaxCode")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("TemplateId")
+                        .HasColumnType("binary(16)");
 
                     b.Property<byte[]>("TenantId")
                         .IsRequired()

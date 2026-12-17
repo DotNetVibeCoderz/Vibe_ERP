@@ -208,3 +208,20 @@ public class UnitTests(ErpFixture erp) : IClassFixture<ErpFixture>
         await Assert.ThrowsAsync<ValidationException>(() => erp.DraftAsync("sales-orders", new { partnerId = erp.Customer, lines = new[] { new { itemId = soap, qty = 1, unit = "PALLET" } } }));
     }
 }
+
+public class VariantTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task Variants_are_made_once_per_combination()
+    {
+        var shirt = await erp.MasterAsync("items", new { code = "KAOS", name = "Kaos", salesPrice = 80_000, category = "Pakaian" });
+        var made = await erp.Run<BagusErp.Inventory.Application.VariantService, List<string>>(v => v.MakeAsync(shirt, new Dictionary<string, string[]> { ["Ukuran"] = ["S", "M", "L"], ["Warna"] = ["Merah", "Biru"] }));
+        Assert.Equal(6, made.Count);
+        Assert.Contains("KAOS-M-BIRU", made);
+        var again = await erp.Run<BagusErp.Inventory.Application.VariantService, List<string>>(v => v.MakeAsync(shirt, new Dictionary<string, string[]> { ["Ukuran"] = ["S", "M", "L", "XL"], ["Warna"] = ["Merah", "Biru"] }));
+        Assert.Equal(["KAOS-XL-MERAH", "KAOS-XL-BIRU"], again);
+        var variant = await erp.As(erp.Admin, sp => sp.GetRequiredService<ErpDbContext>().Set<BagusErp.Inventory.Domain.Item>().SingleAsync(i => i.Code == "KAOS-M-BIRU"));
+        Assert.Equal((shirt, "Ukuran: M; Warna: Biru", 80_000m, "Pakaian"), (variant.TemplateId!.Value, variant.Attributes!, variant.SalesPrice, variant.Category!));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => erp.Run<BagusErp.Inventory.Application.VariantService, List<string>>(v => v.MakeAsync(variant.Id, new Dictionary<string, string[]> { ["X"] = ["1"] })));
+    }
+}

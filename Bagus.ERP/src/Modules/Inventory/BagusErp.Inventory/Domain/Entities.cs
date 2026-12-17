@@ -25,6 +25,10 @@ public sealed class Item : MasterEntity
     [Field("Reorder point", Order = 11)] public decimal ReorderPoint { get; set; }
     [Field("Reorder quantity", Order = 12)] public decimal ReorderQty { get; set; }
     [Field("Lead time (days)", Order = 13)] public int LeadTimeDays { get; set; } = 7;
+    /// <summary>The item this one is a variant of, such as a size or colour of a shirt.</summary>
+    [Field("Variant of", Order = 14, List = true, Ref = "items")] public Guid? TemplateId { get; set; }
+    /// <summary>What sets the variant apart, as "Size: L; Colour: Red".</summary>
+    [Field("Variant", Order = 15, List = true), MaxLength(256)] public string? Attributes { get; set; }
     /// <summary>The parts of a bundle, per unit of the bundle.</summary>
     public List<ItemComponent> Lines { get; set; } = [];
 }

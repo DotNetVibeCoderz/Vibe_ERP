@@ -108,6 +108,7 @@ public sealed class ItemRule(ErpDbContext db) : IRecordRule
         var i = (Item)record;
         if (i.SalesPrice < 0 || i.PurchasePrice < 0 || i.ReorderPoint < 0 || i.ReorderQty < 0 || i.LeadTimeDays < 0) throw new ValidationException("Prices and quantities cannot be negative.");
         if (i.TrackSerial && i.Type != ItemType.Stock) throw new ValidationException("Only stock items can have serial numbers.");
+        if (i.TemplateId == i.Id) throw new ValidationException("An item cannot be a variant of itself.");
         if (i.Type != ItemType.Bundle) i.Lines.Clear();
         else
         {

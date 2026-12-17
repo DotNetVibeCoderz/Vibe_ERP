@@ -1,0 +1,21 @@
+@using BagusErp.Inventory.Application
+@inherits ErpPage
+@if (Type != "items") { return; }
+<details class="card pad variant-panel">
+    <summary><b>@T("Make variants")</b></summary>
+    <p class="quiet">@T("One attribute per line, as Size: S, M, L. Every combination that does not exist yet becomes an item with the prices of this one.")</p>
+    <textarea class="code-area" style="min-height:90px" @bind="_text" aria-label="@T("Make variants")"></textarea>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="string.IsNullOrWhiteSpace(_text)" OnClick="MakeAsync">@T("Make variants")</MudButton>
+    @if (_made is { } m) { <p>@T("{0} variants made.", m.Count) @string.Join(", ", m.Take(20))</p> }
+</details>
+@code {
+    [Parameter] public string Type { get; set; } = "";
+    [Parameter] public Guid Id { get; set; }
+    private string? _text; private List<string>? _made;
+    private Task MakeAsync() => Ui.Try(async sp =>
+    {
+        var lists = (_text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(l => l.Split(':', 2)).Where(p => p.Length == 2)
+            .ToDictionary(p => p[0].Trim(), p => p[1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        _made = await sp.GetRequiredService<VariantService>().MakeAsync(Id, lists);
+    });
+}

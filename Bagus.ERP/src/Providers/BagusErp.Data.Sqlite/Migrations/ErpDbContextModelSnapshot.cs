@@ -2768,6 +2768,10 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Attributes")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Barcode")
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
@@ -2826,6 +2830,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                     b.Property<string>("TaxCode")
                         .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("TemplateId")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("TenantId")

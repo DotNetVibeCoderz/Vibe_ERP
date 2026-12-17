@@ -209,6 +209,19 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<string>(
+                name: "Attributes",
+                table: "items",
+                type: "character varying(256)",
+                maxLength: 256,
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "TemplateId",
+                table: "items",
+                type: "uuid",
+                nullable: true);
+
             migrationBuilder.AddColumn<DateOnly>(
                 name: "ExpiresOn",
                 table: "goods_receipts_lines",
@@ -477,6 +490,14 @@ namespace BagusErp.Data.PostgreSql.Migrations
             migrationBuilder.DropColumn(
                 name: "UnitFactor",
                 table: "purchase_invoices_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Attributes",
+                table: "items");
+
+            migrationBuilder.DropColumn(
+                name: "TemplateId",
+                table: "items");
 
             migrationBuilder.DropColumn(
                 name: "ExpiresOn",

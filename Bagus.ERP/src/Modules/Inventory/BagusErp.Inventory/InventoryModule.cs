@@ -19,7 +19,7 @@ public sealed class InventoryModule : IErpModule
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddScoped<IStockLedger, StockLedger>().AddScoped<InventoryQueries>().AddScoped<IItemCatalog>(sp => sp.GetRequiredService<InventoryQueries>()).AddScoped<IStockQueries>(sp => sp.GetRequiredService<InventoryQueries>());
-        s.AddDocumentHandler<StockTransfer, StockTransferHandler>().AddDocumentHandler<StockCount, StockCountHandler>().AddRecordRule<Item, ItemRule>().AddRecordRule<ItemUnit, ItemUnitRule>();
+        s.AddDocumentHandler<StockTransfer, StockTransferHandler>().AddDocumentHandler<StockCount, StockCountHandler>().AddRecordRule<Item, ItemRule>().AddRecordRule<ItemUnit, ItemUnitRule>().AddScoped<VariantService>();
         const string read = "inventory.reports.read";
         s.AddFunction<StockOnHandFunction>();
         s.AddReport<InventoryQueries>("stock-valuation", "Stock valuation", read, (r, f, t, c) => r.ValuationAsync(f, t, c));
@@ -36,5 +36,9 @@ public sealed class InventoryModule : IErpModule
         m.Entity<StockLayer>(b => { b.ToTable("stock_layers"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId, x.Remaining }); b.HasIndex(x => x.MoveId); });
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder r) => r.MapGet("/inventory/levels", (IStockQueries q, ErpContext c, Guid? warehouseId, CancellationToken ct) => { c.Require("inventory.reports.read"); return q.LevelsAsync(warehouseId, ct); }).WithTags("Inventory").WithSummary("Current stock per item and warehouse");
+    public void MapEndpoints(IEndpointRouteBuilder r)
+    {
+        r.MapGet("/inventory/levels", (IStockQueries q, ErpContext c, Guid? warehouseId, CancellationToken ct) => { c.Require("inventory.reports.read"); return q.LevelsAsync(warehouseId, ct); }).WithTags("Inventory").WithSummary("Current stock per item and warehouse");
+        r.MapPost("/inventory/items/{id:guid}/variants", async (VariantService v, Guid id, Dictionary<string, string[]> attributes, CancellationToken ct) => new { Made = await v.MakeAsync(id, attributes, ct) }).WithTags("Inventory").WithSummary("Make the variants of an item from lists of values");
+    }
 }
