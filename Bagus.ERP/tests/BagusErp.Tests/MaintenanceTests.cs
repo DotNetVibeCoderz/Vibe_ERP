@@ -116,3 +116,27 @@ public class EngineeringTests(ErpFixture erp) : IClassFixture<ErpFixture>
         Assert.Equal(40m, plan.Single(r => r.ItemId == pine).Demand); // 10 tables of 4 pine each
     }
 }
+
+public class ShopFloorTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task A_released_order_shows_its_operations_in_order_and_records_the_time()
+    {
+        var saw = await erp.MasterAsync("work-centers", new { code = "WC-SAW", name = "Gergaji", hourlyRate = 50_000 });
+        var paint = await erp.MasterAsync("work-centers", new { code = "WC-PAINT", name = "Cat", hourlyRate = 40_000 });
+        var routing = await erp.MasterAsync("routings", new { code = "RT-SF", name = "Rak", lines = new object[] { new { operation = "Potong", workCenterId = saw, setupHours = 1, hoursPerUnit = 0.5 }, new { operation = "Cat", workCenterId = paint, hoursPerUnit = 0.25 } } });
+        var shelf = await erp.MasterAsync("items", new { code = "SF-SHELF", name = "Rak", purchasePrice = 1 });
+        var bom = await erp.MasterAsync("boms", new { code = "BOM-SF", name = "Rak", itemId = shelf, routingId = routing, lines = new[] { new { itemId = erp.Item, qty = 1 } } });
+        var wo = await erp.DraftAsync("work-orders", new { bomId = bom, qty = 4, warehouseId = erp.Warehouse });
+        await erp.ActAsync("work-orders", wo, DocumentAction.Submit);
+        var s = erp.Services; // the service runs as the admin
+        var cut = (await erp.Run<BagusErp.Manufacturing.Application.ShopFloorService, List<BagusErp.Manufacturing.Application.JobView>>(f => f.CardsAsync(saw))).Single();
+        var painting = (await erp.Run<BagusErp.Manufacturing.Application.ShopFloorService, List<BagusErp.Manufacturing.Application.JobView>>(f => f.CardsAsync(paint))).Single();
+        Assert.Equal((3m, true, false, "Rak"), (cut.PlannedHours, cut.Ready, painting.Ready, cut.Item));
+        await erp.Run<BagusErp.Manufacturing.Application.ShopFloorService>(f => f.StartAsync(cut.Id));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => erp.Run<BagusErp.Manufacturing.Application.ShopFloorService>(f => f.StartAsync(cut.Id)));
+        await erp.Run<BagusErp.Manufacturing.Application.ShopFloorService>(f => f.DoneAsync(cut.Id, 4));
+        Assert.Empty(await erp.Run<BagusErp.Manufacturing.Application.ShopFloorService, List<BagusErp.Manufacturing.Application.JobView>>(f => f.CardsAsync(saw)));
+        Assert.True((await erp.Run<BagusErp.Manufacturing.Application.ShopFloorService, List<BagusErp.Manufacturing.Application.JobView>>(f => f.CardsAsync(paint))).Single().Ready);
+    }
+}

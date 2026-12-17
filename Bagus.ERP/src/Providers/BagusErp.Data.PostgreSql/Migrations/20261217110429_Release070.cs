@@ -93,6 +93,38 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "job_cards",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    WorkOrderId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Operation = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    WorkCenterId = table.Column<Guid>(type: "uuid", nullable: false),
+                    State = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    PlannedHours = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Hours = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    QtyDone = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Operator = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    RunningSince = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    Step = table.Column<int>(type: "integer", nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    Code = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_job_cards", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "production_plans",
                 columns: table => new
                 {
@@ -163,6 +195,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_job_cards_TenantId_CompanyId_Code",
+                table: "job_cards",
+                columns: new[] { "TenantId", "CompanyId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_production_plans_TenantId_Code",
                 table: "production_plans",
                 columns: new[] { "TenantId", "Code" },
@@ -174,6 +212,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
         {
             migrationBuilder.DropTable(
                 name: "engineering_changes_lines");
+
+            migrationBuilder.DropTable(
+                name: "job_cards");
 
             migrationBuilder.DropTable(
                 name: "production_plans");

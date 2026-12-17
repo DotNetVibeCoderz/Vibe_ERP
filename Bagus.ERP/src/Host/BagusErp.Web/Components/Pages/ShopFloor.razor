@@ -1,0 +1,40 @@
+@page "/shop-floor"
+@using BagusErp.Manufacturing.Application
+@using BagusErp.Manufacturing.Domain
+@inherits ErpPage
+@implements IDisposable
+<PageTitle>@T("Shop floor") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Shop floor")</h1><span class="grow"></span><div style="width:280px"><RefPicker Type="work-centers" Label="@T("Work center")" Value="@_center" ValueChanged="ChooseAsync" /></div></div>
+<p class="lead">@T("Operations of released work orders at this work center. Start one when you begin and mark it done with the good quantity.")</p>
+@if (_center is not null && _cards.Count == 0) { <div class="empty"><p>@T("Nothing waits here.")</p></div> }
+<div class="job-cards">
+    @foreach (var c in _cards)
+    {
+        <section class="card pad job @c.State.ToString().ToLowerInvariant() @(c.Ready ? "" : "blocked")">
+            <header><b>@c.WorkOrder</b> <span class="chip">@T(c.State.ToString())</span></header>
+            <h2>@c.Operation</h2>
+            <p class="quiet">@c.Item @T("Qty") @Ui.Cell(c.Qty) · @T("{0} of {1} hours", c.Hours.ToString("0.##"), c.PlannedHours.ToString("0.##"))@(c.Operator is null ? "" : $" · {c.Operator}")</p>
+            @if (!c.Ready) { <p class="quiet">@T("Waits for the operation before it.")</p> }
+            else if (Ui.Can(ShopFloorService.Use))
+            {
+                <div class="actions">
+                    @if (c.State != JobState.Running) { <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => ActAsync(s => s.StartAsync(c.Id))">@T("Start")</MudButton> }
+                    else
+                    {
+                        <MudButton Variant="Variant.Outlined" OnClick="() => ActAsync(s => s.PauseAsync(c.Id))">@T("Pause")</MudButton>
+                        <MudNumericField T="decimal" @bind-Value="_qty[c.Id]" Label="@T("Good qty")" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons Style="max-width:120px" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="() => ActAsync(s => s.DoneAsync(c.Id, _qty.GetValueOrDefault(c.Id, c.Qty)))">@T("Done")</MudButton>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+@code {
+    private string? _center; private List<JobView> _cards = []; private readonly Dictionary<Guid, decimal> _qty = []; private Timer? _timer;
+    protected override void OnInitialized() => _timer = new Timer(_ => InvokeAsync(async () => { if (_center is not null) { await LoadAsync(); StateHasChanged(); } }), null, 60_000, 60_000);
+    private Task ChooseAsync(string? id) { _center = id; return LoadAsync(); }
+    private Task LoadAsync() => _center is null ? Task.CompletedTask : Ui.Try(async sp => { _cards = await sp.GetRequiredService<ShopFloorService>().CardsAsync(Guid.Parse(_center)); foreach (var c in _cards) _qty.TryAdd(c.Id, c.Qty); });
+    private async Task ActAsync(Func<ShopFloorService, Task> act) { if (await Ui.Try(sp => act(sp.GetRequiredService<ShopFloorService>()))) await LoadAsync(); }
+    public void Dispose() => _timer?.Dispose();
+}

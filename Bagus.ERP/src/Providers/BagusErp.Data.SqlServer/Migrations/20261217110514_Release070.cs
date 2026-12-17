@@ -93,6 +93,38 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "job_cards",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    WorkOrderId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Operation = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    WorkCenterId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    State = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    PlannedHours = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    Hours = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    QtyDone = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    Operator = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    RunningSince = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Step = table.Column<int>(type: "int", nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_job_cards", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "production_plans",
                 columns: table => new
                 {
@@ -163,6 +195,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_job_cards_TenantId_CompanyId_Code",
+                table: "job_cards",
+                columns: new[] { "TenantId", "CompanyId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_production_plans_TenantId_Code",
                 table: "production_plans",
                 columns: new[] { "TenantId", "Code" },
@@ -174,6 +212,9 @@ namespace BagusErp.Data.SqlServer.Migrations
         {
             migrationBuilder.DropTable(
                 name: "engineering_changes_lines");
+
+            migrationBuilder.DropTable(
+                name: "job_cards");
 
             migrationBuilder.DropTable(
                 name: "production_plans");
