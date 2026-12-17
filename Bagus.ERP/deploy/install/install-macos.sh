@@ -41,7 +41,8 @@ done
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31mError:\033[0m %s\n' "$*" >&2; exit 1; }
-random() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c "$1" || true; }
+# A finite source: reading /dev/urandom until head closes the pipe can run forever where SIGPIPE is ignored.
+random() { openssl rand -base64 48 | LC_ALL=C tr -dc 'A-Za-z0-9' | cut -c1-"$1"; }
 [ "$(id -u)" = 0 ] || die "Run as root, for example with sudo."
 OWNER=${SUDO_USER:-}
 [ -n "$OWNER" ] && [ "$OWNER" != root ] || die "Run with sudo from your own account: the service runs as that user."

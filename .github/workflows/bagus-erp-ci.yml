@@ -203,6 +203,7 @@ jobs:
           sudo bash deploy/install/install-linux.sh --uninstall --purge
       - name: macOS, demo
         if: runner.os == 'macOS'
+        timeout-minutes: 25
         run: |
           sudo bash deploy/install/install-macos.sh --package "$RUNNER_TEMP/host.zip" --demo
           curl -sf http://127.0.0.1:5080/login | grep -q Bagus
@@ -262,6 +263,7 @@ jobs:
           test ! -e "$HOME/.local/bin/bagus-toolbox"
       - name: macOS disk images
         if: runner.os == 'macOS'
+        timeout-minutes: 25
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
           out="$RUNNER_TEMP/toolbox"
