@@ -119,9 +119,20 @@ public sealed class BagusModel : NotifyPropertyChangedObject
         finally { Busy = false; }
     }
 
-    private static void Fill(ObservableList<Row> list, IEnumerable<Row> rows) { list.Clear(); list.AddRange(rows); }
+    // A materialised list: AddRange of an enumerable counts and copies separately, which failed for long lists.
+    private static void Fill(ObservableList<Row> list, IEnumerable<Row> rows) { var all = rows.ToList(); list.Clear(); foreach (var r in all) list.Add(r); }
+
+    // The window loads when it opens, and Refresh can start another load meanwhile; both fill the same lists.
+    private readonly SemaphoreSlim _loading = new(1, 1);
 
     public async Task LoadAsync(CancellationToken ct)
+    {
+        await _loading.WaitAsync(ct);
+        try { await LoadOnceAsync(ct); }
+        finally { _loading.Release(); }
+    }
+
+    private async Task LoadOnceAsync(CancellationToken ct)
     {
         var active = _sites.Active;
         Fill(Sites, _sites.All.Select(s => new Row { Key = s.Id, Title = s.Name, Detail = s.Url }));
