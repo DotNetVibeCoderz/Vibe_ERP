@@ -73,6 +73,10 @@ public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalc
         var unpaid = (await db.Set<LeaveRequest>().AsNoTracking().Where(l => l.Status == DocumentStatus.Posted && l.Type == LeaveType.Unpaid && l.From <= to && l.To >= from).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
         var history = (await db.Set<PayrollRun>().AsNoTracking().Where(p => p.Year == year && p.Month < month && p.Status == DocumentStatus.Posted).SelectMany(p => p.Lines).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
         var workDays = WorkCalendar.WorkingDays(from, to);
+        var ids = employees.Select(e => e.Id).ToArray();
+        var components = await db.Set<PayComponent>().AsNoTracking().ToDictionaryAsync(c => c.Id, ct);
+        var pay = (await db.Set<EmployeePay>().AsNoTracking().Where(p => p.Active && ids.Contains(p.EmployeeId) && (p.From == null || p.From <= to) && (p.To == null || p.To >= from)).ToListAsync(ct)).ToLookup(p => p.EmployeeId);
+        var loans = (await db.Set<EmployeeLoan>().AsNoTracking().Where(l => l.Status == DocumentStatus.Posted && l.Repaid < l.Amount && ids.Contains(l.EmployeeId)).OrderBy(l => l.Id).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
         run.Lines.Clear();
         foreach (var e in employees)
         {
@@ -87,12 +91,21 @@ public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalc
                 Overtime = Money.Round(overtime[e.Id].Sum(o => WorkCalendar.OvertimePay(wage, o.Overtime)), 0), Deduction = Money.Round(wage * absent / workDays, 0)
             };
             var startOfWork = e.JoinedOn > januari ? e.JoinedOn : januari;
+            // THR: a month's wage after twelve months of service, a share for each whole month before; nothing in the first month.
+            var service = (to.Year - e.JoinedOn.Year) * 12 + to.Month - e.JoinedOn.Month - (to.Day < e.JoinedOn.Day ? 1 : 0);
+            line.Thr = run.PayThr && service >= 1 ? Money.Round(wage * Math.Min(service, 12) / 12, 0) : 0;
+            var mine = pay[e.Id].Where(p => components.ContainsKey(p.ComponentId)).ToList();
+            var taxablePay = mine.Where(p => components[p.ComponentId] is { Kind: PayKind.Earning, Taxable: true }).Sum(p => p.Amount);
+            var freePay = mine.Where(p => components[p.ComponentId] is { Kind: PayKind.Earning, Taxable: false }).Sum(p => p.Amount);
+            line.OtherPay = taxablePay + freePay;
+            line.LoanRepaid = loans[e.Id].Sum(l => Math.Min(l.Instalment, l.Amount - l.Repaid));
+            line.NetDeductions = mine.Where(p => components[p.ComponentId].Kind == PayKind.Deduction).Sum(p => p.Amount) + line.LoanRepaid;
             var r = await calculator.CalculateAsync(new(line.BaseSalary, line.Allowance, line.Overtime, line.Deduction, e.TaxStatus, to, month == 12 || (e.LeftOn >= from && e.LeftOn <= to), month - startOfWork.Month + 1,
-                history[e.Id].Sum(h => h.TaxableGross), history[e.Id].Sum(h => h.Tax), history[e.Id].Sum(h => h.DeductiblePension), !string.IsNullOrWhiteSpace(e.TaxId) || !string.IsNullOrWhiteSpace(e.NationalId)), ct);
-            (line.EmployeeBpjs, line.EmployerBpjs, line.Tax, line.Net, line.TaxableGross, line.DeductiblePension) = (r.EmployeeBpjs, r.EmployerBpjs, r.IncomeTax, r.NetPay, r.TaxableGross, r.DeductiblePension);
+                history[e.Id].Sum(h => h.TaxableGross), history[e.Id].Sum(h => h.Tax), history[e.Id].Sum(h => h.DeductiblePension), !string.IsNullOrWhiteSpace(e.TaxId) || !string.IsNullOrWhiteSpace(e.NationalId), line.Thr + taxablePay), ct);
+            (line.EmployeeBpjs, line.EmployerBpjs, line.Tax, line.Net, line.TaxableGross, line.DeductiblePension) = (r.EmployeeBpjs, r.EmployerBpjs, r.IncomeTax, r.NetPay + freePay - line.NetDeductions, r.TaxableGross, r.DeductiblePension);
             run.Lines.Add(line);
         }
-        run.Gross = run.Lines.Sum(l => l.BaseSalary + l.Allowance + l.Overtime - l.Deduction);
+        run.Gross = run.Lines.Sum(l => l.BaseSalary + l.Allowance + l.Overtime + l.Thr + l.OtherPay - l.Deduction);
         run.Tax = run.Lines.Sum(l => l.Tax);
         run.Net = run.Lines.Sum(l => l.Net);
     }
@@ -107,13 +120,39 @@ public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalc
         // The costs per cost center of the employees; the debts are one amount each.
         var lines = run.Lines.GroupBy(l => centers.GetValueOrDefault(l.EmployeeId)).SelectMany(g => new PostingLine[]
         {
-            new(AccountKeys.SalaryExpense, g.Sum(l => l.BaseSalary + l.Allowance + l.Overtime - l.Deduction), CostCenterId: g.Key), new(AccountKeys.BpjsExpense, g.Sum(l => l.EmployerBpjs), CostCenterId: g.Key)
+            new(AccountKeys.SalaryExpense, g.Sum(l => l.BaseSalary + l.Allowance + l.Overtime + l.Thr + l.OtherPay - l.Deduction), CostCenterId: g.Key), new(AccountKeys.BpjsExpense, g.Sum(l => l.EmployerBpjs), CostCenterId: g.Key)
         }).ToList();
-        lines.AddRange([new(AccountKeys.BpjsPayable, -(employee + employer)), new(AccountKeys.Pph21Payable, -run.Tax), new(AccountKeys.SalaryPayable, -run.Net)]);
+        var repaid = run.Lines.Sum(l => l.LoanRepaid);
+        // Deduction components go to the salary account as recoveries; loan instalments reduce what the employees owe.
+        lines.AddRange([new(AccountKeys.BpjsPayable, -(employee + employer)), new(AccountKeys.Pph21Payable, -run.Tax), new(AccountKeys.SalaryPayable, -run.Net), new(AccountKeys.EmployeeLoan, -repaid),
+            new(AccountKeys.SalaryExpense, -(run.Lines.Sum(l => l.NetDeductions) - repaid))]);
+        await RepayAsync(run, 1, ct);
         await ledger.PostAsync(new("payrolls", run.Id, run.DocNo, new DateOnly(run.Year, run.Month, 1).AddMonths(1).AddDays(-1), $"Payroll {run.Year}-{run.Month:00}", lines), ct);
     }
 
-    protected override Task CancelAsync(PayrollRun run, CancellationToken ct) => ledger.ReverseAsync("payrolls", run.Id, db.Today, ct);
+    protected override async Task CancelAsync(PayrollRun run, CancellationToken ct)
+    {
+        await RepayAsync(run, -1, ct);
+        await ledger.ReverseAsync("payrolls", run.Id, db.Today, ct);
+    }
+
+    /// <summary>Spreads the instalments of each line over the employee's open loans, oldest first.</summary>
+    private async Task RepayAsync(PayrollRun run, int sign, CancellationToken ct)
+    {
+        foreach (var l in run.Lines.Where(l => l.LoanRepaid > 0))
+        {
+            var employee = l.EmployeeId;
+            var loans = await db.Set<EmployeeLoan>().Where(x => x.EmployeeId == employee && x.Status == DocumentStatus.Posted).OrderBy(x => sign > 0 ? x.Id : Guid.Empty).ToListAsync(ct);
+            var left = l.LoanRepaid;
+            foreach (var x in sign > 0 ? loans : Enumerable.Reverse(loans))
+            {
+                var take = sign > 0 ? Math.Min(left, x.Amount - x.Repaid) : Math.Min(left, x.Repaid);
+                x.Repaid += sign * take;
+                left -= take;
+                if (left <= 0) break;
+            }
+        }
+    }
 }
 
 public sealed class HrQueries(ErpDbContext db, ErpContext ctx)
@@ -151,7 +190,7 @@ public sealed class HrModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
-        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddDocumentHandler<CashAdvance, Application.CashAdvanceHandler>().AddDocumentHandler<ExpenseClaim, Application.ExpenseClaimHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
+        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddDocumentHandler<EmployeeLoan, Application.EmployeeLoanHandler>().AddDocumentHandler<CashAdvance, Application.CashAdvanceHandler>().AddDocumentHandler<ExpenseClaim, Application.ExpenseClaimHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
         s.AddDashboard<HrQueries>("hr", "Human resources", "hr.reports.read", 60, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }
 }

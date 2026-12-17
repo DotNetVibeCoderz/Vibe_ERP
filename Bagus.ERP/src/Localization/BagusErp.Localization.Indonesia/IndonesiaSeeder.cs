@@ -13,7 +13,7 @@ public sealed class IndonesiaSeeder(EntityService entities) : IDataSeeder
 
     private static readonly string[] Accounts =
     [
-        "1110|Kas|Asset|cash||cash", "1120|Bank BCA|Asset|bank||cash", "1121|Bank Mandiri|Asset|||cash", "1210|Piutang usaha|Asset|receivable", "1240|Uang muka karyawan|Asset|employee-advance", "1220|Uang muka pembelian|Asset|vendor-advance",
+        "1110|Kas|Asset|cash||cash", "1120|Bank BCA|Asset|bank||cash", "1121|Bank Mandiri|Asset|||cash", "1210|Piutang usaha|Asset|receivable", "1240|Uang muka karyawan|Asset|employee-advance", "1250|Piutang pinjaman karyawan|Asset|employee-loan", "1220|Uang muka pembelian|Asset|vendor-advance",
         "1310|Persediaan|Asset|inventory", "1320|Barang dalam proses|Asset|wip", "1410|PPN masukan|Asset|vat-in", "1420|PPh dibayar di muka|Asset|wht-prepaid", "1430|Biaya dibayar di muka|Asset|prepaid-expense",
         "1510|Peralatan dan mesin|Asset||Investing", "1511|Akumulasi penyusutan peralatan|Asset||Investing", "1520|Kendaraan|Asset||Investing", "1521|Akumulasi penyusutan kendaraan|Asset||Investing",
         "2110|Utang usaha|Liability|payable", "2120|Barang diterima belum difaktur|Liability|grni", "2130|Uang muka pelanggan|Liability|customer-advance", "2210|PPN keluaran|Liability|vat-out",

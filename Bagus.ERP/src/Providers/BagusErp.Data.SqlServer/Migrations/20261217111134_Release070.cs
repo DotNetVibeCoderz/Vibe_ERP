@@ -44,6 +44,49 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "nvarchar(max)",
                 nullable: true);
 
+            migrationBuilder.AddColumn<decimal>(
+                name: "LoanRepaid",
+                table: "payrolls_lines",
+                type: "decimal(19,4)",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "NetDeductions",
+                table: "payrolls_lines",
+                type: "decimal(19,4)",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "OtherPay",
+                table: "payrolls_lines",
+                type: "decimal(19,4)",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "Thr",
+                table: "payrolls_lines",
+                type: "decimal(19,4)",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "PayThr",
+                table: "payrolls",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
+
             migrationBuilder.AddColumn<bool>(
                 name: "DropShip",
                 table: "deliveries",
@@ -57,6 +100,68 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "int",
                 nullable: false,
                 defaultValue: 0);
+
+            migrationBuilder.CreateTable(
+                name: "employee_loans",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    EmployeeId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Amount = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    Instalment = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    CashAccountId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Repaid = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    DocNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "date", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    BranchId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedByUserId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PostedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SourceType = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    SourceId = table.Column<byte[]>(type: "binary(16)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_employee_loans", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "employee_pay",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    EmployeeId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    ComponentId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Amount = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    From = table.Column<DateOnly>(type: "date", nullable: true),
+                    To = table.Column<DateOnly>(type: "date", nullable: true),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_employee_pay", x => x.Id);
+                });
 
             migrationBuilder.CreateTable(
                 name: "engineering_changes",
@@ -125,6 +230,29 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "pay_components",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Kind = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    Taxable = table.Column<bool>(type: "bit", nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_pay_components", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "production_plans",
                 columns: table => new
                 {
@@ -174,6 +302,28 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_employee_loans_SourceId",
+                table: "employee_loans",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_employee_loans_TenantId_CompanyId_DocNo",
+                table: "employee_loans",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_employee_loans_TenantId_CompanyId_Status_Date",
+                table: "employee_loans",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_employee_pay_TenantId_Code",
+                table: "employee_pay",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_engineering_changes_SourceId",
                 table: "engineering_changes",
                 column: "SourceId");
@@ -201,6 +351,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_pay_components_TenantId_Code",
+                table: "pay_components",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_production_plans_TenantId_Code",
                 table: "production_plans",
                 columns: new[] { "TenantId", "Code" },
@@ -211,10 +367,19 @@ namespace BagusErp.Data.SqlServer.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "employee_loans");
+
+            migrationBuilder.DropTable(
+                name: "employee_pay");
+
+            migrationBuilder.DropTable(
                 name: "engineering_changes_lines");
 
             migrationBuilder.DropTable(
                 name: "job_cards");
+
+            migrationBuilder.DropTable(
+                name: "pay_components");
 
             migrationBuilder.DropTable(
                 name: "production_plans");
@@ -241,6 +406,26 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.DropColumn(
                 name: "ShipTo",
                 table: "purchase_orders");
+
+            migrationBuilder.DropColumn(
+                name: "LoanRepaid",
+                table: "payrolls_lines");
+
+            migrationBuilder.DropColumn(
+                name: "NetDeductions",
+                table: "payrolls_lines");
+
+            migrationBuilder.DropColumn(
+                name: "OtherPay",
+                table: "payrolls_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Thr",
+                table: "payrolls_lines");
+
+            migrationBuilder.DropColumn(
+                name: "PayThr",
+                table: "payrolls");
 
             migrationBuilder.DropColumn(
                 name: "DropShip",

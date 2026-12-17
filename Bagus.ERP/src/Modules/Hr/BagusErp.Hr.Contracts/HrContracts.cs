@@ -5,8 +5,9 @@ namespace BagusErp.Hr.Contracts;
 /// <param name="YearToDateGross">Taxable gross already paid this year, excluding this month.</param>
 /// <param name="YearToDateTax">PPh 21 already withheld this year.</param>
 /// <param name="YearToDatePension">Deductible pension contributions already paid this year.</param>
+/// <param name="OtherIncome">Taxable pay beyond salary and overtime, such as THR and taxable pay components. It is not part of the BPJS wage.</param>
 public sealed record PayrollInput(decimal BaseSalary, decimal Allowance, decimal Overtime, decimal OtherDeduction, string TaxStatus, DateOnly Date,
-    bool IsFinalMonth, int MonthsWorked, decimal YearToDateGross, decimal YearToDateTax, decimal YearToDatePension, bool HasTaxId = true);
+    bool IsFinalMonth, int MonthsWorked, decimal YearToDateGross, decimal YearToDateTax, decimal YearToDatePension, bool HasTaxId = true, decimal OtherIncome = 0);
 
 public sealed record PayrollResult(decimal Gross, decimal TaxableGross, decimal EmployeeBpjs, decimal EmployerBpjs, decimal DeductiblePension, decimal IncomeTax, decimal NetPay);
 

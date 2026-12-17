@@ -50,7 +50,7 @@ public sealed class PayrollCalculator(ITaxTables tables, ParameterService parame
         var deductible = Pct(wage, r.JhtEmployee) + Pct(pension, r.JpEmployee);
         var employee = Pct(health, r.HealthEmployee) + deductible;
         var employer = healthEmployer + accident + death + Pct(wage, r.JhtEmployer) + Pct(pension, r.JpEmployer);
-        var gross = wage + i.Overtime - i.OtherDeduction;
+        var gross = wage + i.Overtime + i.OtherIncome - i.OtherDeduction;
         // Health, accident and death premiums paid by the employer are taxable income; JHT and JP are not.
         var taxable = gross + healthEmployer + accident + death;
         var factor = i.HasTaxId ? 1 : 1 + rules.NoTaxIdSurcharge / 100;

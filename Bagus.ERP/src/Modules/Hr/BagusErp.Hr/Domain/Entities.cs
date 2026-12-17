@@ -57,9 +57,45 @@ public sealed class LeaveRequest : Document
     [Field("Working days", Order = 5, List = true, ReadOnly = true)] public int Days { get; set; }
 }
 
+public enum PayKind { Earning, Deduction }
+
+/// <summary>A kind of pay beyond the salary: a transport allowance, a cooperative deduction.</summary>
+[ErpType("pay-components", "Pay components", Icon = "Payments")]
+public sealed class PayComponent : MasterEntity
+{
+    [Field("Kind", Order = 1, List = true)] public PayKind Kind { get; set; }
+    /// <summary>Earnings only: counts for PPh 21. Deductions are always taken from the net pay.</summary>
+    [Field("Taxable", Order = 2, List = true)] public bool Taxable { get; set; } = true;
+}
+
+/// <summary>A pay component of one employee, for a period.</summary>
+[ErpType("employee-pay", "Employee pay components", Icon = "PriceChange")]
+public sealed class EmployeePay : MasterEntity
+{
+    [Field("Employee", Order = 1, List = true, Required = true, Ref = "employees")] public Guid EmployeeId { get; set; }
+    [Field("Component", Order = 2, List = true, Required = true, Ref = "pay-components")] public Guid ComponentId { get; set; }
+    [Field("Monthly amount", Order = 3, List = true, Permission = Employee.Sensitive)] public decimal Amount { get; set; }
+    [Field("From", Order = 4, List = true)] public DateOnly? From { get; set; }
+    [Field("To", Order = 5, List = true)] public DateOnly? To { get; set; }
+}
+
+/// <summary>Money lent to an employee and paid back by deductions from the salary.</summary>
+[ErpType("employee-loans", "Employee loans", Prefix = "ELN", Icon = "Handshake")]
+public sealed class EmployeeLoan : Document
+{
+    [Field("Employee", Order = 1, List = true, Required = true, Ref = "employees")] public Guid EmployeeId { get; set; }
+    [Field("Amount", Order = 2, List = true, Required = true)] public decimal Amount { get; set; }
+    [Field("Monthly deduction", Order = 3, List = true, Required = true)] public decimal Instalment { get; set; }
+    [Field("Paid from", Order = 4, Required = true, Ref = "accounts")] public Guid CashAccountId { get; set; }
+    [Field("Repaid", Order = 100, List = true, ReadOnly = true)] public decimal Repaid { get; set; }
+    public override decimal ApprovalAmount => Amount;
+}
+
 [ErpType("payrolls", "Payroll runs", Prefix = "PRL", Icon = "RequestPage")]
 public sealed class PayrollRun : Document
 {
+    /// <summary>Pays the religious holiday allowance (THR) with this month: a month's wage after a year of service, a share of it before.</summary>
+    [Field("With THR", Order = 3, List = true)] public bool PayThr { get; set; }
     [Field("Year", Order = 1, List = true)] public int Year { get; set; } = ErpClock.DefaultToday.Year;
     [Field("Month", Order = 2, List = true)] public int Month { get; set; } = ErpClock.DefaultToday.Month;
     [Field("Gross", Order = 100, List = true, ReadOnly = true)] public decimal Gross { get; set; }
@@ -76,6 +112,11 @@ public sealed class PayrollLine : DocumentLine
     [Field("Allowance", Order = 3, ReadOnly = true)] public decimal Allowance { get; set; }
     [Field("Overtime", Order = 4, ReadOnly = true)] public decimal Overtime { get; set; }
     [Field("Deduction", Order = 5, ReadOnly = true)] public decimal Deduction { get; set; }
+    [Field("THR", Order = 5, ReadOnly = true)] public decimal Thr { get; set; }
+    [Field("Other pay", Order = 5, ReadOnly = true)] public decimal OtherPay { get; set; }
+    /// <summary>Taken from the net pay: deduction components and loan instalments.</summary>
+    [Field("Deducted from net", Order = 5, ReadOnly = true)] public decimal NetDeductions { get; set; }
+    [Field("Loan repaid", Order = 5, ReadOnly = true)] public decimal LoanRepaid { get; set; }
     [Field("BPJS employee", Order = 6, ReadOnly = true)] public decimal EmployeeBpjs { get; set; }
     [Field("BPJS employer", Order = 7, ReadOnly = true)] public decimal EmployerBpjs { get; set; }
     [Field("Income tax (PPh 21)", Order = 8, ReadOnly = true)] public decimal Tax { get; set; }
