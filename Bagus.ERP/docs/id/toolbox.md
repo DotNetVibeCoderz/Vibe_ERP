@@ -4,6 +4,8 @@ Bagus Toolbox adalah aplikasi desktop untuk orang yang merawat server Bagus ERP.
 
 Pekerjaan yang sama bisa dilakukan di baris perintah dengan `bagus` (lihat [di bawah](#di-baris-perintah)), untuk skrip dan untuk server tanpa layar.
 
+![Ringkasan dengan skor kesehatan dan temuan](../images/toolbox-overview-id.png)
+
 ## Pemasangan
 
 Unduh dari [rilis terbaru](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/latest). Program membawa .NET sendiri; tidak perlu memasang yang lain.
@@ -43,6 +45,8 @@ Semua yang disimpan toolbox (server, riwayat, cadangan, setelan) ada di `%APPDAT
 
 **Log** mengelompokkan log per pesan, dengan angka, id, dan nilai dalam tanda kutip dibuang, sehingga masalah yang sama muncul sekali beserta seberapa sering terjadi. Log juga menghitung login Bagus ERP yang ditolak dan login SSH yang gagal per alamat.
 
+![Log yang dikelompokkan per masalah](../images/toolbox-logs-id.png)
+
 ## Perbaikan
 
 Temuan yang bisa diperbaiki toolbox punya tombol **Perbaiki**. Toolbox lebih dulu menampilkan apa yang akan dilakukan; tidak ada yang berubah sampai Anda memilih **Jalankan**.
@@ -58,11 +62,15 @@ Temuan yang bisa diperbaiki toolbox punya tombol **Perbaiki**. Toolbox lebih dul
 | `update-runtime` | Memasang runtime ASP.NET Core 10 terbaru dengan skrip Microsoft lalu menjalankan ulang | Sedang |
 | `harden-ssh` | Root hanya dengan kunci, tanpa kata sandi. Hanya ditawarkan bila sambungan ini memakai kunci, agar Anda tidak terkunci di luar; `sshd -t` memeriksa konfigurasi sebelum SSH dimuat ulang | Tinggi |
 
+![Temuan keamanan dan perbaikan yang dikenal toolbox](../images/toolbox-security-id.png)
+
 ## Tanya AI
 
 Toolbox memakai [Microsoft.Extensions.AI](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) dengan layanan apa pun yang kompatibel dengan OpenAI: OpenAI, Azure OpenAI, atau model di mesin Anda sendiri (Ollama, LM Studio). Isi alamat (kosong untuk OpenAI), model, dan kuncinya.
 
 **Analisis pemeriksaan terakhir** mengirim temuan, pembacaan, dan log yang sudah dikelompokkan, lalu menerima ringkasan, kemungkinan penyebab beserta buktinya, dan langkah yang perlu dilakukan. Sebelum dikirim, kata sandi, kunci, token, connection string, alamat email, dan rahasia panjang disamarkan. Model hanya boleh menunjuk perbaikan dari tabel di atas; selain itu dibuang, dan setiap perbaikan tetap meminta persetujuan sebelum berjalan.
+
+![Analisis oleh model AI](../images/toolbox-ai-id.png)
 
 ## Cadangan dan pemulihan
 
@@ -77,6 +85,8 @@ Dengan kata sandi, berkas menjadi `.bagusbackup`: AES-256 dengan kunci dari PBKD
 
 **Pulihkan** mengembalikan basis data, kunci, dan berkas, lalu menjalankan layanan. Setelan server tetap; *ambil juga setelan bisnis* membawa setelan perusahaan dari cadangan, tetapi tidak pernah alamat, port, atau sambungan basis data.
 
+![Cadangan dan pemulihan](../images/toolbox-backup-id.png)
+
 ## Pindah ke server baru
 
 **Pindah server** menyiapkan Bagus ERP di server lain dengan data server ini:
@@ -90,6 +100,8 @@ Dengan kata sandi, berkas menjadi `.bagusbackup`: AES-256 dengan kunci dari PBKD
 Basis data di server baru berjenis sama seperti sekarang, PostgreSQL baru yang dipasang skrip, atau basis data yang sudah ada lewat connection string. Dengan nama publik, Linux mendapat HTTPS dengan Caddy. Server lama tetap berjalan sampai Anda mematikannya.
 
 **Salin data saja** membawa data server ini ke server lain yang sudah menjalankan Bagus ERP, untuk server cadangan atau salinan uji.
+
+![Pindah ke server baru](../images/toolbox-move-id.png)
 
 ## Laporan
 

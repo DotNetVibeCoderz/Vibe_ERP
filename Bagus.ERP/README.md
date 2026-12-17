@@ -37,6 +37,8 @@ A desktop app for looking after Bagus ERP servers, on this computer or over SSH:
 | Other Linux | `bagus-toolbox-<version>-linux-x64.tar.gz`, then `./install.sh` |
 | macOS | `bagus-toolbox-<version>-osx-arm64.dmg` (Apple silicon) or `osx-x64` (Intel) |
 
+![Bagus Toolbox](docs/images/toolbox-overview-en.png)
+
 Details: [Bagus Toolbox](docs/en/toolbox.md).
 
 ## Try it from the source

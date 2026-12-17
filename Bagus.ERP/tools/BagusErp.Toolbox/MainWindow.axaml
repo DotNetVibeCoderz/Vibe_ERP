@@ -146,9 +146,7 @@
                 <ComboBox Grid.Column="3" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
               </Grid>
               <TextBlock Text="{Binding T[database]}" Classes="eyebrow" />
-              <ComboBox SelectedIndex="{Binding DatabaseChoice}" HorizontalAlignment="Stretch">
-                <ComboBoxItem Content="{Binding T[dbSame]}" /><ComboBoxItem Content="{Binding T[dbPostgres]}" /><ComboBoxItem Content="{Binding T[dbExisting]}" />
-              </ComboBox>
+              <ComboBox ItemsSource="{Binding DatabaseChoices}" SelectedIndex="{Binding DatabaseChoice}" HorizontalAlignment="Stretch" />
               <TextBox PlaceholderText="{Binding T[connection]}" Text="{Binding MoveConnection}" FontFamily="{StaticResource Mono}" FontSize="12" IsVisible="{Binding IsExisting}" />
               <TextBox PlaceholderText="{Binding T[domain]}" Text="{Binding MoveDomain}" />
               <TextBox PlaceholderText="{Binding T[movePassword]}" PasswordChar="•" Text="{Binding BackupPassword}" />

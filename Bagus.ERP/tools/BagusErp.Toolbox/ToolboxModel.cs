@@ -66,10 +66,11 @@ public sealed partial class ToolboxModel : ObservableObject, IDisposable
     [ObservableProperty] private string? _error;
 
     // Overview
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasCheck), nameof(ScoreText), nameof(ScoreTone), nameof(Product), nameof(CpuText), nameof(MemoryText), nameof(DiskText), nameof(ServiceText), nameof(HealthText), nameof(CpuSub), nameof(MemorySub), nameof(DiskSub), nameof(ServiceSub), nameof(HealthSub), nameof(Checked), nameof(DiskPercent), nameof(MemoryPercent))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasCheck), nameof(Tape), nameof(ScoreText), nameof(ScoreTone), nameof(Product), nameof(CpuText), nameof(MemoryText), nameof(DiskText), nameof(ServiceText), nameof(HealthText), nameof(CpuSub), nameof(MemorySub), nameof(DiskSub), nameof(ServiceSub), nameof(HealthSub), nameof(Checked), nameof(DiskPercent), nameof(MemoryPercent))]
     private CheckResult? _check;
     public bool HasCheck => Check is not null;
-    public string Tape => (Server?.Kind == ServerKind.ThisComputer ? Environment.MachineName : Server?.Name ?? "").ToUpperInvariant();
+    // The host the last check saw; before a check, the name of the server.
+    public string Tape => (Check?.Profile?.Host is { Length: > 0 } host ? host : Server?.Kind == ServerKind.ThisComputer ? Environment.MachineName : Server?.Name ?? "").ToUpperInvariant();
     public string Where => Server is null ? "" : Server.IsRemote ? Server.Address : T["thisComputer"];
     public string ScoreText => Check?.Score.ToString() ?? "–";
     public string ScoreTone => Check is null ? "info" : Check.Score >= 85 ? "ok" : Check.Score >= 60 ? "warning" : "critical";
@@ -109,6 +110,7 @@ public sealed partial class ToolboxModel : ObservableObject, IDisposable
     [ObservableProperty] private Server? _target;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsExisting))] private int _databaseChoice;
     public bool IsExisting => DatabaseChoice == 2;
+    public string[] DatabaseChoices => [T["dbSame"], T["dbPostgres"], T["dbExisting"]];
     public bool HasSteps => Steps.Count > 0;
     [ObservableProperty] private string _moveConnection = "";
     [ObservableProperty] private string _moveDomain = "";
@@ -140,22 +142,42 @@ public sealed partial class ToolboxModel : ObservableObject, IDisposable
     public bool Indonesian
     {
         get => Texts.Language == "id";
-        set { Texts.Language = value ? "id" : "en"; T = Texts.Current(); OnPropertyChanged(""); }
+        set
+        {
+            Texts.Language = value ? "id" : "en";
+            T = Texts.Current();
+            var choice = DatabaseChoice;
+            OnPropertyChanged("");
+            DatabaseChoice = choice;
+            LoadServers(); // the name of this computer is in the language of the window
+        }
     }
 
     private void LoadServers(long? select = null)
     {
         var keep = select ?? Server?.Id;
+        _shown = select is null ? Server?.Id : null;
+        _reloading = true;
         Servers.Clear();
-        foreach (var s in _store.Servers()) Servers.Add(s);
+        foreach (var s in _store.Servers()) Servers.Add(s.Kind == ServerKind.ThisComputer ? s with { Name = T["thisComputer"] } : s);
+        _reloading = false;
         Server = Servers.FirstOrDefault(s => s.Id == keep) ?? Servers.FirstOrDefault();
     }
 
-    partial void OnServerChanged(Server? value)
+    private bool _reloading;
+    private long? _shown;
+
+    partial void OnServerChanged(Server? oldValue, Server? newValue)
     {
+        if (_reloading) return;
+        var value = newValue;
+        var keep = Target?.Id;
         Targets.Clear();
         foreach (var s in Servers.Where(s => s.Id != value?.Id)) Targets.Add(s);
-        Target = Targets.FirstOrDefault();
+        Target = Targets.FirstOrDefault(t => t.Id == keep) ?? Targets.FirstOrDefault();
+        // The same server, renamed for another language: keep what is shown.
+        if (oldValue?.Id == newValue?.Id || _shown is { } shown && shown == newValue?.Id) { _shown = null; return; }
+        _shown = null;
         Check = null; Analysis = null;
         Fill([]);
         LoadBackups(); LoadHistory();

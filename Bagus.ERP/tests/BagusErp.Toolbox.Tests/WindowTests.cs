@@ -66,6 +66,7 @@ public class WindowTests(ToolboxUi ui) : IClassFixture<ToolboxUi>
         Assert.Equal(2, model.SecurityFindings.Count);
         Assert.Equal(24, model.Bars.Count);
         Assert.Contains("PostgreSql", model.Product);
+        Assert.Equal("ERP-JAKARTA", model.Tape);
         Assert.Equal("86%", model.DiskText);
         Assert.Equal("11.0 GB free on /", model.DiskSub);
         model.Analysis = new AiAnalysis("Someone is guessing SSH passwords and the disk fills up.", "today", [new("Password sign-in on SSH", "412 failures from one address", "high")], [new("Turn off SSH passwords", "Connect with a key first.", "harden-ssh"), new("Make room on the disk", "Old journal files take 6 GB.", "clean-logs")], "gpt-5-mini");
@@ -77,8 +78,15 @@ public class WindowTests(ToolboxUi ui) : IClassFixture<ToolboxUi>
         }
         model.Indonesian = true;
         Assert.Equal("Ringkasan", model.T["overview"]);
-        model.GoCommand.Execute("overview");
-        if (shots is { Length: > 0 }) { Shot(w, shots, "toolbox-overview-id"); w.Close(); }
+        Assert.Equal("Komputer ini", model.Server!.Name);
+        Assert.NotNull(model.Check); // switching the language keeps the check
+        model.Analysis = new AiAnalysis("Ada yang mencoba menebak kata sandi SSH, dan disk hampir penuh.", "hari ini", [new("Login SSH dengan kata sandi", "412 kegagalan dari satu alamat", "tinggi")], [new("Matikan kata sandi SSH", "Sambungkan dengan kunci lebih dulu.", "harden-ssh"), new("Kosongkan ruang disk", "Jurnal lama memakai 6 GB.", "clean-logs")], "gpt-5-mini");
+        foreach (var page in new[] { "overview", "logs", "security", "ai", "backup", "move", "reports", "servers" })
+        {
+            model.GoCommand.Execute(page);
+            if (shots is { Length: > 0 }) Shot(w, shots, $"toolbox-{page}-id");
+        }
+        if (shots is { Length: > 0 }) w.Close();
         Texts.Language = "en";
         return Task.CompletedTask;
     }, CancellationToken.None);

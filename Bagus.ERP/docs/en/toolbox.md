@@ -4,6 +4,8 @@ Bagus Toolbox is a desktop app for the people who look after Bagus ERP servers. 
 
 The same work can be done on the command line with `bagus` (see [below](#on-the-command-line)), for scripts and for servers without a screen.
 
+![Overview with the health score and findings](../images/toolbox-overview-en.png)
+
 ## Install
 
 Download from the [latest release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/latest). The program carries its own .NET; nothing else is needed.
@@ -43,6 +45,8 @@ Everything the toolbox keeps (servers, history, backups made, settings) is in `%
 
 **Logs** groups the log by message, with numbers, ids and quoted values taken out, so that the same problem shows once with how often it happened. It also counts refused sign-ins of Bagus ERP and failed SSH sign-ins per address.
 
+![The log grouped by problem](../images/toolbox-logs-en.png)
+
 ## Fixes
 
 A finding that the toolbox knows how to fix has a **Fix** button. It first shows what will be done; nothing changes until you choose **Run it**.
@@ -58,11 +62,15 @@ A finding that the toolbox knows how to fix has a **Fix** button. It first shows
 | `update-runtime` | Installs the newest ASP.NET Core 10 runtime with Microsoft's script and restarts | Medium |
 | `harden-ssh` | Root only with a key, no passwords. Offered only when this connection uses a key, so that you cannot lock yourself out; `sshd -t` checks the configuration before SSH reloads | High |
 
+![Security findings and the fixes the toolbox knows](../images/toolbox-security-en.png)
+
 ## Ask AI
 
 The toolbox uses [Microsoft.Extensions.AI](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) with any OpenAI-compatible service: OpenAI, Azure OpenAI, or a model on your own machine (Ollama, LM Studio). Give the address (empty for OpenAI), the model and the key.
 
 **Analyze the last check** sends the findings, the readings and the grouped log, and gets back a summary, likely causes with their evidence, and what to do. Before anything is sent, passwords, keys, tokens, connection strings, e-mail addresses and long secrets are masked. The model may only point to fixes from the table above; anything else it names is dropped, and every fix still asks before it runs.
+
+![Analysis by an AI model](../images/toolbox-ai-en.png)
 
 ## Backup and restore
 
@@ -77,6 +85,8 @@ With a password the file becomes `.bagusbackup`: AES-256 with a key derived by P
 
 **Restore** puts the database, the keys and the files back and starts the service. The settings of the server stay; *also take over the business settings* brings the company settings of the backup along, but never addresses, ports or database connections.
 
+![Backup and restore](../images/toolbox-backup-en.png)
+
 ## Move to a new server
 
 **Move** sets up Bagus ERP on another server with the data of this one:
@@ -90,6 +100,8 @@ With a password the file becomes `.bagusbackup`: AES-256 with a key derived by P
 The database on the new server is the same kind as now, a new PostgreSQL installed by the script, or an existing database given by its connection string. With a public name, Linux gets HTTPS with Caddy. The old server keeps running until you switch it off.
 
 **Only copy the data** brings the data of this server over another one that already runs Bagus ERP, for a standby or a test copy.
+
+![Moving to a new server](../images/toolbox-move-en.png)
 
 ## Reports
 

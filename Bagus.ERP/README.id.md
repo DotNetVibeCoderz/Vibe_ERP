@@ -37,6 +37,8 @@ Aplikasi desktop untuk merawat server Bagus ERP, di komputer ini atau lewat SSH:
 | Linux lain | `bagus-toolbox-<versi>-linux-x64.tar.gz`, lalu `./install.sh` |
 | macOS | `bagus-toolbox-<versi>-osx-arm64.dmg` (Apple silicon) atau `osx-x64` (Intel) |
 
+![Bagus Toolbox](docs/images/toolbox-overview-id.png)
+
 Rinciannya: [Bagus Toolbox](docs/id/toolbox.md).
 
 ## Coba dari kode sumber
