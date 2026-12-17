@@ -21,7 +21,8 @@ public sealed class UiFixture : IDisposable
         var frame = w.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was drawn.");
         frame.Save(Path.Combine(folder, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
-    public void Dispose() => Session.Dispose();
+    // Ending the session waits for the renderer, which sometimes never answers; the process ends anyway.
+    public void Dispose() => Task.Run(Session.Dispose).Wait(TimeSpan.FromSeconds(5));
 }
 
 public class GalleryWindowTests(UiFixture f) : IClassFixture<UiFixture>

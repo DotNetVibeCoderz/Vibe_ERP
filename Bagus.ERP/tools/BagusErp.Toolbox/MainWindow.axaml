@@ -1,0 +1,318 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:BagusErp.Toolbox.Desktop"
+        x:Class="BagusErp.Toolbox.Desktop.MainWindow" Title="Bagus Toolbox" Width="1320" Height="840" MinWidth="1060" MinHeight="640" Icon="avares://bagus-toolbox/Assets/toolbox.ico">
+  <Grid>
+    <DockPanel>
+      <!-- Rail -->
+      <Border DockPanel.Dock="Left" Width="236" Background="{StaticResource Rail}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Margin="18,20,18,8" Spacing="18">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="30" Height="30" CornerRadius="3" Background="{StaticResource Soga}"><TextBlock Text="BT" FontFamily="{StaticResource Mono}" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+              <StackPanel VerticalAlignment="Center"><TextBlock Text="Bagus Toolbox" Foreground="White" FontWeight="Bold" FontSize="15" /><TextBlock Text="for Bagus ERP servers" Foreground="{StaticResource RailText}" FontSize="11" /></StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="6">
+              <TextBlock Text="SERVER" Classes="eyebrow" Foreground="{StaticResource RailText}" />
+              <ComboBox Name="ServerPicker" ItemsSource="{Binding Servers}" SelectedItem="{Binding Server}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="18,10,18,18" Spacing="8">
+            <ToggleSwitch IsChecked="{Binding Indonesian}" OnContent="Bahasa Indonesia" OffContent="English" Foreground="{StaticResource RailText}" />
+            <TextBlock Text="{Binding T[credit]}" Foreground="#8A98BF" FontSize="10.5" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Margin="0,10,0,0" Spacing="1">
+            <RadioButton Classes="nav" GroupName="nav" Content="{Binding T[overview]}" IsChecked="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=overview, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="overview" />
+            <RadioButton Classes="nav" GroupName="nav" Content="{Binding T[backup]}" IsChecked="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=backup, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="backup" />
+            <RadioButton Classes="nav" GroupName="nav" Content="{Binding T[move]}" IsChecked="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=move, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="move" />
+            <RadioButton Classes="nav" GroupName="nav" Content="{Binding T[logs]}" IsChecked="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=logs, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="logs" />
+            <RadioButton Classes="nav" GroupName="nav" Content="{Binding T[security]}" IsChecked="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=security, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="security" />
+            <RadioButton Classes="nav" GroupName="nav" Content="{Binding T[ai]}" IsChecked="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=ai, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="ai" />
+            <RadioButton Classes="nav" GroupName="nav" Content="{Binding T[reports]}" IsChecked="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=reports, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="reports" />
+            <RadioButton Classes="nav" GroupName="nav" Content="{Binding T[servers]}" IsChecked="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=servers, Mode=OneWay}" Command="{Binding GoCommand}" CommandParameter="servers" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Status line -->
+      <Border DockPanel.Dock="Bottom" Background="{StaticResource Card}" BorderBrush="{StaticResource Rule}" BorderThickness="0,1,0,0" Padding="24,7">
+        <DockPanel>
+          <ProgressBar DockPanel.Dock="Right" IsIndeterminate="True" IsVisible="{Binding Busy}" Width="140" Foreground="{StaticResource Soga}" />
+          <TextBlock Text="{Binding Status}" Classes="quiet" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <!-- Header: the tape with the server on it -->
+      <Border DockPanel.Dock="Top" Padding="28,22,28,14">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="primary" Content="{Binding T[checkNow]}" Command="{Binding CheckNowCommand}" IsEnabled="{Binding !Busy}" VerticalAlignment="Center" />
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <Border Classes="tape" VerticalAlignment="Center"><TextBlock Text="{Binding Tape}" FontSize="15" /></Border>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Where}" FontWeight="SemiBold" /><TextBlock Text="{Binding Product}" Classes="quiet" FontSize="12" /></StackPanel>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <Border DockPanel.Dock="Top" Margin="28,0,28,10" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" Background="#FBEAE8" BorderBrush="{StaticResource Sindur}" BorderThickness="3,0,0,0" Padding="14,10" CornerRadius="0,4,4,0">
+        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="#7A1F1A" />
+      </Border>
+
+      <ScrollViewer Padding="28,4,28,28">
+        <Grid>
+          <!-- Overview -->
+          <StackPanel Spacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=overview}">
+            <Grid ColumnDefinitions="230,*" ColumnSpacing="16">
+              <Border Classes="card">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding ScoreText}" FontSize="68" FontWeight="Bold" Foreground="{Binding ScoreTone, Converter={x:Static local:ToneBrush.Instance}}" LineHeight="72" />
+                  <TextBlock Text="{Binding T[score]}" Classes="eyebrow" />
+                  <TextBlock Text="{Binding Checked}" Classes="quiet" FontFamily="{StaticResource Mono}" FontSize="11.5" Margin="0,8,0,0" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Classes="card">
+                <UniformGrid Columns="5" VerticalAlignment="Center">
+                  <StackPanel Spacing="6" Margin="0,0,16,0"><TextBlock Text="{Binding T[cpu]}" Classes="eyebrow" /><TextBlock Text="{Binding CpuText}" Classes="reading" /><TextBlock Text="{Binding CpuSub}" Classes="quiet" FontSize="11.5" /></StackPanel>
+                  <StackPanel Spacing="6" Margin="0,0,16,0"><TextBlock Text="{Binding T[memory]}" Classes="eyebrow" /><TextBlock Text="{Binding MemoryText}" Classes="reading" />
+                    <ProgressBar Value="{Binding MemoryPercent}" Maximum="100" Height="4" MinHeight="4" MinWidth="0" Foreground="{StaticResource Ink}" Background="{StaticResource Grid}" CornerRadius="2" /><TextBlock Text="{Binding MemorySub}" Classes="quiet" FontSize="11.5" /></StackPanel>
+                  <StackPanel Spacing="6" Margin="0,0,16,0"><TextBlock Text="{Binding T[disk]}" Classes="eyebrow" /><TextBlock Text="{Binding DiskText}" Classes="reading" />
+                    <ProgressBar Value="{Binding DiskPercent}" Maximum="100" Height="4" MinHeight="4" MinWidth="0" Foreground="{StaticResource Soga}" Background="{StaticResource Grid}" CornerRadius="2" /><TextBlock Text="{Binding DiskSub}" Classes="quiet" FontSize="11.5" /></StackPanel>
+                  <StackPanel Spacing="6" Margin="0,0,16,0"><TextBlock Text="{Binding T[service]}" Classes="eyebrow" /><TextBlock Text="{Binding ServiceText}" Classes="reading" /><TextBlock Text="{Binding ServiceSub}" Classes="quiet" FontSize="11.5" /></StackPanel>
+                  <StackPanel Spacing="6"><TextBlock Text="{Binding T[health]}" Classes="eyebrow" /><TextBlock Text="{Binding HealthText}" Classes="reading" /><TextBlock Text="{Binding HealthSub}" Classes="quiet" FontSize="11.5" FontFamily="{StaticResource Mono}" /></StackPanel>
+                </UniformGrid>
+              </Border>
+            </Grid>
+            <TextBlock Text="{Binding T[findings]}" Classes="h2" Margin="0,6,0,0" />
+            <TextBlock Text="{Binding T[nothing]}" Classes="quiet" IsVisible="{Binding !Findings.Count}" />
+            <ItemsControl ItemsSource="{Binding Findings}">
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <Border Classes="card" Padding="0" Margin="0,0,0,8">
+                  <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="5" CornerRadius="6,0,0,6" Background="{Binding Tone, Converter={x:Static local:ToneBrush.Instance}}" />
+                    <Button DockPanel.Dock="Right" Classes="outline" Margin="16" VerticalAlignment="Center" IsVisible="{Binding CanFix}" Content="{Binding $parent[Window].DataContext.T[fix]}"
+                            Command="{Binding $parent[Window].DataContext.PlanFixCommand}" CommandParameter="{Binding Finding.FixId}" ToolTip.Tip="{Binding FixTitle}" />
+                    <StackPanel Margin="16,12" Spacing="3">
+                      <TextBlock Text="{Binding Area}" Classes="eyebrow" Foreground="{Binding Tone, Converter={x:Static local:ToneBrush.Instance}}" />
+                      <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="14" />
+                      <TextBlock Text="{Binding Detail}" Classes="quiet" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- Backup -->
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=backup}">
+            <StackPanel Spacing="16">
+              <Border Classes="card"><StackPanel Spacing="10">
+                <TextBlock Text="{Binding T[backupNow]}" Classes="h2" />
+                <CheckBox Content="{Binding T[encrypt]}" IsChecked="{Binding Encrypt}" />
+                <TextBox Watermark="{Binding T[password]}" PasswordChar="•" Text="{Binding BackupPassword}" IsVisible="{Binding Encrypt}" />
+                <TextBox Watermark="{Binding T[folder]}" Text="{Binding BackupFolder}" />
+                <Button Classes="primary" Content="{Binding T[backupNow]}" Command="{Binding BackupNowCommand}" IsEnabled="{Binding !Busy}" />
+              </StackPanel></Border>
+              <Border Classes="card"><StackPanel Spacing="10">
+                <TextBlock Text="{Binding T[restore]}" Classes="h2" />
+                <DockPanel><Button DockPanel.Dock="Right" Classes="outline" Content="{Binding T[chooseFile]}" Command="{Binding ChooseBackupCommand}" Margin="8,0,0,0" /><TextBox Text="{Binding RestoreFile}" FontFamily="{StaticResource Mono}" FontSize="11.5" /></DockPanel>
+                <TextBox Watermark="{Binding T[password]}" PasswordChar="•" Text="{Binding RestorePassword}" />
+                <CheckBox Content="{Binding T[withSettings]}" IsChecked="{Binding RestoreSettings}" />
+                <Button Classes="primary danger" Content="{Binding T[restoreNow]}" Command="{Binding RestoreCommand}" IsEnabled="{Binding !Busy}" />
+              </StackPanel></Border>
+            </StackPanel>
+            <Border Grid.Column="1" Classes="card" VerticalAlignment="Top"><StackPanel Spacing="8">
+              <TextBlock Text="{Binding T[backups]}" Classes="h2" />
+              <ItemsControl ItemsSource="{Binding BackupList}"><ItemsControl.ItemTemplate><DataTemplate>
+                <Border BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1" Padding="0,8">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="link" Content="↺" FontSize="16" Command="{Binding $parent[Window].DataContext.UseBackupCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding $parent[Window].DataContext.T[restore]}" />
+                    <StackPanel><TextBlock Text="{Binding Name}" FontFamily="{StaticResource Mono}" FontSize="12" />
+                      <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="{Binding When}" Classes="quiet" FontSize="11.5" /><TextBlock Text="{Binding Size}" Classes="quiet" FontSize="11.5" /><Border Classes="tag"><TextBlock Text="{Binding Lock}" /></Border></StackPanel></StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              <ItemsControl ItemsSource="{Binding Steps}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding Line}" Foreground="{Binding Tone, Converter={x:Static local:ToneBrush.Instance}}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel></Border>
+          </Grid>
+
+          <!-- Move -->
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=move}">
+            <Border Classes="card" VerticalAlignment="Top"><StackPanel Spacing="12">
+              <TextBlock Text="{Binding T[moveTitle]}" Classes="h2" />
+              <TextBlock Text="{Binding T[moveText]}" Classes="quiet" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="12">
+                <TextBlock Text="{Binding T[from]}" Classes="eyebrow" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Classes="tape" Padding="10,4" VerticalAlignment="Center"><TextBlock Text="{Binding Tape}" FontSize="12" /></Border>
+                <TextBlock Grid.Column="2" Text="{Binding T[to]}" Classes="eyebrow" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="3" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+              </Grid>
+              <TextBlock Text="{Binding T[database]}" Classes="eyebrow" />
+              <ComboBox SelectedIndex="{Binding DatabaseChoice}" HorizontalAlignment="Stretch">
+                <ComboBoxItem Content="{Binding T[dbSame]}" /><ComboBoxItem Content="{Binding T[dbPostgres]}" /><ComboBoxItem Content="{Binding T[dbExisting]}" />
+              </ComboBox>
+              <TextBox Watermark="{Binding T[connection]}" Text="{Binding MoveConnection}" FontFamily="{StaticResource Mono}" FontSize="12" IsVisible="{Binding IsExisting}" />
+              <TextBox Watermark="{Binding T[domain]}" Text="{Binding MoveDomain}" />
+              <TextBox Watermark="{Binding T[movePassword]}" PasswordChar="•" Text="{Binding BackupPassword}" />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Classes="primary" Content="{Binding T[startMove]}" Command="{Binding MoveCommand}" IsEnabled="{Binding !Busy}" />
+                <Button Classes="outline" Content="{Binding T[copyData]}" Command="{Binding CopyDataCommand}" IsEnabled="{Binding !Busy}" />
+              </StackPanel>
+            </StackPanel></Border>
+            <Border Grid.Column="1" Classes="card" VerticalAlignment="Top"><StackPanel Spacing="10">
+              <TextBlock Text="{Binding T[moveSteps]}" Classes="eyebrow" />
+              <TextBlock Text="{Binding T[movePlan]}" IsVisible="{Binding !HasSteps}" FontFamily="{StaticResource Mono}" FontSize="12.5" LineHeight="26" Foreground="{StaticResource Ink2}" />
+              <ItemsControl ItemsSource="{Binding Steps}"><ItemsControl.ItemTemplate><DataTemplate>
+              <DockPanel Margin="0,0,0,12">
+                <TextBlock DockPanel.Dock="Left" Text="{Binding Mark}" Width="24" FontWeight="Bold" FontSize="15" Foreground="{Binding Tone, Converter={x:Static local:ToneBrush.Instance}}" />
+                <StackPanel><TextBlock Text="{Binding Title}" FontWeight="Bold" /><TextBlock Text="{Binding Detail}" Classes="quiet" TextWrapping="Wrap" FontSize="12" /></StackPanel>
+              </DockPanel>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+          </Grid>
+
+          <!-- Logs -->
+          <StackPanel Spacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=logs}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <NumericUpDown Value="{Binding Hours}" Minimum="1" Maximum="720" Increment="12" FormatString="0" Width="130" />
+              <TextBlock Text="{Binding T[hours]}" VerticalAlignment="Center" Classes="quiet" />
+              <Button Classes="primary" Content="{Binding T[readLog]}" Command="{Binding ReadLogCommand}" IsEnabled="{Binding !Busy}" />
+              <TextBlock Text="{Binding LogSummary}" VerticalAlignment="Center" FontFamily="{StaticResource Mono}" FontSize="12" />
+            </StackPanel>
+            <Border Classes="card"><StackPanel Spacing="8">
+              <TextBlock Text="{Binding T[perHour]}" Classes="eyebrow" />
+              <ItemsControl ItemsSource="{Binding Bars}" Height="140">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate>
+                  <StackPanel VerticalAlignment="Bottom" Margin="2,0" ToolTip.Tip="{Binding Count}"><Border Height="{Binding Height}" Background="{StaticResource Soga}" CornerRadius="3,3,0,0" /><TextBlock Text="{Binding Label}" FontSize="9" Classes="quiet" HorizontalAlignment="Center" FontFamily="{StaticResource Mono}" Margin="0,3,0,0" /></StackPanel>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel></Border>
+            <Grid ColumnDefinitions="2*,*" ColumnSpacing="16">
+              <Border Classes="card"><ItemsControl ItemsSource="{Binding Groups}"><ItemsControl.ItemTemplate><DataTemplate>
+                <DockPanel Margin="0,0,0,10">
+                  <Border DockPanel.Dock="Left" Classes="tag" Margin="0,0,10,0" VerticalAlignment="Top" MinWidth="44"><TextBlock Text="{Binding Level}" HorizontalAlignment="Center" /></Border>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Count, StringFormat='×{0}'}" FontFamily="{StaticResource Mono}" FontWeight="Bold" Margin="10,0,0,0" />
+                  <TextBlock Text="{Binding Example}" TextWrapping="Wrap" FontFamily="{StaticResource Mono}" FontSize="11.5" />
+                </DockPanel>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Border>
+              <StackPanel Grid.Column="1" Spacing="16">
+                <Border Classes="card"><StackPanel Spacing="6"><TextBlock Text="{Binding T[refused]}" Classes="h2" />
+                  <ItemsControl ItemsSource="{Binding Refused}"><ItemsControl.ItemTemplate><DataTemplate><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontWeight="Bold" FontFamily="{StaticResource Mono}" /><TextBlock Text="{Binding Address}" FontFamily="{StaticResource Mono}" /></DockPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+                <Border Classes="card"><StackPanel Spacing="6"><TextBlock Text="{Binding T[sshFailed]}" Classes="h2" />
+                  <ItemsControl ItemsSource="{Binding FailedSsh}"><ItemsControl.ItemTemplate><DataTemplate><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontWeight="Bold" FontFamily="{StaticResource Mono}" /><TextBlock Text="{Binding Address}" FontFamily="{StaticResource Mono}" /></DockPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+
+          <!-- Security -->
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=security}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{Binding T[securityText]}" Classes="quiet" TextWrapping="Wrap" Margin="0,0,0,6" />
+              <ItemsControl ItemsSource="{Binding SecurityFindings}"><ItemsControl.ItemTemplate><DataTemplate>
+                <Border Classes="card" Padding="0" Margin="0,0,0,8"><DockPanel>
+                  <Border DockPanel.Dock="Left" Width="5" CornerRadius="6,0,0,6" Background="{Binding Tone, Converter={x:Static local:ToneBrush.Instance}}" />
+                  <Button DockPanel.Dock="Right" Classes="outline" Margin="14" VerticalAlignment="Center" IsVisible="{Binding CanFix}" Content="{Binding $parent[Window].DataContext.T[fix]}" Command="{Binding $parent[Window].DataContext.PlanFixCommand}" CommandParameter="{Binding Finding.FixId}" />
+                  <StackPanel Margin="14,10" Spacing="2"><TextBlock Text="{Binding Title}" FontWeight="Bold" /><TextBlock Text="{Binding Detail}" Classes="quiet" TextWrapping="Wrap" /></StackPanel>
+                </DockPanel></Border>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel>
+            <Border Grid.Column="1" Classes="card" VerticalAlignment="Top"><StackPanel Spacing="4">
+              <TextBlock Text="{Binding T[catalogue]}" Classes="h2" Margin="0,0,0,6" />
+              <ItemsControl ItemsSource="{Binding Catalogue}"><ItemsControl.ItemTemplate><DataTemplate>
+                <Border BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1" Padding="0,10"><DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="link" Content="→" FontSize="16" Margin="10,0,0,0" Command="{Binding $parent[Window].DataContext.PlanFixCommand}" CommandParameter="{Binding Id}" />
+                  <StackPanel Spacing="2"><StackPanel Orientation="Horizontal" Spacing="8"><Border Classes="tag"><TextBlock Text="{Binding Id}" /></Border><TextBlock Text="{Binding Risk}" Classes="eyebrow" VerticalAlignment="Center" /></StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="Bold" /><TextBlock Text="{Binding Explain}" Classes="quiet" TextWrapping="Wrap" FontSize="12" /></StackPanel>
+                </DockPanel></Border>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel></Border>
+          </Grid>
+
+          <!-- AI -->
+          <Grid ColumnDefinitions="320,*" ColumnSpacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=ai}">
+            <Border Classes="card" VerticalAlignment="Top"><StackPanel Spacing="10">
+              <TextBlock Text="{Binding T[aiText]}" Classes="quiet" TextWrapping="Wrap" />
+              <TextBox Watermark="{Binding T[endpoint]}" Text="{Binding AiEndpoint}" />
+              <TextBox Watermark="{Binding T[model]}" Text="{Binding AiModel}" />
+              <TextBox Watermark="{Binding T[apiKey]}" PasswordChar="•" Text="{Binding AiKey}" />
+              <Button Classes="outline" Content="{Binding T[saveAi]}" Command="{Binding SaveAiCommand}" />
+              <Button Classes="primary" Content="{Binding T[analyze]}" Command="{Binding AnalyzeCommand}" IsEnabled="{Binding !Busy}" />
+            </StackPanel></Border>
+            <Border Grid.Column="1" Classes="card" IsVisible="{Binding HasAnalysis}" VerticalAlignment="Top"><StackPanel Spacing="12">
+              <Border Classes="tape" Padding="10,3" HorizontalAlignment="Left"><TextBlock Text="{Binding Analysis.Urgency}" FontSize="11" /></Border>
+              <TextBlock Text="{Binding Analysis.Summary}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding T[causes]}" Classes="eyebrow" />
+              <ItemsControl ItemsSource="{Binding Analysis.Causes}"><ItemsControl.ItemTemplate><DataTemplate>
+                <StackPanel Margin="0,0,0,8"><TextBlock Text="{Binding Title}" FontWeight="Bold" /><TextBlock TextWrapping="Wrap" Classes="quiet"><Run Text="{Binding Confidence}" FontFamily="{StaticResource Mono}" /><Run Text=" · " /><Run Text="{Binding Evidence}" /></TextBlock></StackPanel>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              <TextBlock Text="{Binding T[actions]}" Classes="eyebrow" />
+              <ItemsControl ItemsSource="{Binding Analysis.Actions}"><ItemsControl.ItemTemplate><DataTemplate>
+                <Border BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1" Padding="0,8"><DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="outline" IsVisible="{Binding FixId, Converter={x:Static ObjectConverters.IsNotNull}}" Content="{Binding $parent[Window].DataContext.T[fix]}" Command="{Binding $parent[Window].DataContext.PlanFixCommand}" CommandParameter="{Binding FixId}" Margin="10,0,0,0" />
+                  <StackPanel><TextBlock Text="{Binding Title}" FontWeight="Bold" /><TextBlock Text="{Binding Detail}" Classes="quiet" TextWrapping="Wrap" /></StackPanel>
+                </DockPanel></Border>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel></Border>
+          </Grid>
+
+          <!-- Reports -->
+          <StackPanel Spacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=reports}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="primary" Content="{Binding T[pdf]}" Command="{Binding SaveReportCommand}" CommandParameter="pdf" IsEnabled="{Binding !Busy}" />
+              <Button Classes="outline" Content="{Binding T[word]}" Command="{Binding SaveReportCommand}" CommandParameter="word" IsEnabled="{Binding !Busy}" />
+            </StackPanel>
+            <Border Classes="card"><StackPanel Spacing="6">
+              <TextBlock Text="{Binding T[history]}" Classes="h2" Margin="0,0,0,6" />
+              <ItemsControl ItemsSource="{Binding History}"><ItemsControl.ItemTemplate><DataTemplate>
+                <Grid ColumnDefinitions="130,90,110,*" Margin="0,0,0,6">
+                  <TextBlock Text="{Binding When}" FontFamily="{StaticResource Mono}" FontSize="12" Classes="quiet" />
+                  <Border Grid.Column="1" Classes="tag" HorizontalAlignment="Left"><TextBlock Text="{Binding Kind}" /></Border>
+                  <TextBlock Grid.Column="2" Text="{Binding Status}" FontWeight="Bold" FontFamily="{StaticResource Mono}" FontSize="12" />
+                  <TextBlock Grid.Column="3" Text="{Binding Summary}" Classes="quiet" TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel></Border>
+          </StackPanel>
+
+          <!-- Servers -->
+          <Grid ColumnDefinitions="*,360" ColumnSpacing="16" IsVisible="{Binding Page, Converter={x:Static local:PageIs.Instance}, ConverterParameter=servers}">
+            <ItemsControl ItemsSource="{Binding Servers}" VerticalAlignment="Top"><ItemsControl.ItemTemplate><DataTemplate>
+              <Border Classes="card" Margin="0,0,0,8" Padding="14"><DockPanel>
+                <Button DockPanel.Dock="Right" Classes="link" Content="{Binding $parent[Window].DataContext.T[remove]}" Command="{Binding $parent[Window].DataContext.RemoveServerCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsRemote}" />
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                  <Border Classes="tape" Padding="10,3"><TextBlock Text="{Binding Name}" FontSize="12" /></Border>
+                  <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource Mono}" FontSize="12" Classes="quiet" Text="{Binding Address}" />
+                </StackPanel>
+              </DockPanel></Border>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <Border Grid.Column="1" Classes="card" VerticalAlignment="Top"><StackPanel Spacing="10">
+              <TextBlock Text="{Binding T[addServer]}" Classes="h2" />
+              <TextBox Watermark="{Binding T[name]}" Text="{Binding NewName}" />
+              <Grid ColumnDefinitions="*,110" ColumnSpacing="8"><TextBox Watermark="{Binding T[host]}" Text="{Binding NewHost}" /><NumericUpDown Grid.Column="1" Value="{Binding NewPort}" Minimum="1" Maximum="65535" FormatString="0" /></Grid>
+              <TextBox Watermark="{Binding T[user]}" Text="{Binding NewUser}" />
+              <TextBox Watermark="{Binding T[password]}" PasswordChar="•" Text="{Binding NewPassword}" />
+              <TextBox Watermark="{Binding T[keyFile]}" Text="{Binding NewKey}" FontFamily="{StaticResource Mono}" FontSize="12" />
+              <TextBox Watermark="{Binding T[appDir]}" Text="{Binding NewAppDir}" FontFamily="{StaticResource Mono}" FontSize="12" />
+              <Button Classes="primary" Content="{Binding T[connectSave]}" Command="{Binding AddServerCommand}" IsEnabled="{Binding !Busy}" />
+            </StackPanel></Border>
+          </Grid>
+        </Grid>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- Confirm a fix: what will be done, before it is done -->
+    <Border Background="#8C0F1830" IsVisible="{Binding Confirming}">
+      <Border Classes="card" Width="620" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" BoxShadow="0 18 50 0 #40000000">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding T[willDo]}" Classes="eyebrow" />
+          <TextBlock Text="{Binding FixTitle}" Classes="h1" FontSize="20" TextWrapping="Wrap" />
+          <Border Background="#F3F5FA" CornerRadius="4" Padding="12" BorderBrush="{StaticResource Rule}" BorderThickness="1">
+            <TextBlock Text="{Binding FixPlan}" FontFamily="{StaticResource Mono}" FontSize="12" TextWrapping="Wrap" /></Border>
+          <TextBlock Text="{Binding T[highRisk]}" Foreground="{StaticResource Sindur}" FontWeight="Bold" IsVisible="{Binding FixHighRisk}" />
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="link" Content="{Binding T[cancel]}" Command="{Binding CancelFixCommand}" Padding="12,8" />
+            <Button Classes="primary" Content="{Binding T[run]}" Command="{Binding RunFixCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

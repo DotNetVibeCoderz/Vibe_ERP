@@ -11,6 +11,8 @@ public enum ServerKind { ThisComputer, Ssh }
 public sealed record Server(long Id, string Name, ServerKind Kind, string Host, int Port, string User, string? Password, string? KeyFile, string? KeyPassphrase, string Fingerprint, string? AppDir = null, string? SettingsPath = null)
 {
     public SshSettings Ssh => new(Host, Port, User, Password, KeyFile, KeyPassphrase, Fingerprint);
+    public bool IsRemote => Kind == ServerKind.Ssh;
+    public string Address => IsRemote ? $"{User}@{Host}:{Port}" : Environment.MachineName;
 }
 
 public sealed record RunRecord(long Id, long ServerId, string Kind, DateTime At, string Status, string Summary, string Json);

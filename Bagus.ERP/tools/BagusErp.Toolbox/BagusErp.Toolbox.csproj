@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>bagus-toolbox</AssemblyName>
+    <AssemblyTitle>Bagus Toolbox</AssemblyTitle>
+    <Description>Bagus Toolbox: look after Bagus ERP servers. Check, back up, move to a new server, read the log, find security problems, ask the AI and fix, with reports in PDF and Word. Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.</Description>
+    <ApplicationIcon>Assets/toolbox.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="../BagusAppGen/Assets/*.ttf" Link="Assets/%(Filename)%(Extension)" />
+    <AvaloniaResource Include="Assets/**" />
+    <ProjectReference Include="../BagusErp.Toolbox.Core/BagusErp.Toolbox.Core.csproj" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <InternalsVisibleTo Include="BagusErp.Toolbox.Tests" />
+  </ItemGroup>
+</Project>
