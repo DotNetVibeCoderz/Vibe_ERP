@@ -111,6 +111,7 @@ public static class ErpApi
         // Public: the signer is not a user. The token is the key; the page shows the document as its type allows anyone to read it.
         api.MapGet("/sign/{token}", (SignaturePages p, string token, HttpContext http, CancellationToken ct) => p.PageAsync(token, http, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
         api.MapPost("/sign/{token}", (SignaturePages p, string token, HttpContext http, CancellationToken ct) => p.SubmitAsync(token, http, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
+        api.MapGet("/knowledge", (KnowledgeService s, string? q, CancellationToken ct) => s.SearchAsync(q, false, ct)).WithTags("Knowledge base").WithSummary("Search published articles");
         api.MapGet("/approvals", (DocumentService s, CancellationToken ct) => s.MyApprovalsAsync(ct)).WithTags("Approvals").WithSummary("Documents waiting for the caller");
 
         var d = api.MapGroup("/dashboards").WithTags("Dashboards");

@@ -39,7 +39,7 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
     public static readonly (string User, string Name, string Role)[] Users =
     [
         ("admin", "Administrator", "Administrator"), ("direktur", "Ratna Wulandari", "Director"), ("finance", "Hendra Gunawan", "Finance Manager"), ("akuntan", "Siti Rahma", "Accountant"), ("salesmgr", "Bayu Pratama", "Sales Manager"),
-        ("sales", "Dewi Lestari", "Sales"), ("purchasing", "Agus Setiawan", "Purchasing"), ("gudang", "Joko Susilo", "Warehouse"), ("produksi", "Rudi Hartono", "Production"), ("hrd", "Maya Anggraini", "HR Manager"), ("kasir", "Putri Ayu", "Cashier"), ("auditor", "Andi Wijaya", "Auditor")
+        ("sales", "Dewi Lestari", "Sales"), ("purchasing", "Agus Setiawan", "Purchasing"), ("gudang", "Joko Susilo", "Warehouse"), ("produksi", "Rudi Hartono", "Production"), ("hrd", "Maya Anggraini", "HR Manager"), ("kasir", "Putri Ayu", "Cashier"), ("auditor", "Andi Wijaya", "Auditor"), ("pelanggan", "Portal PT Graha Cipta Mandiri", "Customer portal")
     ];
 
     private readonly Random _random = new(2026);
@@ -129,7 +129,7 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
         foreach (var (code, name, city) in new[] { ("WH-JKT", "Gudang Utama Cakung", "Jakarta"), ("WH-SBY", "Gudang Surabaya", "Surabaya"), ("WH-TOKO", "Toko Kemang", "Jakarta") }) _warehouse[code] = await MasterAsync("warehouses", new { code, name, city }, ct);
         var barcode = 899100100000;
         foreach (var i in Items)
-            _item[i.Code] = await MasterAsync("items", new { code = i.Code, name = i.Name, category = i.Category, uom = i.Code is "RM-005" ? "LTR" : "PCS", barcode = (++barcode).ToString(), salesPrice = i.Sell, purchasePrice = i.Buy > 0 ? i.Buy : Math.Round(i.Sell * 0.55m), taxCode = "PPN", costing = i.Code.StartsWith("TG") ? "Fifo" : "Average", isManufactured = i.Made, reorderPoint = i.Reorder, reorderQty = i.Batch, leadTimeDays = i.Made ? 7 : 14 }, ct);
+            _item[i.Code] = await MasterAsync("items", new { code = i.Code, name = i.Name, category = i.Category, inShop = i.Category == "Barang dagang", uom = i.Code is "RM-005" ? "LTR" : "PCS", barcode = (++barcode).ToString(), salesPrice = i.Sell, purchasePrice = i.Buy > 0 ? i.Buy : Math.Round(i.Sell * 0.55m), taxCode = "PPN", costing = i.Code.StartsWith("TG") ? "Fifo" : "Average", isManufactured = i.Made, reorderPoint = i.Reorder, reorderQty = i.Batch, leadTimeDays = i.Made ? 7 : 14 }, ct);
         foreach (var (code, name, price) in new[] { ("SV-001", "Jasa Pemasangan", 250_000m), ("SV-002", "Desain Interior (per ruang)", 3_500_000m) })
             _item[code] = await MasterAsync("items", new { code, name, type = "Service", category = "Jasa", uom = "JOB", salesPrice = price, taxCode = "PPN" }, ct);
 
@@ -140,6 +140,8 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
             var code = $"C-{i + 1:000}";
             _partner[code] = await MasterAsync("partners", new { code, name = p[0], city = p[1], isCustomer = true, taxId = $"00123456780{i + 1:00}000", address = $"Jl. Contoh No. {i * 7 + 3}, {p[1]}", email = $"pembelian{i + 1}@pelanggan.example", phone = $"021-5550{i + 100}", paymentTermDays = i % 3 == 0 ? 14 : 30, creditLimit = i == 10 ? 60_000_000m : 1_500_000_000m }, ct);
         }
+        // The portal user sees the first customer.
+        if (await db.Set<User>().FirstOrDefaultAsync(u => u.UserName == "pelanggan", ct) is { } portal) { portal.PartnerId = _partner["C-001"]; await db.SaveChangesAsync(ct); }
         string[] vendors = ["PT Kayu Jati Perkasa|Blora", "CV Logam Jaya|Tangerang", "PT Kimia Warna Indonesia|Bekasi", "PT Cahaya Elektrik|Jakarta", "Toko Karpet Sentral|Bandung"];
         for (var i = 0; i < vendors.Length; i++)
         {

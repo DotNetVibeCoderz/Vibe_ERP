@@ -24,7 +24,8 @@ public sealed class ReferenceSeeder(ErpDbContext db, EntityService entities) : I
         ("Production", "Work orders, planning and quality", 0, ["hr.self.use", "manufacturing.*", "inventory.*.read", "iot.*"]),
         ("HR Manager", "Employees, leave and payroll preparation", 0, ["hr.self.use", "hr.*"]),
         ("Cashier", "Point of sale", 0, ["hr.self.use", "sales.pos.sell", "inventory.items.read", "inventory.warehouses.read", "sales.sales-invoices.read"]),
-        ("Auditor", "Reads everything, changes nothing", 0, ["*.*.read", "*.*.export"])
+        ("Auditor", "Reads everything, changes nothing", 0, ["*.*.read", "*.*.export"]),
+        ("Customer portal", "A customer or supplier in the portal", 0, ["portal.use"])
     ];
 
     public async Task SeedReferenceAsync(CancellationToken ct)

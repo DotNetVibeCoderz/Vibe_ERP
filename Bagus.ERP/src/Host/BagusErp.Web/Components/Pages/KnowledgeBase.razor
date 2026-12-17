@@ -1,0 +1,16 @@
+@page "/kb"
+@using BagusErp.Kernel.Platform
+@inherits ErpPage
+<PageTitle>@T("Knowledge base") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Knowledge base")</h1><span class="grow"></span>@if (Ui.Can("platform.articles.create")) { <MudButton Variant="Variant.Outlined" Href="/m/articles/new">@T("Write an article")</MudButton> }</div>
+<MudTextField T="string" Value="_q" ValueChanged="SearchAsync" Immediate DebounceInterval="300" Placeholder="@T("Search the articles")" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" aria-label="@T("Search the articles")" />
+<div class="split kb">
+    <section class="card pad">@foreach (var g in _found.GroupBy(a => a.Category ?? "")) { <h3>@g.Key</h3> @foreach (var a in g) { <button class="link kb-item @(a.Id == _open?.Id ? "on" : "")" @onclick="() => _open = a">@a.Title</button><p class="quiet">@a.Excerpt</p> } }
+        @if (_found.Count == 0) { <p class="quiet">@T("Nothing found")</p> }</section>
+    <section class="card pad article">@if (_open is { } o) { <h2>@o.Title</h2> @((MarkupString)o.Html) <p><a href="/m/articles/@o.Id">@T("Edit")</a></p> }</section>
+</div>
+@code {
+    private string? _q; private List<ArticleView> _found = []; private ArticleView? _open;
+    protected override Task OnInitializedAsync() => SearchAsync(null);
+    private Task SearchAsync(string? q) { _q = q; return Ui.Try(async sp => { _found = await sp.GetRequiredService<KnowledgeService>().SearchAsync(q, false); _open = _found.FirstOrDefault(); }); }
+}

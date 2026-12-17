@@ -72,6 +72,7 @@ if (config["OTEL_EXPORTER_OTLP_ENDPOINT"] is { Length: > 0 }) telemetry.WithTrac
 var app = builder.Build();
 // Panels of the web app on the record pages of modules.
 var panels = app.Services.GetRequiredService<BagusErp.Kernel.UiRegistry>();
+panels.AddMenu(new("platform", "Knowledge base", "/kb", "MenuBook", "platform.articles.read", 2));
 panels.AddSlot(new("record.top", "Loan", typeof(BagusErp.Web.Components.Shared.LoanPanel), "finance.loans.update"));
 panels.AddSlot(new("record.side", "Drop shipping", typeof(BagusErp.Web.Components.Shared.DropShipPanel), "purchasing.purchase-orders.create"));
 panels.AddSlot(new("record.side", "Hiring", typeof(BagusErp.Web.Components.Shared.HirePanel), "hr.employees.create"));

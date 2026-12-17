@@ -247,7 +247,7 @@ public sealed class UserService(ErpDbContext db, ErpContext ctx, AuthService aut
         }
         if (!string.IsNullOrEmpty(password)) { AuthService.CheckPassword(password); u.PasswordHash = AuthService.Hash(password); u.SecurityStamp = Guid.NewGuid().ToString("N"); }
         if (!input.Active && u.Active) u.SecurityStamp = Guid.NewGuid().ToString("N");
-        (u.DisplayName, u.Email, u.Active, u.RoleIds, u.BranchId) = (input.DisplayName, input.Email, input.Active, [.. input.RoleIds], input.BranchId);
+        (u.DisplayName, u.Email, u.Active, u.RoleIds, u.BranchId, u.PartnerId) = (input.DisplayName, input.Email, input.Active, [.. input.RoleIds], input.BranchId, input.PartnerId);
         if (input.ManagerId != u.ManagerId)
         {
             // Following the managers upwards must end, or a task for "manager" could go round in a circle.

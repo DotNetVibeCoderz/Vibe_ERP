@@ -84,6 +84,8 @@ public sealed class User : AuditableEntity
     public Guid DefaultCompanyId { get; set; }
     /// <summary>When set, the user only sees documents of this branch.</summary>
     public Guid? BranchId { get; set; }
+    /// <summary>A customer or supplier who signs in to the portal and sees only what belongs to this partner.</summary>
+    public Guid? PartnerId { get; set; }
     public int FailedLogins { get; set; }
     public DateTime? LockedUntil { get; set; }
     /// <summary>Changes whenever sessions must be revoked.</summary>

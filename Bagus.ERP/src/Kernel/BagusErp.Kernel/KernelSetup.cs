@@ -57,7 +57,7 @@ public static class KernelSetup
         services.AddScoped<ErpContext>().AddSingleton<ErpScopeFactory>().AddSingleton<AuthService>().AddSingleton<MfaProtector>().AddScoped<UserService>().AddScoped<MfaService>().AddScoped<AuditService>();
         services.AddScoped<RecordBinder>().AddScoped<EntityService>().AddScoped<DocumentService>().AddScoped<NumberingService>().AddScoped<ParameterService>();
         services.AddScoped<CollaborationService>().AddScoped<DataTransferService>().AddScoped<DynamicEntityService>();
-        services.AddScoped<ReportEngine>().AddScoped<DashboardService>().AddScoped<ReportRunner>().AddScoped<Exporter>().AddScoped<PrintService>().AddScoped<ViewService>().AddScoped<SignatureService>().AddSingleton<SignaturePages>();
+        services.AddScoped<ReportEngine>().AddScoped<DashboardService>().AddScoped<ReportRunner>().AddScoped<Exporter>().AddScoped<PrintService>().AddScoped<ViewService>().AddScoped<SignatureService>().AddSingleton<SignaturePages>().AddScoped<KnowledgeService>();
         services.AddSingleton<LiveFeed>().AddSingleton<OutboxDispatcher>().AddSingleton<ReportScheduler>();
         services.AddScoped<IEventHandler, NotificationEmail>().AddScoped<IEventHandler, ReportEmail>();
         services.AddScoped<FunctionService>().AddScoped<WorkflowService>().AddScoped<DevelopmentService>().AddScoped<Plugins.PluginStore>();

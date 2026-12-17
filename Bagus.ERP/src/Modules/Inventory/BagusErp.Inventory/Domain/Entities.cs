@@ -27,6 +27,8 @@ public sealed class Item : MasterEntity
     [Field("Lead time (days)", Order = 13)] public int LeadTimeDays { get; set; } = 7;
     /// <summary>Months of warranty from the delivery to the customer.</summary>
     [Field("Warranty (months)", Order = 16)] public int WarrantyMonths { get; set; }
+    /// <summary>Customers can order it in the portal shop.</summary>
+    [Field("In the web shop", Order = 17)] public bool InShop { get; set; }
     /// <summary>The item this one is a variant of, such as a size or colour of a shirt.</summary>
     [Field("Variant of", Order = 14, List = true, Ref = "items")] public Guid? TemplateId { get; set; }
     /// <summary>What sets the variant apart, as "Size: L; Colour: Red".</summary>

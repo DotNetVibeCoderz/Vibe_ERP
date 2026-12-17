@@ -1,0 +1,42 @@
+@page "/portal"
+@using BagusErp.Composition
+@inherits ErpPage
+@inject IJSRuntime Js
+<PageTitle>@T("Portal") · Bagus ERP</PageTitle>
+@if (_view is null) { @if (_problem is not null) { <div class="empty"><p>@_problem</p></div> } return; }
+<div class="head"><h1>@_view.Partner</h1></div>
+@if (_view.Customer)
+{
+    <div class="split portal">
+        <section class="card pad"><h2>@T("Invoices")</h2><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Number")</th><th>@T("Date")</th><th>@T("Due date")</th><th class="n">@T("Total")</th><th class="n">@T("Open")</th><th></th></tr></thead><tbody>
+            @foreach (var d in _view.Invoices) { <tr><td><a href="@Pdf(d)" target="_blank">@d.DocNo</a></td><td>@d.Date.ToString("dd MMM yyyy")</td><td>@d.Due?.ToString("dd MMM yyyy")</td><td class="n">@Ui.Cell(d.Total)</td><td class="n">@Ui.Cell(d.Open)</td><td>@if (d.Open > 0) { <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => PayAsync(d)">@T("Pay")</MudButton> }</td></tr> }</tbody></table></div>
+            <h2 style="margin-top:18px">@T("Orders")</h2><div class="table-wrap"><table class="grid"><tbody>@foreach (var d in _view.Orders) { <tr><td><a href="@Pdf(d)" target="_blank">@d.DocNo</a></td><td>@d.Date.ToString("dd MMM yyyy")</td><td>@T(d.Status)</td><td class="n">@Ui.Cell(d.Total)</td></tr> }</tbody></table></div></section>
+        <section class="card pad"><h2>@T("Shop")</h2>
+            @foreach (var i in _shop) { <div class="shop-row"><span><b>@i.Name</b><br /><small class="quiet">@i.Code · @Ui.Cell(i.Price) / @i.Uom</small></span><MudNumericField T="decimal" Value="_cart.GetValueOrDefault(i.Id)" ValueChanged="v => _cart[i.Id] = v" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" HideSpinButtons Style="max-width:90px" aria-label="@i.Name" /></div> }
+            @if (_shop.Count == 0) { <p class="quiet">@T("Nothing in the shop yet.")</p> }
+            else { <p><b>@T("Total") @Ui.Cell(_shop.Sum(i => i.Price * _cart.GetValueOrDefault(i.Id)))</b> <small class="quiet">@T("before tax")</small></p><MudTextField @bind-Value="_note" Label="@T("Note")" Variant="Variant.Outlined" Margin="Margin.Dense" /><MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_cart.Values.All(v => v <= 0)" OnClick="OrderAsync">@T("Place the order")</MudButton> }
+            <h2 style="margin-top:18px">@T("Tickets")</h2>
+            @foreach (var t in _view.Tickets) { <p>@t.Code · @t.Title · @T(t.Status)</p> }
+            <MudTextField @bind-Value="_title" Label="@T("Title")" Variant="Variant.Outlined" Margin="Margin.Dense" /><MudTextField @bind-Value="_text" Label="@T("Description")" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudButton Variant="Variant.Outlined" Disabled="string.IsNullOrWhiteSpace(_title)" OnClick="TicketAsync">@T("Open a ticket")</MudButton></section>
+    </div>
+}
+@if (_view.Supplier)
+{
+    <section class="card pad" style="margin-top:14px"><h2>@T("Purchase orders")</h2><div class="table-wrap"><table class="grid"><tbody>
+        @foreach (var d in _view.PurchaseOrders) { <tr><td><a href="@Pdf(d)" target="_blank">@d.DocNo</a></td><td>@d.Date.ToString("dd MMM yyyy")</td><td>@T(d.Status)</td><td class="n">@Ui.Cell(d.Total)</td><td>@if (d.Status == "Posted") { <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ConfirmAsync(d)">@T("Confirm delivery on {0}", (d.Due ?? Today).ToString("dd MMM"))</MudButton> }</td></tr> }</tbody></table></div></section>
+}
+@code {
+    private PortalView? _view; private string? _problem, _title, _text, _note; private List<ShopItem> _shop = []; private readonly Dictionary<Guid, decimal> _cart = [];
+    private static string Pdf(PortalDoc d) => $"/api/v1/portal/documents/{d.Type}/{d.Id}/pdf";
+    protected override Task OnInitializedAsync() => LoadAsync();
+    private async Task LoadAsync()
+    {
+        try { _view = await Ui.Run(sp => sp.GetRequiredService<PortalService>().OverviewAsync()); if (_view.Customer) _shop = await Ui.Run(sp => sp.GetRequiredService<PortalService>().ShopAsync()); }
+        catch (ErpException e) { _problem = Ui.Error(e); }
+    }
+    private async Task PayAsync(PortalDoc d) { string? link = null; if (await Ui.Try(async sp => link = await sp.GetRequiredService<PortalService>().PayAsync(d.Id))) await Js.InvokeVoidAsync("open", link, "_blank"); }
+    private async Task TicketAsync() { if (await Ui.Try(sp => sp.GetRequiredService<PortalService>().TicketAsync(_title!, _text ?? ""), "Sent")) { (_title, _text) = (null, null); await LoadAsync(); } }
+    private async Task OrderAsync() { if (await Ui.Try(sp => sp.GetRequiredService<PortalService>().OrderAsync([.. _cart.Where(c => c.Value > 0).Select(c => (c.Key, c.Value))], _note), "Sent")) { _cart.Clear(); _note = null; await LoadAsync(); } }
+    private async Task ConfirmAsync(PortalDoc d) { if (await Ui.Try(sp => sp.GetRequiredService<PortalService>().ConfirmAsync(d.Id, d.Due ?? Today), "Saved")) await LoadAsync(); }
+}

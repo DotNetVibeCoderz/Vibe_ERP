@@ -27,6 +27,8 @@ public sealed class PurchaseOrder : TradeDocument
     /// <summary>The supplier delivers straight to the customer of this sales order.</summary>
     [Field("Drop ship for", Order = 10, List = true, ReadOnly = true, Ref = "sales-orders")] public Guid? DropShipOrderId { get; set; }
     [Field("Ship to", Order = 11, Multiline = true)] public string? ShipTo { get; set; }
+    /// <summary>The supplier confirmed the order in the portal.</summary>
+    [Field("Confirmed by supplier", Order = 12, List = true, ReadOnly = true)] public DateOnly? SupplierConfirmedOn { get; set; }
 }
 
 [ErpType("goods-receipts", "Goods receipts", Prefix = "GR", Icon = "MoveToInbox")]

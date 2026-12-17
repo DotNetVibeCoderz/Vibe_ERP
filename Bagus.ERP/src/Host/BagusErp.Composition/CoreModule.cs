@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Builder;
 using BagusErp.Abstractions;
 using BagusErp.Composition.Seeding;
 using BagusErp.Finance.Contracts;
@@ -16,8 +19,22 @@ public sealed class CoreModule : IErpModule
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddScoped<ExecutiveDashboard>().AddDashboard<ExecutiveDashboard>("executive", "Executive", "core.executive.read", 10, (d, f, t, c) => d.BuildAsync(f, t, c));
+        s.AddScoped<PortalService>();
         s.AddScoped<IDataSeeder, ReferenceSeeder>().AddScoped<IDataSeeder, DemoSeeder>();
     }
+
+    public void MapEndpoints(IEndpointRouteBuilder r)
+    {
+        var g = r.MapGroup("/portal").WithTags("Portal");
+        g.MapGet("", (PortalService p, CancellationToken ct) => p.OverviewAsync(ct)).WithSummary("Orders, invoices, purchase orders and tickets of the partner of the user");
+        g.MapGet("/documents/{type}/{id:guid}/pdf", async (PortalService p, string type, Guid id, CancellationToken ct) => { var f = await p.PdfAsync(type, id, ct); return Results.File(f.Data, f.ContentType, f.FileName); }).WithSummary("A document of the partner as PDF");
+        g.MapPost("/invoices/{id:guid}/pay", async (PortalService p, Guid id, CancellationToken ct) => new { Link = await p.PayAsync(id, ct) }).WithSummary("A payment link for an invoice");
+        g.MapPost("/tickets", async (PortalService p, string title, string? description, CancellationToken ct) => new { Ticket = await p.TicketAsync(title, description ?? "", ct) }).WithSummary("Open a ticket");
+        g.MapGet("/shop", (PortalService p, CancellationToken ct) => p.ShopAsync(ct)).WithSummary("Items in the web shop with their prices");
+        g.MapPost("/purchase-orders/{id:guid}/confirm", async (PortalService p, Guid id, DateOnly deliverOn, CancellationToken ct) => { await p.ConfirmAsync(id, deliverOn, ct); return Results.NoContent(); }).WithSummary("The supplier confirms a purchase order");
+    }
+
+    public void ContributeUi(IUiRegistry ui) => ui.AddMenu(new("core", "Portal", "/portal", "Storefront", PortalService.Use, 1));
 }
 
 public sealed class ExecutiveDashboard(IFinanceQueries finance, ISalesQueries sales, IStockQueries stock)
