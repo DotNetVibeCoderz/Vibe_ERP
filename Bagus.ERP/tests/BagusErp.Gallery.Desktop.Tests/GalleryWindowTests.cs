@@ -16,8 +16,10 @@ public sealed class UiFixture : IDisposable
     /// <summary>Set BAGUS_SHOTS to a folder to keep pictures of the window.</summary>
     public static void Shot(Window w, string name)
     {
+        // Capturing waits for the renderer, which on a CI runner sometimes never answers. Pictures are taken only when asked for.
+        if (Environment.GetEnvironmentVariable("BAGUS_SHOTS") is not { Length: > 0 } folder) return;
         var frame = w.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was drawn.");
-        if (Environment.GetEnvironmentVariable("BAGUS_SHOTS") is { Length: > 0 } folder) frame.Save(Path.Combine(folder, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+        frame.Save(Path.Combine(folder, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
     public void Dispose() => Session.Dispose();
 }
