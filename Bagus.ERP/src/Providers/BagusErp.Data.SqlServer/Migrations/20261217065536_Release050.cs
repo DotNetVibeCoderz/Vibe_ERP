@@ -505,6 +505,45 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "payment_requests",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    OpenItemId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Amount = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    AccountId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Gateway = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    Link = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: true),
+                    Paid = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    PaymentNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    Token = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    DocNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "date", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    BranchId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedByUserId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PostedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SourceType = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    SourceId = table.Column<byte[]>(type: "binary(16)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_payment_requests", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "payment_terms",
                 columns: table => new
                 {
@@ -728,6 +767,22 @@ namespace BagusErp.Data.SqlServer.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_payment_requests_SourceId",
+                table: "payment_requests",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_payment_requests_TenantId_CompanyId_DocNo",
+                table: "payment_requests",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_payment_requests_TenantId_CompanyId_Status_Date",
+                table: "payment_requests",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_payment_terms_TenantId_Code",
                 table: "payment_terms",
                 columns: new[] { "TenantId", "Code" },
@@ -771,6 +826,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.DropTable(
                 name: "loans_lines");
+
+            migrationBuilder.DropTable(
+                name: "payment_requests");
 
             migrationBuilder.DropTable(
                 name: "payment_terms_lines");

@@ -19,6 +19,7 @@ public sealed class FinanceModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
+        s.AddDocumentHandler<PaymentRequest, PaymentRequestHandler>().AddSingleton<IPaymentGateway, SignedCallbackGateway>().AddSingleton<PaymentLinks>();
         s.AddDocumentHandler<Loan, LoanHandler>().AddScoped<LoanService>();
         s.AddReport<LoanService>("shareholders", "Shareholder register", "finance.shareholders.read", (r, _, _, c) => r.RegisterAsync(c));
         s.AddReport<LoanService>("bank-guarantees", "Bank guarantees in force", "finance.bank-guarantees.read", (r, _, t, c) => r.GuaranteesAsync(t, c));
@@ -64,6 +65,9 @@ public sealed class FinanceModule : IErpModule
         g.MapPost("/depreciation/{year:int}/{month:int}", async (DepreciationService s, int year, int month, CancellationToken ct) => new { Posted = await s.RunAsync(year, month, ct) }).WithSummary("Post depreciation up to a month");
         g.MapPost("/periods/{year:int}/{month:int}/close", async (PeriodService s, int year, int month, CancellationToken ct) => { await s.CloseAsync(year, month, ct); return Results.NoContent(); });
         g.MapPost("/periods/{year:int}/{month:int}/reopen", async (PeriodService s, int year, int month, CancellationToken ct) => { await s.ReopenAsync(year, month, ct); return Results.NoContent(); });
+        // Public: the customer is not a user. The token is the only key, and the page shows nothing beyond the request.
+        r.MapGet("/pay/{token}", (PaymentLinks s, string token, CancellationToken ct) => s.PageAsync(token, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
+        r.MapPost("/pay/callback/{gateway}", (PaymentLinks s, string gateway, HttpRequest request, CancellationToken ct) => s.CallbackAsync(gateway, request, ct)).AllowAnonymous().DisableAntiforgery().RequireRateLimiting("login").WithTags("Finance").WithSummary("Confirmation of a payment from a payment service");
         g.MapPost("/loans/{id:guid}/repay", async (LoanService s, Guid id, Guid accountId, DateOnly? date, CancellationToken ct) => new { Paid = await s.RepayAsync(id, accountId, date, ct) }).WithSummary("Pay the next instalment of a loan");
         g.MapPost("/consolidation/eliminations", async (ConsolidationService s, DateOnly from, DateOnly to, CancellationToken ct) => new { Journals = await s.ProposeAsync(from, to, ct) }).WithSummary("Draft journals that eliminate what the companies of the group owe and sold each other");
         g.MapGet("/tax/{code}", (ITaxCalculator t, ErpContext c, string code, decimal amount, DateOnly? date, CancellationToken ct) => t.CalculateAsync(code, amount, date ?? c.Today, "IDR", ct)).WithSummary("Calculate tax for an amount and date");
