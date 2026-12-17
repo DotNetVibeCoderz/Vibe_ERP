@@ -8894,6 +8894,39 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Navigation("Lines");
                 });
 
+            modelBuilder.Entity("BagusErp.Inventory.Domain.Item", b =>
+                {
+                    b.OwnsMany("BagusErp.Inventory.Domain.ItemComponent", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("PartId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Qty")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("numeric(19,4)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("items_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("BagusErp.Inventory.Domain.StockCount", b =>
                 {
                     b.OwnsMany("BagusErp.Inventory.Domain.StockCountLine", "Lines", b1 =>

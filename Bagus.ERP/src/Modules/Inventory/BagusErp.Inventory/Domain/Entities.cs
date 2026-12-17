@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BagusErp.Inventory.Domain;
 
-public enum ItemType { Stock, Service, NonStock }
+public enum ItemType { Stock, Service, NonStock, Bundle }
 public enum CostingMethod { Average, Fifo }
 
 [ErpType("items", "Items", Icon = "Inventory2")]
@@ -25,6 +25,14 @@ public sealed class Item : MasterEntity
     [Field("Reorder point", Order = 11)] public decimal ReorderPoint { get; set; }
     [Field("Reorder quantity", Order = 12)] public decimal ReorderQty { get; set; }
     [Field("Lead time (days)", Order = 13)] public int LeadTimeDays { get; set; } = 7;
+    /// <summary>The parts of a bundle, per unit of the bundle.</summary>
+    public List<ItemComponent> Lines { get; set; } = [];
+}
+
+public sealed class ItemComponent : DocumentLine
+{
+    [Field("Part", Order = 1, Required = true, Ref = "items")] public Guid PartId { get; set; }
+    [Field("Qty", Order = 2, Required = true)] public decimal Qty { get; set; } = 1;
 }
 
 [ErpType("warehouses", "Warehouses", Icon = "Warehouse")]

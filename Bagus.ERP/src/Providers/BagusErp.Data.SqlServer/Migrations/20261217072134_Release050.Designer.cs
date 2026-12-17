@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BagusErp.Data.SqlServer.Migrations
 {
     [DbContext(typeof(ErpDbContext))]
-    [Migration("20261217071724_Release050")]
+    [Migration("20261217072134_Release050")]
     partial class Release050
     {
         /// <inheritdoc />
@@ -9181,6 +9181,41 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.HasIndex("DocumentId");
 
                             b1.ToTable("payrolls_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("BagusErp.Inventory.Domain.Item", b =>
+                {
+                    b.OwnsMany("BagusErp.Inventory.Domain.ItemComponent", "Lines", b1 =>
+                        {
+                            b1.Property<byte[]>("Id")
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<byte[]>("DocumentId")
+                                .IsRequired()
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("int");
+
+                            b1.Property<byte[]>("PartId")
+                                .IsRequired()
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<decimal>("Qty")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("items_lines", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("DocumentId");

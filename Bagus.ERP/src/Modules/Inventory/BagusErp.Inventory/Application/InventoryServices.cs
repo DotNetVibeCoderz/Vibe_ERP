@@ -94,6 +94,13 @@ public sealed class ItemRule(ErpDbContext db) : IRecordRule
         var i = (Item)record;
         if (i.SalesPrice < 0 || i.PurchasePrice < 0 || i.ReorderPoint < 0 || i.ReorderQty < 0 || i.LeadTimeDays < 0) throw new ValidationException("Prices and quantities cannot be negative.");
         if (i.TrackSerial && i.Type != ItemType.Stock) throw new ValidationException("Only stock items can have serial numbers.");
+        if (i.Type != ItemType.Bundle) i.Lines.Clear();
+        else
+        {
+            if (i.Lines.Count == 0 || i.Lines.Exists(l => l.Qty <= 0)) throw new ValidationException("A bundle needs parts with a quantity above zero.");
+            var parts = i.Lines.Select(l => l.PartId).ToArray();
+            if (parts.Contains(i.Id) || await db.Set<Item>().AnyAsync(x => parts.Contains(x.Id) && (x.Type == ItemType.Bundle || x.TrackSerial || x.TrackBatch), ct)) throw new ValidationException("Parts of a bundle cannot be bundles or have serial numbers or batches.");
+        }
         if (i.Version == 0) return;
         var entry = db.Entry(i);
         if (!Equals(entry.Property(x => x.TrackSerial).OriginalValue, i.TrackSerial) || !Equals(entry.Property(x => x.Costing).OriginalValue, i.Costing) || !Equals(entry.Property(x => x.Type).OriginalValue, i.Type))
@@ -106,7 +113,7 @@ public sealed class ItemRule(ErpDbContext db) : IRecordRule
 
 public sealed class InventoryQueries(ErpDbContext db, ErpContext ctx) : IItemCatalog, IStockQueries
 {
-    private static ItemInfo Info(Item i) => new(i.Id, i.Code, i.Name, i.Type == ItemType.Stock, i.SalesPrice, i.PurchasePrice, i.TaxCode, i.Uom, i.IsManufactured, i.ReorderPoint, i.ReorderQty, i.LeadTimeDays, i.Barcode, i.Category);
+    private static ItemInfo Info(Item i) => new(i.Id, i.Code, i.Name, i.Type == ItemType.Stock, i.SalesPrice, i.PurchasePrice, i.TaxCode, i.Uom, i.IsManufactured, i.ReorderPoint, i.ReorderQty, i.LeadTimeDays, i.Barcode, i.Category, i.Type == ItemType.Bundle ? [.. i.Lines.Select(l => new ItemPart(l.PartId, l.Qty))] : null);
 
     public async Task<IReadOnlyDictionary<Guid, ItemInfo>> GetAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
     {

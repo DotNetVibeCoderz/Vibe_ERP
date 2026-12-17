@@ -40,8 +40,19 @@ public sealed class SalesReturnHandler(ErpDbContext db, IItemCatalog items, ITax
         var found = await Items.GetAsync(doc.Lines.Select(l => l.ItemId).OfType<Guid>(), ct);
         var cost = 0m;
         await stock.PrepareAsync(doc.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).Select(l => (l.ItemId!.Value, doc.WarehouseId!.Value)), ct);
+        var parts = await Items.GetAsync(found.Values.Where(i => i.IsBundle).SelectMany(i => i.Parts!).Select(p => p.ItemId), ct);
         foreach (var l in doc.Lines)
         {
+            if (l.ItemId is { } bundle && found[bundle].IsBundle)
+                // The parts come back at what they cost on the delivery.
+                foreach (var p in found[bundle].Parts!.Where(p => parts[p.ItemId].IsStock))
+                {
+                    var (qty, value) = await stock.MovedAsync("deliveries", d.Id, p.ItemId, ct);
+                    var back = p.Qty * l.Qty;
+                    var part = qty == 0 ? 0 : Money.Round(value / qty * back, 2);
+                    await stock.ReceiveAsync(new("sales-returns", doc.Id, doc.DocNo, doc.Date, p.ItemId, doc.WarehouseId!.Value, back), part, ct);
+                    cost += part;
+                }
             if (l.ItemId is { } id && found[id].IsStock)
             {
                 // What the delivery took out of stock, shared over the returned quantity.
@@ -108,7 +119,7 @@ public sealed class CreditNoteHandler(ErpDbContext db, IItemCatalog items, ITaxC
         {
             new(AccountKeys.Receivable, -doc.Applied * rate, null, doc.PartnerId), new(AccountKeys.Payable, -refund * rate, null, doc.PartnerId), new(AccountKeys.VatOut, doc.VatTotal * rate), new(AccountKeys.LuxuryTaxPayable, doc.LuxuryTotal * rate)
         };
-        lines.AddRange(doc.Lines.Select(l => new PostingLine(l.ItemId is { } id && !found[id].IsStock ? AccountKeys.ServiceRevenue : AccountKeys.Sales, l.LineTotal * rate)));
+        lines.AddRange(doc.Lines.Select(l => new PostingLine(l.ItemId is { } id && !found[id].IsStock && !found[id].IsBundle ? AccountKeys.ServiceRevenue : AccountKeys.Sales, l.LineTotal * rate)));
         await ledger.PostAsync(new("credit-notes", doc.Id, doc.DocNo, doc.Date, $"Credit note {doc.DocNo}", lines, doc.CostCenterId), ct);
         if (refund > 0) await subledger.OpenAsync(new(OpenItemKind.Payable, doc.PartnerId, "credit-notes", doc.Id, doc.DocNo, doc.Date, doc.Date, doc.Currency, rate, refund), ct);
     }

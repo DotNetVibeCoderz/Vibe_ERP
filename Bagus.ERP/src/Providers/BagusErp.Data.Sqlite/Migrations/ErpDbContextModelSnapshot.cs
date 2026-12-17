@@ -8888,6 +8888,39 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Navigation("Lines");
                 });
 
+            modelBuilder.Entity("BagusErp.Inventory.Domain.Item", b =>
+                {
+                    b.OwnsMany("BagusErp.Inventory.Domain.ItemComponent", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid>("PartId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Qty")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("items_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("BagusErp.Inventory.Domain.StockCount", b =>
                 {
                     b.OwnsMany("BagusErp.Inventory.Domain.StockCountLine", "Lines", b1 =>

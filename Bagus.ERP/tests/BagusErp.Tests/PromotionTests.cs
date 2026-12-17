@@ -62,3 +62,33 @@ public class ContractTests(ErpFixture erp) : IClassFixture<ErpFixture>
         await erp.ActAsync("sales-orders", second, DocumentAction.Post); // 41 fits again
     }
 }
+
+/// <summary>Bundles.</summary>
+public class BundleTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task A_bundle_leaves_and_comes_back_as_its_parts()
+    {
+        var desk = await erp.MasterAsync("items", new { code = "BD-DESK", name = "Meja", purchasePrice = 1_000_000 });
+        var chair = await erp.MasterAsync("items", new { code = "BD-CHAIR", name = "Kursi", purchasePrice = 300_000 });
+        var setup = await erp.MasterAsync("items", new { code = "BD-SETUP", name = "Pemasangan", type = "Service" });
+        await Assert.ThrowsAsync<ValidationException>(() => erp.MasterAsync("items", new { code = "BD-EMPTY", name = "Kosong", type = "Bundle" }));
+        var set = await erp.MasterAsync("items", new { code = "BD-SET", name = "Set kerja", type = "Bundle", salesPrice = 2_000_000, lines = new object[] { new { partId = desk, qty = 1 }, new { partId = chair, qty = 2 }, new { partId = setup, qty = 1 } } });
+        await erp.BuyAsync(desk, 5, 1_000_000);
+        await erp.BuyAsync(chair, 10, 300_000);
+
+        var order = await erp.PostAsync("sales-orders", await erp.DraftAsync("sales-orders", new { partnerId = erp.Customer, warehouseId = erp.Warehouse, lines = new[] { new { itemId = set, qty = 2 } } }));
+        var delivery = await erp.PostAsync("deliveries", await erp.ConvertAsync("sales-orders", order, "deliveries"));
+        Assert.Equal((3m, 6m), ((await erp.StockAsync(desk)).Qty, (await erp.StockAsync(chair)).Qty));
+        Assert.Equal(3_200_000, await erp.BalanceAsync(BagusErp.Finance.Contracts.AccountKeys.Cogs));
+
+        var back = await erp.ConvertAsync("deliveries", delivery, "sales-returns");
+        var d = await erp.GetAsync("sales-returns", back);
+        d["lines"]![0]!["qty"] = 1;
+        await erp.Run<BagusErp.Kernel.Documents.DocumentService, System.Text.Json.Nodes.JsonObject>(s => s.UpdateAsync("sales-returns", back, d, (int)d["version"]!));
+        await erp.PostAsync("sales-returns", back);
+        Assert.Equal((4m, 8m), ((await erp.StockAsync(desk)).Qty, (await erp.StockAsync(chair)).Qty));
+        Assert.Equal(1_600_000, await erp.BalanceAsync(BagusErp.Finance.Contracts.AccountKeys.Cogs));
+        Assert.Equal(0, await erp.OutOfBalanceAsync());
+    }
+}

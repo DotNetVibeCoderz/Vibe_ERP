@@ -145,10 +145,17 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
         if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, 1, LineProgress.Fulfilled);
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var cost = 0m;
-        var goods = doc.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).ToList();
-        await stock.PrepareAsync(goods.Select(l => (l.ItemId!.Value, doc.WarehouseId!.Value)), ct);
-        foreach (var l in goods)
-            cost += await stock.IssueAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo, l.Serials), ct);
+        var parts = await Items.GetAsync(found.Values.Where(i => i.IsBundle).SelectMany(i => i.Parts!).Select(p => p.ItemId), ct);
+        // A bundle leaves stock as its parts.
+        var moves = doc.Lines.Where(l => l.ItemId is not null).SelectMany(l => found[l.ItemId!.Value] switch
+        {
+            { IsStock: true } => [(Item: l.ItemId!.Value, l.Qty, l.BatchNo, l.Serials)],
+            { IsBundle: true } b => b.Parts!.Where(p => parts[p.ItemId].IsStock).Select(p => (Item: p.ItemId, Qty: p.Qty * l.Qty, BatchNo: (string?)null, Serials: (string?)null)),
+            _ => []
+        }).ToList();
+        await stock.PrepareAsync(moves.Select(m => (m.Item, doc.WarehouseId!.Value)), ct);
+        foreach (var m in moves)
+            cost += await stock.IssueAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, m.Item, doc.WarehouseId!.Value, m.Qty, m.BatchNo, m.Serials), ct);
         await ledger.PostAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, $"Delivery {doc.DocNo}", [new(AccountKeys.Cogs, cost), new(AccountKeys.Inventory, -cost)], doc.CostCenterId), ct);
     }
 
@@ -196,7 +203,7 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var rate = doc.ExchangeRate;
         var lines = new List<PostingLine> { new(AccountKeys.Receivable, doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatOut, -doc.VatTotal * rate), new(AccountKeys.LuxuryTaxPayable, -doc.LuxuryTotal * rate) };
-        string Revenue(TradeLine l) => l.ItemId is { } id && found[id].IsStock ? AccountKeys.Sales : AccountKeys.ServiceRevenue;
+        string Revenue(TradeLine l) => l.ItemId is { } id && (found[id].IsStock || found[id].IsBundle) ? AccountKeys.Sales : AccountKeys.ServiceRevenue;
         lines.AddRange(doc.Lines.Select(l => new PostingLine(l.DeferMonths > 0 ? AccountKeys.DeferredRevenue : Revenue(l), -l.LineTotal * rate)));
         await ledger.PostAsync(new("sales-invoices", doc.Id, doc.DocNo, doc.Date, $"Sales invoice {doc.DocNo}", lines, doc.CostCenterId), ct);
         // Revenue paid for in advance, such as a year of a subscription, counts month by month.

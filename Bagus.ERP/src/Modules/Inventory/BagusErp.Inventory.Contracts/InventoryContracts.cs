@@ -1,7 +1,13 @@
 namespace BagusErp.Inventory.Contracts;
 
 public sealed record ItemInfo(Guid Id, string Code, string Name, bool IsStock, decimal SalesPrice, decimal PurchasePrice, string? TaxCode,
-    string Uom, bool IsManufactured, decimal ReorderPoint, decimal ReorderQty, int LeadTimeDays, string? Barcode, string? Category = null);
+    string Uom, bool IsManufactured, decimal ReorderPoint, decimal ReorderQty, int LeadTimeDays, string? Barcode, string? Category = null, IReadOnlyList<ItemPart>? Parts = null)
+{
+    /// <summary>Sold as one item; delivering it takes its parts out of stock.</summary>
+    public bool IsBundle => Parts is { Count: > 0 };
+}
+
+public sealed record ItemPart(Guid ItemId, decimal Qty);
 
 public interface IItemCatalog
 {

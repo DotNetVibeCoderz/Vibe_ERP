@@ -606,6 +606,27 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "items_lines",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    PartId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Qty = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
+                    LineNo = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_items_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_items_lines_items_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "items",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "loans",
                 columns: table => new
                 {
@@ -1061,6 +1082,11 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_items_lines_DocumentId",
+                table: "items_lines",
+                column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_loans_SourceId",
                 table: "loans",
                 column: "SourceId");
@@ -1180,6 +1206,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
 
             migrationBuilder.DropTable(
                 name: "expense_claims_lines");
+
+            migrationBuilder.DropTable(
+                name: "items_lines");
 
             migrationBuilder.DropTable(
                 name: "loans_lines");
