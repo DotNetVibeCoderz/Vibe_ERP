@@ -7,8 +7,14 @@
   <packaging>jar</packaging>
   <name>Bagus ERP client</name>
   <description>Java client for the Bagus ERP API. No dependencies.</description>
+  <url>https://github.com/DotNetVibeCoderz/Vibe_ERP/tree/main/Bagus.ERP/sdk/java</url>
   <licenses><license><name>Apache-2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0</url></license></licenses>
-  <developers><developer><organization>Gravicode Studios</organization></developer></developers>
+  <developers><developer><name>Gravicode Studios</name><organization>Gravicode Studios</organization><organizationUrl>https://github.com/DotNetVibeCoderz</organizationUrl></developer></developers>
+  <scm>
+    <connection>scm:git:https://github.com/DotNetVibeCoderz/Vibe_ERP.git</connection>
+    <developerConnection>scm:git:https://github.com/DotNetVibeCoderz/Vibe_ERP.git</developerConnection>
+    <url>https://github.com/DotNetVibeCoderz/Vibe_ERP</url>
+  </scm>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
