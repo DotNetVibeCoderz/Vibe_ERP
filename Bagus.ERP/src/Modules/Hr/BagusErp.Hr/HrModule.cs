@@ -151,7 +151,7 @@ public sealed class HrModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
-        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
+        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddDocumentHandler<CashAdvance, Application.CashAdvanceHandler>().AddDocumentHandler<ExpenseClaim, Application.ExpenseClaimHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
         s.AddDashboard<HrQueries>("hr", "Human resources", "hr.reports.read", 60, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }
 }
