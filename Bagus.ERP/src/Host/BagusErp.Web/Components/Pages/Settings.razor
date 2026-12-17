@@ -10,7 +10,7 @@
 {
     <section class="card pad"><h2>@T("Appearance for everyone")</h2><div class="form">
         <label class="plain">@T("Main colour")<input type="color" @bind="_primary" /></label>
-        <MudSelect T="string" @bind-Value="_radius" Label="@T("Corners")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => T(v switch { "2px" => "Square", "14px" => "Round", _ => "Soft" }))">@foreach (var (v, t) in new[] { ("2px", "Square"), ("8px", "Soft"), ("14px", "Round") }) { <MudSelectItem T="string" Value="v">@T(t)</MudSelectItem> }</MudSelect>
+        <MudSelect AdornmentAriaLabel="@T("Show the choices")" T="string" @bind-Value="_radius" Label="@T("Corners")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => T(v switch { "2px" => "Square", "14px" => "Round", _ => "Soft" }))">@foreach (var (v, t) in new[] { ("2px", "Square"), ("8px", "Soft"), ("14px", "Round") }) { <MudSelectItem T="string" Value="v">@T(t)</MudSelectItem> }</MudSelect>
         <MudSwitch T="bool" @bind-Value="_compact" Label="@T("Compact tables")" Color="Color.Primary" /></div>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ThemeAsync">@T("Save appearance")</MudButton></section>
     <section class="card"><header><h2>@T("Business rules")</h2></header><p class="quiet pad">@T("A new value applies from its start date. Older transactions keep the value of their own date.")</p>

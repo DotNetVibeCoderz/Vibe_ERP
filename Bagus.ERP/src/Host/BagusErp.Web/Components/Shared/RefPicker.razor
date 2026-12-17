@@ -1,5 +1,5 @@
 @inherits ErpPage
-<MudAutocomplete T="LookupItem" Value="_value" ValueChanged="SetAsync" SearchFunc="FindAsync" ToStringFunc="Label_" Label="@Label" Required="Required" ReadOnly="ReadOnly" Clearable="!ReadOnly && !Required"
+<MudAutocomplete AdornmentAriaLabel="@T("Show the choices")" T="LookupItem" Value="_value" ValueChanged="SetAsync" SearchFunc="FindAsync" ToStringFunc="Label_" Label="@Label" Required="Required" ReadOnly="ReadOnly" Clearable="!ReadOnly && !Required"
     Margin="Margin.Dense" Variant="Variant.Outlined" DebounceInterval="200" MaxItems="20" ResetValueOnEmptyText Strict="false" ShowProgressIndicator aria-label="@(Label ?? AriaLabel)" ProgressIndicatorInPopoverTemplate="null">
     <NoItemsTemplate><div class="pad quiet">@T("Nothing found. Try another word.")</div></NoItemsTemplate>
 </MudAutocomplete>

@@ -13,8 +13,8 @@
         <div class="form">
             <MudTextField T="string" Value="@J.Str(_data["code"])" ValueChanged="@(v => _data["code"] = v)" Label="@T("Code")" Margin="Margin.Dense" Variant="Variant.Outlined" />
             <MudTextField T="string" Value="@J.Str(_data["name"])" ValueChanged="@(v => _data["name"] = v)" Label="@T("Name")" Margin="Margin.Dense" Variant="Variant.Outlined" />
-            <MudSelect T="string" Value="TypeKey" ValueChanged="ChooseTypeAsync" Label="@T("Document type")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(k => k is { Length: > 0 } ? T(Types.Get(k).Meta.Title) : "")">@foreach (var x in _types) { <MudSelectItem T="string" Value="@x.Key">@T(x.Meta.Title)</MudSelectItem> }</MudSelect>
-            <MudSelect T="PaperSize" Value="Paper" ValueChanged="@(v => _data["paper"] = v.ToString())" Label="@T("Paper")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => T(v.ToString()))">@foreach (var p in Enum.GetValues<PaperSize>()) { <MudSelectItem T="PaperSize" Value="p">@T(p.ToString())</MudSelectItem> }</MudSelect>
+            <MudSelect AdornmentAriaLabel="@T("Show the choices")" T="string" Value="TypeKey" ValueChanged="ChooseTypeAsync" Label="@T("Document type")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(k => k is { Length: > 0 } ? T(Types.Get(k).Meta.Title) : "")">@foreach (var x in _types) { <MudSelectItem T="string" Value="@x.Key">@T(x.Meta.Title)</MudSelectItem> }</MudSelect>
+            <MudSelect AdornmentAriaLabel="@T("Show the choices")" T="PaperSize" Value="Paper" ValueChanged="@(v => _data["paper"] = v.ToString())" Label="@T("Paper")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => T(v.ToString()))">@foreach (var p in Enum.GetValues<PaperSize>()) { <MudSelectItem T="PaperSize" Value="p">@T(p.ToString())</MudSelectItem> }</MudSelect>
             <MudSwitch T="bool" Value="@J.Bool(_data["isDefault"])" ValueChanged="@(v => _data["isDefault"] = v)" Label="@T("Standard")" Color="Color.Primary" />
             <MudSwitch T="bool" Value="@J.Bool(_data["active"])" ValueChanged="@(v => _data["active"] = v)" Label="@T("Active")" Color="Color.Primary" />
         </div>
@@ -28,7 +28,7 @@
         }
     </section>
     <section class="card pad">
-        <div class="form"><div class="wide">@if (TypeKey.Length > 0) { <MudSelect T="Guid?" Value="_sample" ValueChanged="v => { _sample = v; return PreviewAsync(); }" Label="@T("Preview with")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => _samples.FirstOrDefault(s => s.Id == v).Name ?? "")">@foreach (var s in _samples) { <MudSelectItem T="Guid?" Value="s.Id">@s.Name</MudSelectItem> }</MudSelect> }</div></div>
+        <div class="form"><div class="wide">@if (TypeKey.Length > 0) { <MudSelect AdornmentAriaLabel="@T("Show the choices")" T="Guid?" Value="_sample" ValueChanged="v => { _sample = v; return PreviewAsync(); }" Label="@T("Preview with")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => _samples.FirstOrDefault(s => s.Id == v).Name ?? "")">@foreach (var s in _samples) { <MudSelectItem T="Guid?" Value="s.Id">@s.Name</MudSelectItem> }</MudSelect> }</div></div>
         @if (_html is not null) { <iframe class="print-frame" sandbox="" srcdoc="@_html" title="@T("Preview")"></iframe> } else { <p class="quiet">@T("Choose a document type and a document to see the result.")</p> }
     </section>
 </div>

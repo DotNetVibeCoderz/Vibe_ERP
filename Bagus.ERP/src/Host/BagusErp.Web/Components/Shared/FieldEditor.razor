@@ -11,13 +11,13 @@
         <MudNumericField T="decimal?" Value="J.Dec(Data[Name])" ValueChanged="v => Set(v)" Format="#,##0.####" Culture="System.Globalization.CultureInfo.CurrentCulture" Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" HideSpinButtons Class="num" aria-label="@Aria" />
         break;
     case FieldKind.Date:
-        <MudDatePicker Date="J.Date(Data[Name])" DateChanged="@(v => Set(v?.ToString("yyyy-MM-dd")))" DateFormat="dd/MM/yyyy" Editable Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@Aria" />
+        <MudDatePicker AdornmentAriaLabel="@T("Open the calendar")" Date="J.Date(Data[Name])" DateChanged="@(v => Set(v?.ToString("yyyy-MM-dd")))" DateFormat="dd/MM/yyyy" Editable Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@Aria" />
         break;
     case FieldKind.DateTime:
         <MudTextField T="string" Value="@(DateTime.TryParse(J.Str(Data[Name]), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal, out var d) ? Ui.Time(d) : "")" Label="@Caption" ReadOnly Margin="Margin.Dense" Variant="Variant.Outlined" />
         break;
     case FieldKind.Choice:
-        <MudSelect T="string" Value="J.Str(Data[Name])" ValueChanged="v => Set(v)" Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => v is null ? "" : T(v))" aria-label="@Aria">
+        <MudSelect AdornmentAriaLabel="@T("Show the choices")" T="string" Value="J.Str(Data[Name])" ValueChanged="v => Set(v)" Label="@Caption" Required="Required" ReadOnly="ReadOnly" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => v is null ? "" : T(v))" aria-label="@Aria">
             @foreach (var c in Choices) { <MudSelectItem T="string" Value="c">@T(c)</MudSelectItem> }
         </MudSelect>
         break;

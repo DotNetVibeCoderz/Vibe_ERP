@@ -10,14 +10,14 @@
         <h2>@T("Annual leave")</h2>
         <p class="kpi-big">@(_me.LeaveAllowed - _me.LeaveUsed) <small class="quiet">@T("of {0} days left", _me.LeaveAllowed)</small></p>
         <div class="form">
-            <MudSelect T="LeaveType" @bind-Value="_type" Label="@T("Type")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => T(v.ToString()))">@foreach (var t in Enum.GetValues<LeaveType>()) { <MudSelectItem T="LeaveType" Value="t">@T(t.ToString())</MudSelectItem> }</MudSelect>
-            <MudDatePicker @bind-Date="_from" Label="@T("From")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
-            <MudDatePicker @bind-Date="_to" Label="@T("To")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
+            <MudSelect AdornmentAriaLabel="@T("Show the choices")" T="LeaveType" @bind-Value="_type" Label="@T("Type")" Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => T(v.ToString()))">@foreach (var t in Enum.GetValues<LeaveType>()) { <MudSelectItem T="LeaveType" Value="t">@T(t.ToString())</MudSelectItem> }</MudSelect>
+            <MudDatePicker AdornmentAriaLabel="@T("Open the calendar")" @bind-Date="_from" Label="@T("From")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
+            <MudDatePicker AdornmentAriaLabel="@T("Open the calendar")" @bind-Date="_to" Label="@T("To")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
         </div>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_from is null || _to is null" OnClick="LeaveAsync">@T("Ask for leave")</MudButton>
         <h2 style="margin-top:20px">@T("Overtime")</h2>
         <div class="form">
-            <MudDatePicker @bind-Date="_day" Label="@T("Date")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
+            <MudDatePicker AdornmentAriaLabel="@T("Open the calendar")" @bind-Date="_day" Label="@T("Date")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
             <MudNumericField T="decimal" @bind-Value="_hours" Label="@T("Hours")" Margin="Margin.Dense" Variant="Variant.Outlined" HideSpinButtons />
             <div class="wide"><MudTextField @bind-Value="_reason" Label="@T("Reason")" Margin="Margin.Dense" Variant="Variant.Outlined" /></div>
         </div>

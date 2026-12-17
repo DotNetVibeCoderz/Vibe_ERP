@@ -2,7 +2,7 @@
 @inherits ErpPage
 @if (Type != "applicants") { return; }
 <div class="card pad"><b>@T("Hire")</b>
-    <MudDatePicker @bind-Date="_start" Label="@T("Starts on")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
+    <MudDatePicker AdornmentAriaLabel="@T("Open the calendar")" @bind-Date="_start" Label="@T("Starts on")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
     <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_start is null" OnClick="HireAsync">@T("Make an employee")</MudButton></div>
 @code {
     [Parameter] public string Type { get; set; } = ""; [Parameter] public Guid Id { get; set; }

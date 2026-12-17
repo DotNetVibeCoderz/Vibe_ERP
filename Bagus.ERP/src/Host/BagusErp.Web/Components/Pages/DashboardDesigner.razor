@@ -3,7 +3,7 @@
 @inject BagusErp.Kernel.UiRegistry Registry
 <PageTitle>@T("Dashboard designer") · Bagus ERP</PageTitle>
 <div class="head"><h1>@T("Dashboard designer")</h1><span class="grow"></span>
-    <MudSelect T="Guid?" Value="_id" ValueChanged="Open" Label="@T("Open a saved dashboard")" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:260px" Clearable ToStringFunc="@(g => _saved.Find(s => s.Id == g)?.Name ?? "")">@foreach (var s in _saved) { <MudSelectItem T="Guid?" Value="s.Id">@s.Name</MudSelectItem> }</MudSelect>
+    <MudSelect AdornmentAriaLabel="@T("Show the choices")" T="Guid?" Value="_id" ValueChanged="Open" Label="@T("Open a saved dashboard")" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:260px" Clearable ToStringFunc="@(g => _saved.Find(s => s.Id == g)?.Name ?? "")">@foreach (var s in _saved) { <MudSelectItem T="Guid?" Value="s.Id">@s.Name</MudSelectItem> }</MudSelect>
     <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">@T("Save dashboard")</MudButton></div>
 <section class="card pad">
     <MudTextField @bind-Value="_name" Label="@T("Name")" Margin="Margin.Dense" Variant="Variant.Outlined" />

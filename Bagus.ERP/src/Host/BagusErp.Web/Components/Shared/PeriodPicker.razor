@@ -1,10 +1,10 @@
 @inherits ErpPage
 <div class="period">
-    <MudSelect T="string" Value="_preset" ValueChanged="PresetAsync" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@T("Period")" ToStringFunc="@(v => T(v ?? ""))">
+    <MudSelect AdornmentAriaLabel="@T("Show the choices")" T="string" Value="_preset" ValueChanged="PresetAsync" Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@T("Period")" ToStringFunc="@(v => T(v ?? ""))">
         @foreach (var p in Presets.Keys) { <MudSelectItem T="string" Value="p">@T(p)</MudSelectItem> }
     </MudSelect>
-    <MudDatePicker Date="From.ToDateTime(default)" DateChanged="@(d => SetAsync(d is null ? From : DateOnly.FromDateTime(d.Value), To))" DateFormat="dd/MM/yyyy" Editable Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@T("From")" />
-    <MudDatePicker Date="To.ToDateTime(default)" DateChanged="@(d => SetAsync(From, d is null ? To : DateOnly.FromDateTime(d.Value)))" DateFormat="dd/MM/yyyy" Editable Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@T("To")" />
+    <MudDatePicker AdornmentAriaLabel="@T("Open the calendar")" Date="From.ToDateTime(default)" DateChanged="@(d => SetAsync(d is null ? From : DateOnly.FromDateTime(d.Value), To))" DateFormat="dd/MM/yyyy" Editable Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@T("From")" />
+    <MudDatePicker AdornmentAriaLabel="@T("Open the calendar")" Date="To.ToDateTime(default)" DateChanged="@(d => SetAsync(From, d is null ? To : DateOnly.FromDateTime(d.Value)))" DateFormat="dd/MM/yyyy" Editable Margin="Margin.Dense" Variant="Variant.Outlined" aria-label="@T("To")" />
 </div>
 @code {
     [Parameter] public DateOnly From { get; set; }

@@ -218,6 +218,11 @@ with sync_playwright() as pw:
         page.locator("input[autocomplete=one-time-code]").fill(codes[0]); page.keyboard.press("Tab"); page.get_by_role("button", name="Turn off").click()
         page.get_by_role("button", name="Set up second factor").wait_for()
 
+    @step("the user menu opens and signs out")
+    def _():
+        login(page, "sales"); page.locator("span.user").click()
+        page.locator(".mud-popover-open").get_by_text("Sign out").click(); page.wait_for_url("**/login*")
+
     @step("no script errors")
     def _():
         real = [x for x in problems if "404" not in x and "Blocked script execution" not in x and "401" not in x and "403" not in x]; assert not real, real[:3]

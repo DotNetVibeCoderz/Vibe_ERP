@@ -47,8 +47,8 @@
                 <span class="grow"></span>
                 <a class="icon-btn" href="/approvals" aria-label="@Ui.T("Approvals")" title="@Ui.T("Approvals")"><MudIcon Icon="@Icons.Material.Outlined.HowToReg" />@if (_approvals > 0) { <i class="badge">@_approvals</i> }</a>
                 <a class="icon-btn" href="/tasks" aria-label="@Ui.T("Tasks")" title="@Ui.T("Tasks")"><MudIcon Icon="@Icons.Material.Outlined.TaskAlt" />@if (_tasks > 0) { <i class="badge">@_tasks</i> }</a>
-                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" MaxHeight="420">
-                    <ActivatorContent><button class="icon-btn" aria-label="@Ui.T("Notifications")" title="@Ui.T("Notifications")"><MudIcon Icon="@Icons.Material.Outlined.Notifications" />@if (_unread > 0) { <i class="badge">@_unread</i> }</button></ActivatorContent>
+                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" MaxHeight="420" AriaLabel="@Ui.T("Notifications")">
+                    <ActivatorContent><span class="icon-btn" title="@Ui.T("Notifications")" @onclick="context.ToggleAsync"><MudIcon Icon="@Icons.Material.Outlined.Notifications" />@if (_unread > 0) { <i class="badge">@_unread</i> }</span></ActivatorContent>
                     <ChildContent>
                         @if (_notes.Count == 0) { <div class="quiet pad">@Ui.T("No notifications yet.")</div> }
                         @foreach (var n in _notes) { <MudMenuItem OnClick="() => ReadAsync(n)"><div class="@(n.Read ? "quiet" : "")">@n.Title<br /><small class="quiet">@Ui.Time(n.At)</small></div></MudMenuItem> }
@@ -56,8 +56,8 @@
                 </MudMenu>
                 <button class="icon-btn" @onclick="ToggleDarkAsync" aria-label="@Ui.T("Dark mode")" title="@Ui.T("Dark mode")"><MudIcon Icon="@(_dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)" /></button>
                 <a class="lang" href="/account/culture?culture=@(_id ? "en" : "id")&returnUrl=@Uri.EscapeDataString("/" + Nav.ToBaseRelativePath(Nav.Uri))" data-enhance-nav="false" title="@(_id ? "English" : "Bahasa Indonesia")">@(_id ? "ID" : "EN")</a>
-                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
-                    <ActivatorContent><button class="user"><span class="avatar">@Initials</span><span class="only-wide">@Ui.Ctx.DisplayName</span></button></ActivatorContent>
+                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@Ui.Ctx.DisplayName">
+                    <ActivatorContent><span class="user" @onclick="context.ToggleAsync"><span class="avatar">@Initials</span><span class="only-wide">@Ui.Ctx.DisplayName</span></span></ActivatorContent>
                     <ChildContent>
                         <MudMenuItem Href="/settings">@Ui.T("Settings")</MudMenuItem>
                         <MudMenuItem Href="/about">@Ui.T("About Bagus ERP")</MudMenuItem>

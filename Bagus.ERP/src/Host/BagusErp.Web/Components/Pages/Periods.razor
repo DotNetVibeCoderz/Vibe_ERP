@@ -2,7 +2,7 @@
 @using BagusErp.Finance.Application
 @inherits ErpPage
 <PageTitle>@T("Period closing") · Bagus ERP</PageTitle>
-<div class="head"><h1>@T("Period closing")</h1><span class="grow"></span><MudSelect T="int" Value="_year" ValueChanged="y => _year = y" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:110px" aria-label="@T("Year")">@for (var y = Today.Year + 1; y > Today.Year - 6; y--) { var v = y; <MudSelectItem T="int" Value="v">@v</MudSelectItem> }</MudSelect></div>
+<div class="head"><h1>@T("Period closing")</h1><span class="grow"></span><MudSelect AdornmentAriaLabel="@T("Show the choices")" T="int" Value="_year" ValueChanged="y => _year = y" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:110px" aria-label="@T("Year")">@for (var y = Today.Year + 1; y > Today.Year - 6; y--) { var v = y; <MudSelectItem T="int" Value="v">@v</MudSelectItem> }</MudSelect></div>
 <p class="lead">@T("A closed month accepts no postings. Run depreciation and revalue foreign balances before you close it.")</p>
 <div class="months">@for (var m = 1; m <= 12; m++) { var n = m; var closed = _closed.Contains((_year, n));
     <section class="card pad"><b>@(new DateOnly(_year, n, 1).ToString("MMMM"))</b><span class="status @(closed ? "posted" : "draft")">@T(closed ? "Closed" : "Open")</span>
