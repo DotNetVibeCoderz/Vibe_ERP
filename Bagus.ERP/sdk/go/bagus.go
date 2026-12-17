@@ -355,6 +355,9 @@ func (c *Client) auth(ctx context.Context) (string, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
+		if res.StatusCode == http.StatusTooManyRequests {
+			return "", &Error{res.StatusCode, "too_many_requests", "Too many sign-ins. Wait a minute and try again.", ""}
+		}
 		return "", &Error{res.StatusCode, "unauthorized", "Sign-in failed. Check the credentials.", ""}
 	}
 	var t struct {

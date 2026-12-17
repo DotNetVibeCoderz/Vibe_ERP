@@ -185,6 +185,7 @@ public final class BagusClient {
         if (login == null || Instant.now().isBefore(expires)) return token;
         try {
             HttpResponse<byte[]> r = http.send(HttpRequest.newBuilder(URI.create(base + "/api/token")).timeout(Duration.ofSeconds(30)).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(Json.write(login))).build(), HttpResponse.BodyHandlers.ofByteArray());
+            if (r.statusCode() == 429) throw new BagusException(429, "too_many_requests", "Too many sign-ins. Wait a minute and try again.", null);
             if (r.statusCode() != 200) throw new BagusException(r.statusCode(), "unauthorized", "Sign-in failed. Check the credentials.", null);
             Map<String, Object> t = Json.object(text(r));
             expires = Instant.now().plusSeconds(((Number) t.get("expiresIn")).longValue() - 60);

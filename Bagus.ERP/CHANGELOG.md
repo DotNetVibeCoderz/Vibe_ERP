@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), versions foll
 
 ### Changed
 - Creating, changing and deactivating master data now publishes events. A webhook for `*` therefore receives them as well.
+- The clients say "Too many sign-ins" instead of "Check the credentials" when the server limits sign-ins.
 - The API takes the language from `Accept-Language` by language, so `en` and `en-GB` work. Before, anything but `en-US` gave Indonesian.
 
 ### Upgrade

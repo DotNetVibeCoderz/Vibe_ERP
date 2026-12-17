@@ -74,6 +74,7 @@ export class BagusClient {
     return this.#pending ??= (async () => {
       const { clientId, clientSecret, userName, password, baseUrl, fetch } = this.#options;
       const r = await fetch(`${baseUrl}/api/token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(clientId ? { grantType: "client_credentials", clientId, clientSecret } : { grantType: "password", userName, password }) });
+      if (r.status === 429) throw new BagusError(429, "too_many_requests", "Too many sign-ins. Wait a minute and try again.");
       if (!r.ok) throw new BagusError(r.status, "unauthorized", "Sign-in failed. Check the credentials.");
       const t = await r.json(); this.#expires = Date.now() + (t.expiresIn - 60) * 1000; return this.#token = t.accessToken;
     })().finally(() => { this.#pending = undefined; });

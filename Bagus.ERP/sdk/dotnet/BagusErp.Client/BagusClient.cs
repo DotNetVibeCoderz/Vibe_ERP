@@ -180,6 +180,7 @@ public sealed class BagusClient : IDisposable
             if (_token is not null && DateTimeOffset.UtcNow < _expires) return _token;
             object body = _options.ClientId is not null ? new { grantType = "client_credentials", clientId = _options.ClientId, clientSecret = _options.ClientSecret } : new { grantType = "password", userName = _options.UserName, password = _options.Password };
             using var r = await _http.PostAsJsonAsync(new Uri(_options.BaseUrl, "/api/token"), body, ct);
+            if (r.StatusCode == HttpStatusCode.TooManyRequests) throw new BagusException(429, "too_many_requests", "Too many sign-ins. Wait a minute and try again.", null);
             if (!r.IsSuccessStatusCode) throw new BagusException((int)r.StatusCode, "unauthorized", "Sign-in failed. Check the credentials.", null);
             var t = (await r.Content.ReadFromJsonAsync<JsonObject>(ct))!;
             _expires = DateTimeOffset.UtcNow.AddSeconds((int)t["expiresIn"]! - 60);

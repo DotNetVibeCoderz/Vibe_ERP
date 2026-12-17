@@ -186,6 +186,8 @@ class BagusClient:
                         t = json.loads(r.read())
                 except urllib.error.HTTPError as e:
                     e.close()
+                    if e.code == 429:
+                        raise BagusError(429, "too_many_requests", "Too many sign-ins. Wait a minute and try again.") from None
                     raise BagusError(e.code, "unauthorized", "Sign-in failed. Check the credentials.") from None
                 self._token, self._expires = t["accessToken"], time.monotonic() + t["expiresIn"] - 60
             return self._token  # type: ignore[return-value]

@@ -55,7 +55,8 @@ public static class DevHost
     {
         ["ASPNETCORE_ENVIRONMENT"] = "Development", ["ASPNETCORE_URLS"] = url, ["Database__Provider"] = "Sqlite", ["ConnectionStrings__Default"] = $"Data Source={Path.Combine(data, "erp.db")}",
         ["Storage__Path"] = Path.Combine(data, "files"), ["DataProtection__Path"] = Path.Combine(data, "keys"), ["Plugins__Path"] = Path.Combine(data, "plugins"), ["Plugins__AllowUpload"] = "true",
-        ["Demo__Enabled"] = sample ? "true" : "false", ["Setup__AdminPassword"] = "Demo12345!"
+        ["Demo__Enabled"] = sample ? "true" : "false", ["Setup__AdminPassword"] = "Demo12345!",
+        ["RateLimit__LoginPerMinute"] = "300" // every command of the CLI signs in again
     };
 
     /// <summary>
