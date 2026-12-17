@@ -38,6 +38,10 @@ public sealed class BomLine : DocumentLine
     [Field("Material", Order = 1, Required = true, Ref = "items")] public Guid ItemId { get; set; }
     [Field("Qty", Order = 2, Required = true)] public decimal Qty { get; set; } = 1;
     [Field("Scrap %", Order = 3)] public decimal ScrapPct { get; set; }
+    /// <summary>Comes out of production instead of going in, such as sawdust or offcuts.</summary>
+    [Field("By-product", Order = 4)] public bool ByProduct { get; set; }
+    /// <summary>The part of the cost of production a by-product takes.</summary>
+    [Field("Cost share %", Order = 5)] public decimal CostSharePct { get; set; }
 }
 
 /// <summary>Approved means released to the shop floor; posting completes it.</summary>
@@ -54,6 +58,8 @@ public sealed class WorkOrder : Document
     [Field("Planned end", Order = 6, List = true)] public DateOnly? PlannedEnd { get; set; }
     [Field("Reference", Order = 7)] public string? Reference { get; set; }
     [Field("Serial numbers of the output", Order = 8)] public string? Serials { get; set; }
+    /// <summary>Takes finished items apart into their materials, at the cost of the items.</summary>
+    [Field("Disassemble", Order = 9, List = true)] public bool Disassemble { get; set; }
     [Field("Material cost", Order = 100, ReadOnly = true)] public decimal MaterialCost { get; set; }
     [Field("Conversion cost", Order = 101, ReadOnly = true)] public decimal ConversionCost { get; set; }
     [Field("Unit cost", Order = 102, ReadOnly = true)] public decimal UnitCost { get; set; }
@@ -66,6 +72,8 @@ public sealed class WorkOrderLine : DocumentLine
     [Field("Qty", Order = 2, Required = true)] public decimal Qty { get; set; }
     [Field("Batch", Order = 3)] public string? BatchNo { get; set; }
     [Field("Serial numbers", Order = 4)] public string? Serials { get; set; }
+    [Field("By-product", Order = 5, ReadOnly = true)] public bool ByProduct { get; set; }
+    [Field("Cost share %", Order = 6, ReadOnly = true)] public decimal CostSharePct { get; set; }
 }
 
 public enum InspectionResult { Pass, Fail }

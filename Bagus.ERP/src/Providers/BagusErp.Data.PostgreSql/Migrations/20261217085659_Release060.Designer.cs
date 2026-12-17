@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BagusErp.Data.PostgreSql.Migrations
 {
     [DbContext(typeof(ErpDbContext))]
-    [Migration("20261217084953_Release060")]
+    [Migration("20261217085659_Release060")]
     partial class Release060
     {
         /// <inheritdoc />
@@ -6285,6 +6285,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<bool>("Disassemble")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("DocNo")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -9607,6 +9610,13 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<Guid>("Id")
                                 .HasColumnType("uuid");
 
+                            b1.Property<bool>("ByProduct")
+                                .HasColumnType("boolean");
+
+                            b1.Property<decimal>("CostSharePct")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("numeric(19,4)");
+
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("uuid");
 
@@ -9720,6 +9730,13 @@ namespace BagusErp.Data.PostgreSql.Migrations
 
                             b1.Property<string>("BatchNo")
                                 .HasColumnType("text");
+
+                            b1.Property<bool>("ByProduct")
+                                .HasColumnType("boolean");
+
+                            b1.Property<decimal>("CostSharePct")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("numeric(19,4)");
 
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("uuid");

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BagusErp.Manufacturing.Application;
 
-public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedger ledger) : DocumentHandler<WorkOrder>
+public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedger ledger, IItemCatalog items) : DocumentHandler<WorkOrder>
 {
     private async Task<Bom> BomAsync(WorkOrder w, CancellationToken ct) => await db.Set<Bom>().AsNoTracking().FirstOrDefaultAsync(b => b.Id == w.BomId && b.Active, ct) ?? throw new ValidationException("The bill of materials was not found.");
 
@@ -21,7 +21,7 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
     {
         var bom = await BomAsync(w, ct);
         w.ItemId = bom.ItemId;
-        if (w.Lines.Count == 0) w.Lines.AddRange(bom.Lines.OrderBy(l => l.LineNo).Select((l, i) => new WorkOrderLine { LineNo = i + 1, ItemId = l.ItemId, Qty = Needed(l, w.Qty, bom.OutputQty) }));
+        if (w.Lines.Count == 0) w.Lines.AddRange(bom.Lines.OrderBy(l => l.LineNo).Select((l, i) => new WorkOrderLine { LineNo = i + 1, ItemId = l.ItemId, Qty = l.ByProduct ? Money.Round(l.Qty * w.Qty / bom.OutputQty, 4) : Needed(l, w.Qty, bom.OutputQty), ByProduct = l.ByProduct, CostSharePct = l.CostSharePct }));
         w.PlannedStart ??= w.Date;
         if (w.PlannedEnd < w.PlannedStart) throw new ValidationException("The end date is before the start date.");
         w.ConversionCost = await ConversionCostAsync(bom, w.Qty, ct);
@@ -38,14 +38,38 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
     protected override async Task PostAsync(WorkOrder w, CancellationToken ct)
     {
         var bom = await BomAsync(w, ct);
-        if (bom.RequireInspection && !await db.Set<Inspection>().AnyAsync(i => i.WorkOrderId == w.Id && i.Status == DocumentStatus.Posted && i.Result == InspectionResult.Pass, ct))
+        if (!w.Disassemble && bom.RequireInspection && !await db.Set<Inspection>().AnyAsync(i => i.WorkOrderId == w.Id && i.Status == DocumentStatus.Posted && i.Result == InspectionResult.Pass, ct))
             throw new BusinessRuleException($"{w.DocNo} needs a passed quality inspection first.");
         var material = 0m;
         await stock.PrepareAsync(w.Lines.Select(l => (l.ItemId, w.WarehouseId)).Append((w.ItemId, w.WarehouseId)), ct);
-        foreach (var l in w.Lines) material += await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, w.WarehouseId, l.Qty, l.BatchNo, l.Serials), ct);
+        if (w.Disassemble)
+        {
+            // The items go out at their cost, which is shared over the materials by their purchase prices.
+            var value = await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, w.ItemId, w.WarehouseId, w.Qty, null, w.Serials), ct);
+            var prices = await items.GetAsync(w.Lines.Select(l => l.ItemId), ct);
+            var weights = w.Lines.Select(l => Math.Max(prices[l.ItemId].PurchasePrice, 0.0001m) * l.Qty).ToList();
+            decimal given = 0;
+            for (var i = 0; i < w.Lines.Count; i++)
+            {
+                var part = i == w.Lines.Count - 1 ? value - given : Money.Round(value * weights[i] / weights.Sum(), 0);
+                await stock.ReceiveAsync(new("work-orders", w.Id, w.DocNo, w.Date, w.Lines[i].ItemId, w.WarehouseId, w.Lines[i].Qty, w.Lines[i].BatchNo ?? w.DocNo, w.Lines[i].Serials), part, ct);
+                given += part;
+            }
+            (w.MaterialCost, w.UnitCost) = (value, Money.Round(value / w.Qty));
+            return; // stock to stock: the books do not change
+        }
+        foreach (var l in w.Lines.Where(l => !l.ByProduct)) material += await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, w.WarehouseId, l.Qty, l.BatchNo, l.Serials), ct);
         var total = material + w.ConversionCost;
-        await stock.ReceiveAsync(new("work-orders", w.Id, w.DocNo, w.Date, w.ItemId, w.WarehouseId, w.Qty, w.DocNo, w.Serials), total, ct);
-        (w.MaterialCost, w.UnitCost) = (material, Money.Round(total / w.Qty));
+        // By-products take their share of the cost; the finished item takes the rest.
+        var shares = 0m;
+        foreach (var l in w.Lines.Where(l => l.ByProduct))
+        {
+            var part = Money.Round(total * l.CostSharePct / 100, 0);
+            await stock.ReceiveAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, w.WarehouseId, l.Qty, l.BatchNo ?? w.DocNo, l.Serials), part, ct);
+            shares += part;
+        }
+        await stock.ReceiveAsync(new("work-orders", w.Id, w.DocNo, w.Date, w.ItemId, w.WarehouseId, w.Qty, w.DocNo, w.Serials), total - shares, ct);
+        (w.MaterialCost, w.UnitCost) = (material, Money.Round((total - shares) / w.Qty));
         await ledger.PostAsync(new("work-orders", w.Id, w.DocNo, w.Date, $"Work order {w.DocNo}",
             [new(AccountKeys.Wip, total, "Cost of production"), new(AccountKeys.Inventory, -material, "Material"), new(AccountKeys.OverheadAbsorbed, -w.ConversionCost, "Conversion cost"),
              new(AccountKeys.Inventory, total, "Finished goods"), new(AccountKeys.Wip, -total, "Finished goods")]), ct);
@@ -79,7 +103,8 @@ public sealed class BomRule(ErpDbContext db) : IRecordRule
     public async Task CheckAsync(AuditableEntity record, CancellationToken ct)
     {
         var bom = (Bom)record;
-        if (bom.Lines.Count == 0 || bom.OutputQty <= 0) throw new ValidationException("Add at least one material and an output quantity.");
+        if (bom.Lines.Count(l => !l.ByProduct) == 0 || bom.OutputQty <= 0) throw new ValidationException("Add at least one material and an output quantity.");
+        if (bom.Lines.Any(l => l.CostSharePct < 0 || (!l.ByProduct && l.CostSharePct != 0)) || bom.Lines.Sum(l => l.CostSharePct) >= 100) throw new ValidationException("Only by-products take a share of the cost, together less than 100%.");
         var all = await db.Set<Bom>().AsNoTracking().Where(b => b.Active && b.Id != bom.Id).ToListAsync(ct);
         Mrp.Levels([.. all.Select(Mrp.Recipe.From), Mrp.Recipe.From(bom)]);
     }
@@ -90,7 +115,7 @@ public static class Mrp
 {
     public sealed record Recipe(Guid BomId, Guid ItemId, decimal OutputQty, (Guid ItemId, decimal QtyPerBatch)[] Materials)
     {
-        public static Recipe From(Bom b) => new(b.Id, b.ItemId, b.OutputQty, [.. b.Lines.Select(l => (l.ItemId, l.Qty * (1 + l.ScrapPct / 100)))]);
+        public static Recipe From(Bom b) => new(b.Id, b.ItemId, b.OutputQty, [.. b.Lines.Where(l => !l.ByProduct).Select(l => (l.ItemId, l.Qty * (1 + l.ScrapPct / 100)))]);
     }
 
     public sealed record Planned(Guid ItemId, Guid? BomId, decimal OnHand, decimal Incoming, decimal Demand, decimal Shortage, decimal Quantity);

@@ -45,3 +45,27 @@ public class MaintenanceTests(ErpFixture erp) : IClassFixture<ErpFixture>
         await erp.PostAsync("non-conformances", ncr);
     }
 }
+
+/// <summary>By-products and disassembly.</summary>
+public class ByProductTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task By_products_take_their_share_and_disassembly_gives_the_parts_back()
+    {
+        var log = await erp.MasterAsync("items", new { code = "BP-LOG", name = "Kayu gelondong", purchasePrice = 100_000 });
+        var plank = await erp.MasterAsync("items", new { code = "BP-PLANK", name = "Papan", purchasePrice = 1 });
+        var dust = await erp.MasterAsync("items", new { code = "BP-DUST", name = "Serbuk kayu", purchasePrice = 1 });
+        await erp.BuyAsync(log, 10, 100_000);
+        await Assert.ThrowsAsync<ValidationException>(() => erp.MasterAsync("boms", new { code = "BOM-BAD", name = "Salah", itemId = plank, lines = new object[] { new { itemId = log, qty = 1, costSharePct = 10 } } }));
+        var bom = await erp.MasterAsync("boms", new { code = "BOM-PLANK", name = "Papan", itemId = plank, outputQty = 10, lines = new object[] { new { itemId = log, qty = 1 }, new { itemId = dust, qty = 5, byProduct = true, costSharePct = 10 } } });
+        var wo = await erp.PostAsync("work-orders", await erp.DraftAsync("work-orders", new { bomId = bom, qty = 20, warehouseId = erp.Warehouse }));
+        Assert.Equal((8m, 800_000m), await erp.StockAsync(log));
+        Assert.Equal((10m, 20_000m), await erp.StockAsync(dust));
+        Assert.Equal((20m, 180_000m), await erp.StockAsync(plank));
+
+        var back = await erp.PostAsync("work-orders", await erp.DraftAsync("work-orders", new { bomId = bom, qty = 10, warehouseId = erp.Warehouse, disassemble = true, lines = new[] { new { itemId = log, qty = 1 } } }));
+        Assert.Equal((10m, 90_000m), await erp.StockAsync(plank));
+        Assert.Equal((9m, 890_000m), await erp.StockAsync(log));
+        Assert.Equal(0, await erp.OutOfBalanceAsync());
+    }
+}

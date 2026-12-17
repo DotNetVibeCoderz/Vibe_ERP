@@ -6276,6 +6276,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Disassemble")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("DocNo")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -9598,6 +9601,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<Guid>("Id")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<bool>("ByProduct")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<decimal>("CostSharePct")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("TEXT");
 
@@ -9710,6 +9720,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasColumnType("TEXT");
 
                             b1.Property<string>("BatchNo")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<bool>("ByProduct")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<decimal>("CostSharePct")
+                                .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid>("DocumentId")

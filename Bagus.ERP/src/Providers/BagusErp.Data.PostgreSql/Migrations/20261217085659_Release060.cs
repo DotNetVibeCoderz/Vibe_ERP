@@ -11,6 +11,29 @@ namespace BagusErp.Data.PostgreSql.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<bool>(
+                name: "ByProduct",
+                table: "work_orders_lines",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "CostSharePct",
+                table: "work_orders_lines",
+                type: "numeric(19,4)",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "Disassemble",
+                table: "work_orders",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
             migrationBuilder.AddColumn<DateOnly>(
                 name: "ExpiresOn",
                 table: "sales_returns_lines",
@@ -339,6 +362,22 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<bool>(
+                name: "ByProduct",
+                table: "boms_lines",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "CostSharePct",
+                table: "boms_lines",
+                type: "numeric(19,4)",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
             migrationBuilder.CreateTable(
                 name: "batches",
                 columns: table => new
@@ -656,6 +695,18 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 name: "maintenance_orders");
 
             migrationBuilder.DropColumn(
+                name: "ByProduct",
+                table: "work_orders_lines");
+
+            migrationBuilder.DropColumn(
+                name: "CostSharePct",
+                table: "work_orders_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Disassemble",
+                table: "work_orders");
+
+            migrationBuilder.DropColumn(
                 name: "ExpiresOn",
                 table: "sales_returns_lines");
 
@@ -834,6 +885,14 @@ namespace BagusErp.Data.PostgreSql.Migrations
             migrationBuilder.DropColumn(
                 name: "UnitFactor",
                 table: "credit_notes_lines");
+
+            migrationBuilder.DropColumn(
+                name: "ByProduct",
+                table: "boms_lines");
+
+            migrationBuilder.DropColumn(
+                name: "CostSharePct",
+                table: "boms_lines");
         }
     }
 }

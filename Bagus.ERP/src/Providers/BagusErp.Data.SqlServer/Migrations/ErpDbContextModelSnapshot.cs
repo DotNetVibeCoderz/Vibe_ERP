@@ -6498,6 +6498,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<bool>("Disassemble")
+                        .HasColumnType("bit");
+
                     b.Property<string>("DocNo")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -9922,6 +9925,13 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<byte[]>("Id")
                                 .HasColumnType("binary(16)");
 
+                            b1.Property<bool>("ByProduct")
+                                .HasColumnType("bit");
+
+                            b1.Property<decimal>("CostSharePct")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
                             b1.Property<byte[]>("DocumentId")
                                 .IsRequired()
                                 .HasColumnType("binary(16)");
@@ -10041,6 +10051,13 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                             b1.Property<string>("BatchNo")
                                 .HasColumnType("nvarchar(max)");
+
+                            b1.Property<bool>("ByProduct")
+                                .HasColumnType("bit");
+
+                            b1.Property<decimal>("CostSharePct")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<byte[]>("DocumentId")
                                 .IsRequired()
