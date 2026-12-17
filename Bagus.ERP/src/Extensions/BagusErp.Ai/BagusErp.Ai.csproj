@@ -6,6 +6,7 @@
     <ProjectReference Include="../../Modules/Inventory/BagusErp.Inventory.Contracts/BagusErp.Inventory.Contracts.csproj" />
     <ProjectReference Include="../../Modules/Sales/BagusErp.Sales.Contracts/BagusErp.Sales.Contracts.csproj" />
     <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
   </ItemGroup>
 </Project>

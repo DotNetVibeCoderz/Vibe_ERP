@@ -66,6 +66,53 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.ToTable("ai_calls", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Ai.DocumentChunk", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("AttachmentId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RecordId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("Search")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("Stamp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("TypeKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "RecordId", "AttachmentId");
+
+                    b.ToTable("ai_document_chunks", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Crm.Domain.Appointment", b =>
                 {
                     b.Property<byte[]>("Id")

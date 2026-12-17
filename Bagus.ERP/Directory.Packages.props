@@ -15,6 +15,8 @@
     <!-- Stay on 6.2.x (MIT). From 6.5 PDFsharp is AGPL-3.0 or commercial. -->
     <PackageVersion Include="Scriban" Version="7.6.1" />
     <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- Reads the text of PDF files for document questions and invoices (Apache-2.0). -->
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
     <!-- Patched version of what PDFsharp pulls in (GHSA-846f-f764-76mx) -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.1" />

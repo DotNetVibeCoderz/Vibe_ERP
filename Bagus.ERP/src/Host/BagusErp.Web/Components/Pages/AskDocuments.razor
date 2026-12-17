@@ -1,0 +1,25 @@
+@page "/ask-documents"
+@using BagusErp.Ai
+@inherits ErpPage
+<PageTitle>@T("Ask the documents") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Ask the documents")</h1></div>
+<section class="card pad">
+    <p class="quiet">@T("Answers come from published articles and the files of stored documents you may read, with the sources named.")</p>
+    <form class="chat-input" @onsubmit="AskAsync"><input @bind="_question" @bind:event="oninput" placeholder="@T("Write a question")" aria-label="@T("Write a question")" disabled="@_busy" /><MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || string.IsNullOrWhiteSpace(_question))">@T("Ask")</MudButton></form>
+    @if (_busy) { <p><MudProgressCircular Indeterminate Size="Size.Small" /> @T("Reading the documents…")</p> }
+    @if (_answer is { } a)
+    {
+        <div class="answer"><p>@a.Answer</p>
+            @if (a.Sources.Count > 0) { <h3>@T("Sources")</h3><ol class="sources">@foreach (var s in a.Sources) { <li value="@s.Number"><a href="/m/@s.Type/@s.Id">@s.Title</a><br /><small class="quiet">@s.Excerpt</small></li> }</ol> }</div>
+    }
+</section>
+@code {
+    private string _question = ""; private bool _busy; private DocumentAnswer? _answer;
+    private async Task AskAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(_question)) return;
+        (_busy, _answer) = (true, null);
+        await Ui.Try(async sp => _answer = await sp.GetRequiredService<DocumentQaService>().AskAsync(_question));
+        _busy = false;
+    }
+}

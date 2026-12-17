@@ -1,0 +1,39 @@
+@page "/read-invoice"
+@using BagusErp.Ai
+@inherits ErpPage
+<PageTitle>@T("Read an invoice") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Read an invoice")</h1></div>
+<section class="card pad">
+    <p class="quiet">@T("Upload a supplier invoice as PDF or photo. The AI model reads it into a draft purchase invoice; nothing is saved until you check it.")</p>
+    <label class="drop"><InputFile OnChange="ReadAsync" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled="@_busy" />@(_name ?? T("Choose the invoice"))</label>
+    @if (_busy) { <p><MudProgressCircular Indeterminate Size="Size.Small" /> @T("Reading the invoice…")</p> }
+</section>
+@if (_read is { } r)
+{
+    <section class="card pad">
+        <h2>@(r.Supplier ?? T("Unknown supplier")) · @r.Number</h2>
+        <p>@T("Date") @r.Date?.ToString("dd MMM yyyy") · @T("Due date") @r.DueDate?.ToString("dd MMM yyyy") · @T("Total") @(r.Total is { } t ? Ui.Cell(t) : "–")</p>
+        @foreach (var w in r.Warnings) { <p class="form-error">@T(w.Format, w.Args)</p> }
+        <div class="table-wrap"><table class="grid"><thead><tr><th>@T("Description")</th><th>@T("Item")</th><th class="n">@T("Qty")</th><th class="n">@T("Unit price")</th></tr></thead><tbody>
+            @foreach (var l in r.Lines) { <tr><td>@l.Description</td><td>@(l.Item ?? "–")</td><td class="n">@Ui.Cell(l.Qty)</td><td class="n">@Ui.Cell(l.UnitPrice)</td></tr> }</tbody></table></div>
+        @if (_link is null) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="r.PartnerId is null" OnClick="ConfirmAsync">@T("Create draft")</MudButton> }
+        else { <MudButton Href="@_link" Variant="Variant.Outlined">@T("Open the draft")</MudButton> }
+    </section>
+}
+@code {
+    private string? _name, _link; private bool _busy; private InvoiceReading? _read;
+    private async Task ReadAsync(InputFileChangeEventArgs e)
+    {
+        (_name, _busy, _read, _link) = (e.File.Name, true, null, null);
+        StateHasChanged();
+        try
+        {
+            if (e.File.Size > InvoiceReader.MaxSize) { Ui.Notify(T("The file must be between 1 byte and 10 MB."), Severity.Warning); return; }
+            using var copy = new MemoryStream();
+            await e.File.OpenReadStream(InvoiceReader.MaxSize).CopyToAsync(copy);
+            await Ui.Try(async sp => _read = await sp.GetRequiredService<InvoiceReader>().ReadAsync(e.File.Name, copy.ToArray()));
+        }
+        finally { _busy = false; }
+    }
+    private Task ConfirmAsync() => Ui.Try(async sp => { var made = await sp.GetRequiredService<InvoiceReader>().ConfirmAsync(_read!.Draft.Data.DeepClone().AsObject()); _link = $"/d/purchase-invoices/{made["id"]}"; });
+}

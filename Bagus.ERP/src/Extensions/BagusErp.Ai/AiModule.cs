@@ -38,6 +38,7 @@ public sealed class AiCall : TenantEntity
 }
 
 public sealed record ChatTurn(bool FromUser, string Text);
+public sealed record QuestionRequest(string Question);
 /// <summary>A draft the model wants to create. Nothing is saved until a person confirms it.</summary>
 public sealed record Proposal(string Type, JsonObject Data, string Summary);
 public sealed record AssistantReply(string Text, string[] ToolsUsed, Proposal? Proposal);
@@ -226,22 +227,37 @@ public sealed class AiModule : IErpModule
                 .UseFunctionInvocation(configure: f => f.MaximumIterationsPerRequest = 6);
         }
         s.AddFunction<AskFunction>();
-        s.AddScoped<AssistantService>().AddScoped<InsightService>();
+        s.AddScoped<AssistantService>().AddScoped<InsightService>().AddScoped<DocumentQaService>().AddScoped<InvoiceReader>();
         s.AddReport<InsightService>("demand-forecast", "Demand forecast", "ai.insights.read", (r, _, _, c) => r.DemandAsync(c));
         s.AddReport<InsightService>("anomalies", "Unusual transactions", "ai.insights.read", (r, f, t, c) => r.AnomaliesAsync(f, t, c));
     }
 
-    public void ConfigureModel(ModelBuilder m) => m.Entity<AiCall>().ToTable("ai_calls");
+    public void ConfigureModel(ModelBuilder m)
+    {
+        m.Entity<AiCall>().ToTable("ai_calls");
+        m.Entity<DocumentChunk>(e => { e.ToTable("ai_document_chunks"); e.HasIndex(x => new { x.TenantId, x.RecordId, x.AttachmentId }); });
+    }
 
     public void MapEndpoints(IEndpointRouteBuilder r)
     {
         r.MapPost("/ai/ask", (AssistantService s, AskRequest body, CancellationToken ct) => s.AskAsync(body.Turns, ct)).WithTags("AI").WithSummary("Ask the assistant");
         r.MapPost("/ai/confirm", (AssistantService s, Proposal body, CancellationToken ct) => s.ConfirmAsync(body, ct)).WithTags("AI").WithSummary("Create a proposed draft");
+        r.MapPost("/ai/documents/ask", (DocumentQaService s, QuestionRequest body, CancellationToken ct) => s.AskAsync(body.Question, ct)).WithTags("AI").WithSummary("Ask the articles and stored documents");
+        r.MapPost("/ai/invoices/read", async (InvoiceReader s, IFormFile file, CancellationToken ct) =>
+        {
+            if (file.Length > InvoiceReader.MaxSize) throw new BagusErp.Abstractions.ValidationException("The file must be between 1 byte and 10 MB.");
+            using var copy = new MemoryStream();
+            await file.CopyToAsync(copy, ct);
+            return await s.ReadAsync(file.FileName, copy.ToArray(), ct);
+        }).DisableAntiforgery().WithTags("AI").WithSummary("Read a supplier invoice into a draft purchase invoice");
+        r.MapPost("/ai/invoices/confirm", (InvoiceReader s, System.Text.Json.Nodes.JsonObject body, CancellationToken ct) => s.ConfirmAsync(body, ct)).WithTags("AI").WithSummary("Save a read invoice as a draft");
     }
 
     public void ContributeUi(IUiRegistry ui)
     {
         ui.AddMenu(new("ai", "Assistant", "/assistant", "AutoAwesome", "ai.assistant.use", 5));
+        ui.AddMenu(new("ai", "Ask the documents", "/ask-documents", "QuestionAnswer", "ai.assistant.use", 6));
+        ui.AddMenu(new("ai", "Read an invoice", "/read-invoice", "DocumentScanner", "purchasing.purchase-invoices.create", 7));
         ui.AddMenu(new("ai", "Demand forecast", "/reports/demand-forecast", "Insights", "ai.insights.read", 10));
         ui.AddMenu(new("ai", "Unusual transactions", "/reports/anomalies", "Troubleshoot", "ai.insights.read", 11));
     }
