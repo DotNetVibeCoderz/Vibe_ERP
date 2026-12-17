@@ -1,0 +1,30 @@
+@using BagusErp.Purchasing.Application
+@using BagusErp.Purchasing.Domain
+@using BagusErp.Sales.Domain
+@inherits ErpPage
+@if (Type == "sales-orders" && _order is { Status: DocumentStatus.Posted } o && o.Lines.Any(l => l.Qty > l.FulfilledQty))
+{
+    <details class="card pad"><summary><b>@T("Drop ship from a supplier")</b></summary>
+        <p class="quiet">@T("The supplier delivers the open quantities straight to the customer.")</p>
+        <RefPicker Type="partners" Label="@T("Supplier")" Value="@_vendor" ValueChanged="v => _vendor = v" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_vendor is null" OnClick="OrderAsync">@T("Make the purchase order")</MudButton>
+    </details>
+}
+@if (Type == "purchase-orders" && _po is { Status: DocumentStatus.Posted, DropShipOrderId: not null } p && p.Lines.Any(l => l.Qty > l.FulfilledQty))
+{
+    <div class="card pad"><b>@T("Drop shipment")</b><p class="quiet">@T("When the supplier has delivered to the customer, record it here. A delivery without stock movements is posted.")</p>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ShippedAsync">@T("The supplier delivered")</MudButton></div>
+}
+@code {
+    [Parameter] public string Type { get; set; } = "";
+    [Parameter] public Guid Id { get; set; }
+    private SalesOrder? _order; private PurchaseOrder? _po; private string? _vendor;
+    protected override Task OnParametersSetAsync() => Type switch
+    {
+        "sales-orders" => Ui.Try(async sp => _order = await sp.GetRequiredService<ErpDbContext>().Set<SalesOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == Id)),
+        "purchase-orders" => Ui.Try(async sp => _po = await sp.GetRequiredService<ErpDbContext>().Set<PurchaseOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == Id)),
+        _ => Task.CompletedTask
+    };
+    private async Task OrderAsync() { Guid po = default; if (await Ui.Try(async sp => po = await sp.GetRequiredService<DropShipService>().OrderAsync(Id, Guid.Parse(_vendor!)))) Nav.NavigateTo($"/d/purchase-orders/{po}"); }
+    private async Task ShippedAsync() { if (await Ui.Try(async sp => Ui.Notify(T("Delivered with {0}.", await sp.GetRequiredService<DropShipService>().ShippedAsync(Id))))) Nav.Refresh(); }
+}

@@ -22,7 +22,12 @@ public sealed class RequisitionLine : DocumentLine
 public sealed class Rfq : TradeDocument;
 
 [ErpType("purchase-orders", "Purchase orders", Prefix = "PO", Icon = "ShoppingBag")]
-public sealed class PurchaseOrder : TradeDocument;
+public sealed class PurchaseOrder : TradeDocument
+{
+    /// <summary>The supplier delivers straight to the customer of this sales order.</summary>
+    [Field("Drop ship for", Order = 10, List = true, ReadOnly = true, Ref = "sales-orders")] public Guid? DropShipOrderId { get; set; }
+    [Field("Ship to", Order = 11, Multiline = true)] public string? ShipTo { get; set; }
+}
 
 [ErpType("goods-receipts", "Goods receipts", Prefix = "GR", Icon = "MoveToInbox")]
 public sealed class GoodsReceipt : TradeDocument;

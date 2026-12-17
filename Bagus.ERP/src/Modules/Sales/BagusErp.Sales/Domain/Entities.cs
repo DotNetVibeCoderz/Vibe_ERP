@@ -127,6 +127,8 @@ public sealed class Delivery : TradeDocument, ISold
     [Field("Tracking number", Order = 12, List = true), MaxLength(64)] public string? TrackingNo { get; set; }
     [Field("Packages", Order = 13)] public int Packages { get; set; }
     [Field("Weight (kg)", Order = 14)] public decimal WeightKg { get; set; }
+    /// <summary>Delivered by the supplier straight to the customer; no stock leaves.</summary>
+    [Field("Shipped by supplier", Order = 15, List = true, ReadOnly = true)] public bool DropShip { get; set; }
     [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
 }
 

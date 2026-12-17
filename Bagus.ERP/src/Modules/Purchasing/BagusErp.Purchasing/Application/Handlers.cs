@@ -83,7 +83,11 @@ public sealed class GoodsReceiptHandler(ErpDbContext db, IItemCatalog items, ITa
 
     protected override async Task PostAsync(GoodsReceipt doc, CancellationToken ct)
     {
-        if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, 1, LineProgress.Fulfilled);
+        if (await OrderAsync(doc, ct) is { } order)
+        {
+            if (order.DropShipOrderId is not null) throw new BusinessRuleException($"{order.DocNo} is delivered by the supplier to the customer, not received here.");
+            TradeSupport.Advance(order, doc, 1, LineProgress.Fulfilled);
+        }
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         await stock.PrepareAsync(doc.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).Select(l => (l.ItemId!.Value, doc.WarehouseId!.Value)), ct);
         var lines = new List<PostingLine>();
@@ -114,11 +118,15 @@ public sealed class GoodsReceiptHandler(ErpDbContext db, IItemCatalog items, ITa
 public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax, ILedger ledger, ISubledger subledger, ParameterService parameters) : PurchaseHandler<PurchaseInvoice>(db, items, tax)
 {
     private Task<GoodsReceipt?> ReceiptAsync(PurchaseInvoice doc, CancellationToken ct) => doc.SourceType == "goods-receipts" ? Db.Set<GoodsReceipt>().FirstOrDefaultAsync(r => r.Id == doc.SourceId, ct) : Task.FromResult<GoodsReceipt?>(null);
+    /// <summary>A drop shipment is invoiced from its purchase order: the goods never came in.</summary>
+    private async Task<PurchaseOrder?> DropShipAsync(PurchaseInvoice doc, CancellationToken ct) =>
+        doc.SourceType == "purchase-orders" ? await Db.Set<PurchaseOrder>().FirstOrDefaultAsync(o => o.Id == doc.SourceId && o.DropShipOrderId != null, ct) ?? throw new BusinessRuleException("Only drop shipments are invoiced from the order; invoice other goods from their receipt.") : null;
 
     protected override async Task ValidateAsync(PurchaseInvoice doc, CancellationToken ct)
     {
         await base.ValidateAsync(doc, ct);
         var receipt = await ReceiptAsync(doc, ct);
+        var dropShip = await DropShipAsync(doc, ct);
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var tolerance = await parameters.GetDecimalAsync("purchasing.price-tolerance-percent", 2, doc.Date, ct);
         foreach (var l in doc.Lines)
@@ -128,7 +136,7 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
             if (l.DeferMonths > 0 && r is not null) throw new BusinessRuleException($"Line {l.LineNo}: received goods cannot be spread over months.");
             if (r is null)
             {
-                if (l.ItemId is { } id && found[id].IsStock) throw new BusinessRuleException($"Line {l.LineNo}: stock items can only be invoiced from a goods receipt.");
+                if (l.ItemId is { } id && found[id].IsStock && dropShip is null) throw new BusinessRuleException($"Line {l.LineNo}: stock items can only be invoiced from a goods receipt.");
                 continue;
             }
             if (l.Qty > r.Qty - r.ReturnedQty - r.InvoicedQty) throw new BusinessRuleException($"Line {l.LineNo}: only {r.Qty - r.ReturnedQty - r.InvoicedQty:0.####} of {receipt!.DocNo} is left to invoice.");
@@ -159,7 +167,10 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
         var receipt = await ReceiptAsync(doc, ct);
         var rate = doc.ExchangeRate;
         var lines = new List<PostingLine> { new(AccountKeys.Payable, -doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatIn, doc.VatTotal * rate) };
-        foreach (var l in doc.Lines) lines.AddRange(CostLines(l, receipt?.Lines.Find(x => x.Id == l.SourceLineId), receipt, rate));
+        var dropShip = await DropShipAsync(doc, ct);
+        // Goods the supplier delivered to the customer are a cost of sales at once.
+        foreach (var l in doc.Lines) lines.AddRange(dropShip is null ? CostLines(l, receipt?.Lines.Find(x => x.Id == l.SourceLineId), receipt, rate) : [new(AccountKeys.Cogs, l.Cost * rate)]);
+        if (dropShip is not null) TradeSupport.Advance(dropShip, doc, 1, LineProgress.Invoiced);
         if (receipt is not null) await AdvanceAsync(doc, receipt, 1, ct);
         await ledger.PostAsync(new("purchase-invoices", doc.Id, doc.DocNo, doc.Date, $"Purchase invoice {doc.DocNo}", lines, doc.CostCenterId), ct);
         // Rent or insurance paid for in advance counts as cost month by month.
@@ -170,6 +181,7 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
 
     protected override async Task CancelAsync(PurchaseInvoice doc, CancellationToken ct)
     {
+        if (await DropShipAsync(doc, ct) is { } dropShip) TradeSupport.Advance(dropShip, doc, -1, LineProgress.Invoiced);
         if (doc.Debited != 0) throw new BusinessRuleException($"{doc.DocNo} has debit notes. Cancel them first.");
         await subledger.VoidAsync("purchase-invoices", doc.Id, ct);
         if (await ReceiptAsync(doc, ct) is { } receipt) await AdvanceAsync(doc, receipt, -1, ct);

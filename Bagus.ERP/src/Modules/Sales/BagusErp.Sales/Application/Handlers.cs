@@ -149,7 +149,7 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
     protected override async Task ValidateAsync(Delivery doc, CancellationToken ct)
     {
         await base.ValidateAsync(doc, ct);
-        if (doc.WarehouseId is null) throw new ValidationException("Choose a warehouse.");
+        if (doc.WarehouseId is null && !doc.DropShip) throw new ValidationException("Choose a warehouse.");
     }
 
     private Task<SalesOrder?> OrderAsync(Delivery doc, CancellationToken ct) => doc.SourceType == "sales-orders" ? Db.Set<SalesOrder>().FirstOrDefaultAsync(o => o.Id == doc.SourceId, ct) : Task.FromResult<SalesOrder?>(null);
@@ -159,6 +159,8 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
         if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, 1, LineProgress.Fulfilled);
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var cost = 0m;
+        // The supplier delivered: no stock leaves, and the cost comes with the supplier's invoice.
+        if (doc.DropShip) return;
         var parts = await Items.GetAsync(found.Values.Where(i => i.IsBundle).SelectMany(i => i.Parts!).Select(p => p.ItemId), ct);
         // A bundle leaves stock as its parts.
         var moves = doc.Lines.Where(l => l.ItemId is not null).SelectMany(l => found[l.ItemId!.Value] switch

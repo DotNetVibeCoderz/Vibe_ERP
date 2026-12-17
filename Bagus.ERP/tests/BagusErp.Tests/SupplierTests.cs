@@ -41,3 +41,27 @@ public class SupplierTests(ErpFixture erp) : IClassFixture<ErpFixture>
         Assert.Equal(("A-01-1", 12m), ((string?)row[0], (decimal)row[3]!));
     }
 }
+
+/// <summary>Drop shipping.</summary>
+public class DropShipTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task The_supplier_delivers_to_the_customer_and_its_invoice_is_the_cost_of_the_sale()
+    {
+        var sofa = await erp.MasterAsync("items", new { code = "DS-SOFA", name = "Sofa", salesPrice = 9_000_000, purchasePrice = 6_000_000 });
+        var so = await erp.PostAsync("sales-orders", await erp.DraftAsync("sales-orders", new { partnerId = erp.Customer, warehouseId = erp.Warehouse, lines = new[] { new { itemId = sofa, qty = 2, unitPrice = 9_000_000 } } }));
+        var po = await erp.Run<BagusErp.Purchasing.Application.DropShipService, Guid>(s => s.OrderAsync(so, erp.Vendor));
+        await erp.PostAsync("purchase-orders", po);
+        await Assert.ThrowsAnyAsync<ErpException>(async () => await erp.PostAsync("goods-receipts", await erp.ConvertAsync("purchase-orders", po, "goods-receipts")));
+        var deliveryNo = await erp.Run<BagusErp.Purchasing.Application.DropShipService, string>(s => s.ShippedAsync(po));
+        Assert.StartsWith("DO-", deliveryNo);
+        Assert.Equal(0m, (await erp.StockAsync(sofa)).Qty); // nothing went through the warehouse
+        Assert.Equal(2m, (decimal)(await erp.GetAsync("sales-orders", so))["lines"]![0]!["fulfilledQty"]!);
+
+        var cogs = await erp.BalanceAsync(BagusErp.Finance.Contracts.AccountKeys.Cogs);
+        await erp.PostAsync("purchase-invoices", await erp.ConvertAsync("purchase-orders", po, "purchase-invoices"));
+        Assert.Equal(12_000_000, await erp.BalanceAsync(BagusErp.Finance.Contracts.AccountKeys.Cogs) - cogs);
+        await Assert.ThrowsAsync<BusinessRuleException>(() => erp.ConvertAsync("purchase-orders", po, "purchase-invoices")); // invoiced in full
+        Assert.Equal(0, await erp.OutOfBalanceAsync());
+    }
+}

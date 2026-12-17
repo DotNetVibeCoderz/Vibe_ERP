@@ -6923,6 +6923,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("DropShipOrderId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("TEXT");
 
@@ -6948,6 +6951,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                     b.Property<string>("Reference")
                         .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShipTo")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("SourceId")
@@ -7822,6 +7828,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("DropShip")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("TEXT");

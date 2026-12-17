@@ -6929,6 +6929,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<Guid?>("DropShipOrderId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
@@ -6955,6 +6958,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<string>("Reference")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ShipTo")
+                        .HasColumnType("text");
 
                     b.Property<Guid?>("SourceId")
                         .HasColumnType("uuid");
@@ -7828,6 +7834,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("DropShip")
+                        .HasColumnType("boolean");
 
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");

@@ -7167,6 +7167,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<byte[]>("DropShipOrderId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
@@ -7194,6 +7197,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<string>("Reference")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ShipTo")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<byte[]>("SourceId")
                         .HasColumnType("binary(16)");
@@ -8095,6 +8101,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("DropShip")
+                        .HasColumnType("bit");
 
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");

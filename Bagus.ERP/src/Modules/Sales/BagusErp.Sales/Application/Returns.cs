@@ -14,6 +14,7 @@ public sealed class SalesReturnHandler(ErpDbContext db, IItemCatalog items, ITax
     {
         var d = await Db.Set<Delivery>().FirstOrDefaultAsync(x => x.Id == doc.DeliveryId, ct) ?? throw new ValidationException("The delivery was not found.");
         if (d.Status != DocumentStatus.Posted || d.PartnerId != doc.PartnerId) throw new BusinessRuleException($"{d.DocNo} is not a posted delivery to this customer.");
+        if (d.DropShip) throw new BusinessRuleException($"{d.DocNo} was shipped by the supplier. Goods go back to the supplier, with a credit note to the customer.");
         return d;
     }
 

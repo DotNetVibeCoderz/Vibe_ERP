@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using BagusErp.Inventory.Contracts;
 using BagusErp.Abstractions;
 using BagusErp.Kernel;
@@ -98,6 +101,13 @@ public sealed class PurchasingQueries(ErpDbContext db, ErpContext ctx, IStockQue
 
 public sealed class PurchasingModule : IErpModule
 {
+    public void MapEndpoints(IEndpointRouteBuilder r)
+    {
+        var g = r.MapGroup("/purchasing").WithTags("Purchasing");
+        g.MapPost("/drop-ship", async (DropShipService s, Guid salesOrderId, Guid vendorId, CancellationToken ct) => new { PurchaseOrder = await s.OrderAsync(salesOrderId, vendorId, ct) }).WithSummary("Order goods of a sales order that the supplier delivers to the customer");
+        g.MapPost("/purchase-orders/{id:guid}/shipped", async (DropShipService s, Guid id, CancellationToken ct) => new { Delivery = await s.ShippedAsync(id, ct) }).WithSummary("Record that the supplier delivered a drop shipment");
+    }
+
     public ModuleManifest Manifest { get; } = new("purchasing", "Purchasing", "0.6.0", "finance", "inventory") { Icon = "ShoppingBag", Order = 30 };
 
     private static DocumentConversion FromRequisition<T>(string to, string label) where T : TradeDocument, new() => new("purchase-requisitions", to, label, (_, doc, _) =>
@@ -116,6 +126,8 @@ public sealed class PurchasingModule : IErpModule
         s.AddSingleton(FromRequisition<Rfq>("rfqs", "Create request for quotation")).AddSingleton(FromRequisition<PurchaseOrder>("purchase-orders", "Create purchase order"));
         s.AddConversion<Rfq, PurchaseOrder>("rfqs", "purchase-orders", "Create purchase order", l => l.Qty);
         s.AddConversion<PurchaseOrder, GoodsReceipt>("purchase-orders", "goods-receipts", "Receive goods", l => l.Qty - l.FulfilledQty);
+        s.AddConversion<PurchaseOrder, PurchaseInvoice>("purchase-orders", "purchase-invoices", "Invoice the drop shipment", l => l.FulfilledQty - l.InvoicedQty);
+        s.AddScoped<DropShipService>();
         s.AddConversion<GoodsReceipt, PurchaseInvoice>("goods-receipts", "purchase-invoices", "Create invoice", l => l.Qty - l.ReturnedQty - l.InvoicedQty);
         s.AddConversion<GoodsReceipt, PurchaseReturn>("goods-receipts", "purchase-returns", "Return goods", l => l.Qty - l.ReturnedQty, (g, r) => r.ReceiptId = g.Id);
         s.AddConversion<PurchaseInvoice, DebitNote>("purchase-invoices", "debit-notes", "Create debit note", l => l.Qty - l.ReturnedQty, (i, d) => d.InvoiceId = i.Id);

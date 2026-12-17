@@ -26,6 +26,7 @@ public sealed class SalesModule : IErpModule
         s.AddConversion<Delivery, SalesInvoice>("deliveries", "sales-invoices", "Create invoice", l => l.Qty - l.ReturnedQty - l.InvoicedQty, Seller);
         s.AddConversion<Delivery, SalesReturn>("deliveries", "sales-returns", "Return goods", l => l.Qty - l.ReturnedQty, (d, r) => r.DeliveryId = d.Id);
         s.AddConversion<SalesInvoice, CreditNote>("sales-invoices", "credit-notes", "Create credit note", l => l.Qty - l.ReturnedQty, (i, c) => { c.InvoiceId = i.Id; Seller(i, c); });
+        s.AddScoped<IDropShipping, DropShipping>();
         s.AddScoped<TillService>().AddScoped<CommissionQueries>().AddScoped<PosService>().AddScoped<SalesQueries>().AddScoped<ISalesQueries>(sp => sp.GetRequiredService<SalesQueries>());
         s.AddReport<SalesQueries>("open-orders", "Orders to deliver", "sales.reports.read", (r, _, _, c) => r.OpenOrdersAsync(c));
         s.AddReport<SalesQueries>("pick-list", "Pick list", "sales.deliveries.read", (r, _, _, c) => r.PickListAsync(c));
