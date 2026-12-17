@@ -160,6 +160,10 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
             }
             return total;
         }
+        // Stock set aside for other orders is not there for this issue.
+        var (resItem, resWarehouse, mine) = (r.ItemId, r.WarehouseId, r.ReservedFor);
+        var others = await db.Set<StockReservation>().Where(x => x.ItemId == resItem && x.WarehouseId == resWarehouse && x.OrderId != mine).SumAsync(x => x.Qty, ct);
+        if (others > 0 && balance.Qty - others < r.Qty) throw new BusinessRuleException($"{item.Code} {item.Name}: {balance.Qty - others:0.####} free in stock, {others:0.####} reserved for orders, {r.Qty:0.####} needed.");
         if (item.TrackBatch && Sale(r) && await db.Set<Batch>().Where(b => b.ItemId == item.Id && b.BatchNo == r.BatchNo).Select(b => b.ExpiresOn).FirstOrDefaultAsync(ct) is { } expired && expired < r.Date)
             throw new BusinessRuleException($"Batch {r.BatchNo} of {item.Code} expired on {expired:dd MMM yyyy}.");
         if (balance.Qty < r.Qty) throw new BusinessRuleException($"{item.Code} {item.Name}: {balance.Qty:0.####} in stock, {r.Qty:0.####} needed.");
@@ -263,6 +267,32 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         if (string.IsNullOrWhiteSpace(r.BatchNo)) throw new ValidationException($"{item.Code} needs a batch number.");
         var available = await db.Set<StockMove>().Where(m => m.ItemId == r.ItemId && m.WarehouseId == r.WarehouseId && m.BatchNo == r.BatchNo).SumAsync(m => m.Qty, ct);
         if (available < r.Qty) throw new BusinessRuleException($"{item.Code} batch {r.BatchNo}: {available:0.####} in stock, {r.Qty:0.####} needed.");
+    }
+
+    public async Task<decimal> ReserveAsync(Guid orderId, string orderNo, Guid itemId, Guid warehouseId, decimal qty, CancellationToken ct = default)
+    {
+        if (qty <= 0) return 0;
+        var (_, balance) = await LockAsync(itemId, warehouseId, ct);
+        var taken = await db.Set<StockReservation>().Where(x => x.ItemId == itemId && x.WarehouseId == warehouseId).SumAsync(x => x.Qty, ct);
+        var reserve = Math.Min(qty, Math.Max(0, balance.Qty - taken));
+        if (reserve > 0) db.Add(new StockReservation { CompanyId = ctx.CompanyId, OrderId = orderId, OrderNo = orderNo, ItemId = itemId, WarehouseId = warehouseId, Qty = reserve });
+        await db.SaveChangesAsync(ct);
+        return reserve;
+    }
+
+    public async Task ReleaseAsync(Guid orderId, Guid? itemId = null, decimal? qty = null, CancellationToken ct = default)
+    {
+        var rows = await db.Set<StockReservation>().Where(x => x.OrderId == orderId && (itemId == null || x.ItemId == itemId)).OrderBy(x => x.Id).ToListAsync(ct);
+        var left = qty ?? decimal.MaxValue;
+        foreach (var x in rows)
+        {
+            if (left <= 0) break;
+            var take = Math.Min(left, x.Qty);
+            x.Qty -= take;
+            left -= take;
+            if (x.Qty == 0) db.Remove(x);
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task ReverseAsync(string sourceType, Guid sourceId, DateOnly date, CancellationToken ct = default)

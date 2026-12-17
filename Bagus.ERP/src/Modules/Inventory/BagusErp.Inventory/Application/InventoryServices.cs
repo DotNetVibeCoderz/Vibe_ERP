@@ -184,6 +184,19 @@ public sealed class InventoryQueries(ErpDbContext db, ErpContext ctx) : IItemCat
             [.. moves.OrderBy(m => items[m.ItemId]).ThenBy(m => m.Date).Select(m => new object?[] { m.Date, items[m.ItemId], warehouses.GetValueOrDefault(m.WarehouseId), m.BatchNo, m.Serials?.Replace("\n", ", "), m.SourceNo, Math.Max(m.Qty, 0), Math.Max(-m.Qty, 0), m.Value })]);
     }
 
+    /// <summary>Stock on hand, what orders set aside, and what is free to promise.</summary>
+    public async Task<TableModel> AvailableAsync(CancellationToken ct)
+    {
+        var levels = await LevelsAsync(null, ct);
+        var reserved = (await db.Set<StockReservation>().AsNoTracking().GroupBy(r => new { r.ItemId, r.WarehouseId }).Select(g => new { g.Key.ItemId, g.Key.WarehouseId, Qty = g.Sum(x => x.Qty) }).ToListAsync(ct)).ToDictionary(x => (x.ItemId, x.WarehouseId), x => x.Qty);
+        return new("", [new("Code", "Code"), new("Item", "Item"), new("Warehouse", "Warehouse"), new("On hand", "On hand", true), new("Reserved", "Reserved", true), new("Free", "Free", true)],
+            [.. levels.Where(l => l.Qty != 0 || reserved.ContainsKey((l.ItemId, l.WarehouseId))).Select(l => { var r = reserved.GetValueOrDefault((l.ItemId, l.WarehouseId)); return new object?[] { l.Code, l.Name, l.Warehouse, l.Qty, r, l.Qty - r }; })]);
+    }
+
+    public async Task<IReadOnlyList<BinPlace>> BinsAsync(CancellationToken ct = default) =>
+        [.. (await db.Set<Bin>().AsNoTracking().Where(b => b.Active && b.ItemId != null).OrderBy(b => b.X).ThenBy(b => b.Z).ThenBy(b => b.Y).ToListAsync(ct))
+            .Select((b, i) => new BinPlace(b.ItemId!.Value, b.WarehouseId, b.Code, i)).DistinctBy(b => (b.ItemId, b.WarehouseId))];
+
     public async Task<TableModel> ReorderAsync(CancellationToken ct)
     {
         var rows = (await LevelsAsync(null, ct)).GroupBy(l => (l.ItemId, l.Code, l.Name, l.ReorderPoint)).Select(g => (g.Key, Qty: g.Sum(x => x.Qty))).Where(x => x.Key.ReorderPoint > 0 && x.Qty <= x.Key.ReorderPoint).ToList();

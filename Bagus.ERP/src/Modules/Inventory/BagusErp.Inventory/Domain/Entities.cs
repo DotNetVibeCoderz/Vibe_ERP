@@ -128,6 +128,17 @@ public sealed class StockBalance : TenantEntity, ICompanyOwned
     public long LockCount { get; set; }
 }
 
+/// <summary>Stock set aside for an order. Other issues may not take it.</summary>
+public sealed class StockReservation : TenantEntity, ICompanyOwned
+{
+    public Guid CompanyId { get; set; }
+    public Guid OrderId { get; set; }
+    [MaxLength(64)] public string OrderNo { get; set; } = "";
+    public Guid ItemId { get; set; }
+    public Guid WarehouseId { get; set; }
+    public decimal Qty { get; set; }
+}
+
 /// <summary>FIFO cost layer.</summary>
 public sealed class StockLayer : TenantEntity, ICompanyOwned
 {

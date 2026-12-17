@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BagusErp.Sales.Application;
 
-public sealed class SalesQueries(ErpDbContext db, ErpContext ctx, IItemCatalog items) : ISalesQueries
+public sealed class SalesQueries(ErpDbContext db, ErpContext ctx, IItemCatalog items, IStockQueries stock) : ISalesQueries
 {
     public async Task<IReadOnlyList<OpenDemand>> OpenDemandAsync(CancellationToken ct = default)
     {
@@ -53,6 +53,18 @@ public sealed class SalesQueries(ErpDbContext db, ErpContext ctx, IItemCatalog i
 
     private static TableColumn T(string l) => new(l, l);
     private static TableColumn N(string l) => new(l, l, true);
+
+    /// <summary>What to take from the shelves for deliveries that are not posted yet, in the order of a walk past the bins.</summary>
+    public async Task<TableModel> PickListAsync(CancellationToken ct)
+    {
+        var open = await db.Set<Delivery>().AsNoTracking().Where(d => d.Status != DocumentStatus.Posted && d.Status != DocumentStatus.Cancelled && d.WarehouseId != null).ToListAsync(ct);
+        var lines = open.SelectMany(d => d.Lines.Where(l => l.ItemId != null).Select(l => (d.DocNo, Warehouse: d.WarehouseId!.Value, Item: l.ItemId!.Value, l.StockQty, l.BatchNo, l.Serials))).ToList();
+        var info = await items.GetAsync(lines.Select(l => l.Item), ct);
+        var bins = (await stock.BinsAsync(ct)).ToDictionary(b => (b.ItemId, b.WarehouseId));
+        return new("", [T("Bin"), T("Code"), T("Item"), N("Qty"), T("Unit"), T("Delivery"), T("Batch")],
+            [.. lines.Where(l => info[l.Item].IsStock).OrderBy(l => bins.TryGetValue((l.Item, l.Warehouse), out var b) ? b.Walk : int.MaxValue).ThenBy(l => info[l.Item].Code)
+                .Select(l => new object?[] { bins.TryGetValue((l.Item, l.Warehouse), out var b) ? b.Bin : null, info[l.Item].Code, info[l.Item].Name, l.StockQty, info[l.Item].Uom, l.DocNo, l.BatchNo })]);
+    }
 
     public async Task<TableModel> OpenOrdersAsync(CancellationToken ct)
     {

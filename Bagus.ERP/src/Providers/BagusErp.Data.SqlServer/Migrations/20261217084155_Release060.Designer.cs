@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BagusErp.Data.SqlServer.Migrations
 {
     [DbContext(typeof(ErpDbContext))]
-    [Migration("20261217083550_Release060")]
+    [Migration("20261217084155_Release060")]
     partial class Release060
     {
         /// <inheritdoc />
@@ -3384,6 +3384,49 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.HasIndex("TenantId", "ItemId", "WarehouseId", "BatchNo");
 
                     b.ToTable("stock_moves", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Inventory.Domain.StockReservation", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("OrderId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("OrderNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("Qty")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("WarehouseId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("TenantId", "ItemId", "WarehouseId");
+
+                    b.ToTable("stock_reservations", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Inventory.Domain.StockTransfer", b =>
@@ -7271,6 +7314,65 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.ToTable("rfqs", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Sales.Domain.Carrier", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<byte[]>("PartnerId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("TrackingUrl")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("carriers", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Sales.Domain.CashierShift", b =>
                 {
                     b.Property<byte[]>("Id")
@@ -7647,6 +7749,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("CarrierId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
                         .HasColumnType("binary(16)");
@@ -7695,6 +7800,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Packages")
+                        .HasColumnType("int");
 
                     b.Property<byte[]>("PartnerId")
                         .IsRequired()
@@ -7745,6 +7853,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
 
+                    b.Property<string>("TrackingNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -7758,6 +7870,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("WarehouseId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
 
                     b.HasKey("Id");
 

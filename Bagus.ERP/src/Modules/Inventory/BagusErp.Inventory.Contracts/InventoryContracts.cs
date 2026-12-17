@@ -23,7 +23,8 @@ public interface IItemCatalog
 
 /// <param name="BatchNo">On an issue of an item with batches it may be empty: the batches that expire first are taken.</param>
 /// <param name="ExpiresOn">On a receipt: when the batch expires.</param>
-public sealed record StockRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, Guid ItemId, Guid WarehouseId, decimal Qty, string? BatchNo = null, string? Serials = null, DateOnly? ExpiresOn = null);
+/// <param name="ReservedFor">The order whose reservation this issue may use.</param>
+public sealed record StockRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, Guid ItemId, Guid WarehouseId, decimal Qty, string? BatchNo = null, string? Serials = null, DateOnly? ExpiresOn = null, Guid? ReservedFor = null);
 
 /// <summary>Stock ledger. Each call locks the item/warehouse balance, so it must run inside the document's transaction.</summary>
 public interface IStockLedger
@@ -41,6 +42,10 @@ public interface IStockLedger
     Task<decimal> AddCostAsync(StockRequest request, string receiptType, Guid receiptId, decimal value, CancellationToken ct = default);
     /// <summary>Net quantity and value a source moved for one item. Both are negative for a delivery.</summary>
     Task<(decimal Qty, decimal Value)> MovedAsync(string sourceType, Guid sourceId, Guid itemId, CancellationToken ct = default);
+    /// <summary>Sets aside up to the given quantity for an order, from what is not set aside yet, and returns what it could.</summary>
+    Task<decimal> ReserveAsync(Guid orderId, string orderNo, Guid itemId, Guid warehouseId, decimal qty, CancellationToken ct = default);
+    /// <summary>Gives back what an order set aside: all of it, or a quantity of one item.</summary>
+    Task ReleaseAsync(Guid orderId, Guid? itemId = null, decimal? qty = null, CancellationToken ct = default);
     /// <summary>Writes opposite movements for everything the source moved.</summary>
     Task ReverseAsync(string sourceType, Guid sourceId, DateOnly date, CancellationToken ct = default);
 }
@@ -52,4 +57,8 @@ public interface IStockQueries
     Task<IReadOnlyList<StockLevel>> LevelsAsync(Guid? warehouseId = null, CancellationToken ct = default);
     /// <summary>Monthly quantity issued per item, oldest first.</summary>
     Task<IReadOnlyList<(DateOnly Month, decimal Qty)>> MonthlyUsageAsync(Guid itemId, int months, CancellationToken ct = default);
+    /// <summary>The storage bin of each item in each warehouse, in the order a picker walks past them.</summary>
+    Task<IReadOnlyList<BinPlace>> BinsAsync(CancellationToken ct = default);
 }
+
+public sealed record BinPlace(Guid ItemId, Guid WarehouseId, string Bin, int Walk);

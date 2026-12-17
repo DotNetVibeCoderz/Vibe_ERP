@@ -112,9 +112,21 @@ public sealed class SalesOrder : TradeDocument, ISold
     [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
 }
 
+/// <summary>A courier or freight company. Its tracking address holds {0} where the tracking number goes.</summary>
+[ErpType("carriers", "Carriers", Icon = "LocalShipping")]
+public sealed class Carrier : MasterEntity
+{
+    [Field("Tracking address", Order = 1), MaxLength(256)] public string? TrackingUrl { get; set; }
+    [Field("Partner", Order = 2, Ref = "partners")] public Guid? PartnerId { get; set; }
+}
+
 [ErpType("deliveries", "Deliveries", Prefix = "DO", Icon = "LocalShipping")]
 public sealed class Delivery : TradeDocument, ISold
 {
+    [Field("Carrier", Order = 11, List = true, Ref = "carriers")] public Guid? CarrierId { get; set; }
+    [Field("Tracking number", Order = 12, List = true), MaxLength(64)] public string? TrackingNo { get; set; }
+    [Field("Packages", Order = 13)] public int Packages { get; set; }
+    [Field("Weight (kg)", Order = 14)] public decimal WeightKg { get; set; }
     [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
 }
 

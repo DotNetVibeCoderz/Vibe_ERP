@@ -266,6 +266,35 @@ namespace BagusErp.Data.Sqlite.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<Guid>(
+                name: "CarrierId",
+                table: "deliveries",
+                type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "Packages",
+                table: "deliveries",
+                type: "INTEGER",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.AddColumn<string>(
+                name: "TrackingNo",
+                table: "deliveries",
+                type: "TEXT",
+                maxLength: 64,
+                nullable: true);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "WeightKg",
+                table: "deliveries",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
             migrationBuilder.AddColumn<DateOnly>(
                 name: "ExpiresOn",
                 table: "debit_notes_lines",
@@ -337,6 +366,29 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "carriers",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    TrackingUrl = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
+                    PartnerId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    Code = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_carriers", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "item_units",
                 columns: table => new
                 {
@@ -361,6 +413,24 @@ namespace BagusErp.Data.Sqlite.Migrations
                     table.PrimaryKey("PK_item_units", x => x.Id);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "stock_reservations",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CompanyId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    OrderId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    OrderNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    ItemId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    WarehouseId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Qty = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_stock_reservations", x => x.Id);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_batches_TenantId_CompanyId_Code",
                 table: "batches",
@@ -368,10 +438,26 @@ namespace BagusErp.Data.Sqlite.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_carriers_TenantId_Code",
+                table: "carriers",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_item_units_TenantId_Code",
                 table: "item_units",
                 columns: new[] { "TenantId", "Code" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_stock_reservations_OrderId",
+                table: "stock_reservations",
+                column: "OrderId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_stock_reservations_TenantId_ItemId_WarehouseId",
+                table: "stock_reservations",
+                columns: new[] { "TenantId", "ItemId", "WarehouseId" });
         }
 
         /// <inheritdoc />
@@ -381,7 +467,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "batches");
 
             migrationBuilder.DropTable(
+                name: "carriers");
+
+            migrationBuilder.DropTable(
                 name: "item_units");
+
+            migrationBuilder.DropTable(
+                name: "stock_reservations");
 
             migrationBuilder.DropColumn(
                 name: "ExpiresOn",
@@ -522,6 +614,22 @@ namespace BagusErp.Data.Sqlite.Migrations
             migrationBuilder.DropColumn(
                 name: "UnitFactor",
                 table: "deliveries_lines");
+
+            migrationBuilder.DropColumn(
+                name: "CarrierId",
+                table: "deliveries");
+
+            migrationBuilder.DropColumn(
+                name: "Packages",
+                table: "deliveries");
+
+            migrationBuilder.DropColumn(
+                name: "TrackingNo",
+                table: "deliveries");
+
+            migrationBuilder.DropColumn(
+                name: "WeightKg",
+                table: "deliveries");
 
             migrationBuilder.DropColumn(
                 name: "ExpiresOn",

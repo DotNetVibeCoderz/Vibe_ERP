@@ -88,8 +88,19 @@ public sealed class SalesContractHandler(ErpDbContext db, IItemCatalog items, IT
 
 public sealed class QuotationHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax) : SalesHandler<Quotation>(db, items, tax);
 
-public sealed class SalesOrderHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax, ISubledger subledger) : SalesHandler<SalesOrder>(db, items, tax)
+public sealed class SalesOrderHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax, ISubledger subledger, IStockLedger stock, ParameterService parameters) : SalesHandler<SalesOrder>(db, items, tax)
 {
+    public const string Reserve = "sales.reserve-stock";
+
+    /// <summary>Sets aside the stock of the order, as far as there is any. What is missing is not reserved later by itself.</summary>
+    private async Task ReserveAsync(SalesOrder doc, CancellationToken ct)
+    {
+        if (doc.WarehouseId is not { } warehouse || !await parameters.GetBoolAsync(Reserve, false, ct)) return;
+        var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
+        foreach (var g in doc.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).GroupBy(l => l.ItemId!.Value))
+            await stock.ReserveAsync(doc.Id, doc.DocNo, g.Key, warehouse, g.Sum(l => (l.Qty - l.FulfilledQty) * l.UnitFactor), ct);
+    }
+
     protected override async Task ValidateAsync(SalesOrder doc, CancellationToken ct)
     {
         await base.ValidateAsync(doc, ct);
@@ -120,6 +131,7 @@ public sealed class SalesOrderHandler(ErpDbContext db, IItemCatalog items, ITaxC
     protected override async Task PostAsync(SalesOrder doc, CancellationToken ct)
     {
         if (await ContractAsync(doc, ct) is { } contract) TradeSupport.Advance(contract, doc, 1, LineProgress.Fulfilled);
+        await ReserveAsync(doc, ct);
         if (doc.SourceType == "quotations" && await Db.Set<Quotation>().FirstOrDefaultAsync(q => q.Id == doc.SourceId, ct) is { } q) TradeSupport.Advance(q, doc, 1, LineProgress.Fulfilled);
     }
 
@@ -127,6 +139,7 @@ public sealed class SalesOrderHandler(ErpDbContext db, IItemCatalog items, ITaxC
     {
         if (doc.Lines.Any(l => l.FulfilledQty != 0 || l.InvoicedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} is partly processed. Cancel its deliveries and invoices first.");
         if (doc.ContractId is { } id && await Db.Set<SalesContract>().FirstOrDefaultAsync(c => c.Id == id, ct) is { } contract) TradeSupport.Advance(contract, doc, -1, LineProgress.Fulfilled);
+        await stock.ReleaseAsync(doc.Id, ct: ct);
         if (doc.SourceType == "quotations" && await Db.Set<Quotation>().FirstOrDefaultAsync(q => q.Id == doc.SourceId, ct) is { } q) TradeSupport.Advance(q, doc, -1, LineProgress.Fulfilled);
     }
 }
@@ -156,7 +169,9 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
         }).ToList();
         await stock.PrepareAsync(moves.Select(m => (m.Item, doc.WarehouseId!.Value)), ct);
         foreach (var m in moves)
-            cost += await stock.IssueAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, m.Item, doc.WarehouseId!.Value, m.Qty, m.BatchNo, m.Serials), ct);
+            cost += await stock.IssueAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, m.Item, doc.WarehouseId!.Value, m.Qty, m.BatchNo, m.Serials, ReservedFor: doc.SourceType == "sales-orders" ? doc.SourceId : null), ct);
+        // What the order set aside for these goods is not needed any more.
+        if (doc.SourceType == "sales-orders" && doc.SourceId is { } orderId) foreach (var g in moves.GroupBy(m => m.Item)) await stock.ReleaseAsync(orderId, g.Key, g.Sum(m => m.Qty), ct);
         await ledger.PostAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, $"Delivery {doc.DocNo}", [new(AccountKeys.Cogs, cost), new(AccountKeys.Inventory, -cost)], doc.CostCenterId), ct);
     }
 

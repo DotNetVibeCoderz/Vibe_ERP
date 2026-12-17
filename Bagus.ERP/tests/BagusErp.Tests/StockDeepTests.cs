@@ -4,6 +4,7 @@ using BagusErp.Inventory.Application;
 using BagusErp.Inventory.Domain;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Documents;
+using BagusErp.Kernel.Platform;
 using BagusErp.Manufacturing.Application;
 using Microsoft.EntityFrameworkCore;
 
@@ -223,5 +224,30 @@ public class VariantTests(ErpFixture erp) : IClassFixture<ErpFixture>
         var variant = await erp.As(erp.Admin, sp => sp.GetRequiredService<ErpDbContext>().Set<BagusErp.Inventory.Domain.Item>().SingleAsync(i => i.Code == "KAOS-M-BIRU"));
         Assert.Equal((shirt, "Ukuran: M; Warna: Biru", 80_000m, "Pakaian"), (variant.TemplateId!.Value, variant.Attributes!, variant.SalesPrice, variant.Category!));
         await Assert.ThrowsAsync<BusinessRuleException>(() => erp.Run<BagusErp.Inventory.Application.VariantService, List<string>>(v => v.MakeAsync(variant.Id, new Dictionary<string, string[]> { ["X"] = ["1"] })));
+    }
+}
+
+public class ReservationTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task An_order_keeps_its_stock_from_other_deliveries_until_it_is_delivered()
+    {
+        await erp.Run<ParameterService>(p => p.SetAsync(BagusErp.Sales.Application.SalesOrderHandler.Reserve, "true"));
+        var lamp = await erp.MasterAsync("items", new { code = "RS-LAMP", name = "Lampu", purchasePrice = 1_000 });
+        await erp.BuyAsync(lamp, 10, 1_000);
+        var order = await erp.PostAsync("sales-orders", await erp.DraftAsync("sales-orders", new { partnerId = erp.Customer, warehouseId = erp.Warehouse, lines = new[] { new { itemId = lamp, qty = 7, unitPrice = 5_000 } } }));
+        Task<Guid> Direct(decimal qty) => erp.DraftAsync("deliveries", new { partnerId = erp.Customer, warehouseId = erp.Warehouse, lines = new[] { new { itemId = lamp, qty } } });
+        await Assert.ThrowsAsync<BusinessRuleException>(async () => await erp.PostAsync("deliveries", await Direct(4))); // 3 are free
+        await erp.PostAsync("deliveries", await Direct(3));
+
+        var part = await erp.ConvertAsync("sales-orders", order, "deliveries");
+        var d = await erp.GetAsync("deliveries", part);
+        d["lines"]![0]!["qty"] = 5;
+        await erp.Run<DocumentService, JsonObject>(s => s.UpdateAsync("deliveries", part, d, (int)d["version"]!));
+        await erp.PostAsync("deliveries", part);
+        var left = await erp.As(erp.Admin, sp => sp.GetRequiredService<ErpDbContext>().Set<StockReservation>().Where(r => r.OrderId == order).SumAsync(r => r.Qty));
+        Assert.Equal(2m, left);
+        await erp.ActAsync("sales-orders", order, DocumentAction.Cancel, "batal").ContinueWith(_ => { });
+        await erp.Run<ParameterService>(p => p.SetAsync(BagusErp.Sales.Application.SalesOrderHandler.Reserve, "false"));
     }
 }

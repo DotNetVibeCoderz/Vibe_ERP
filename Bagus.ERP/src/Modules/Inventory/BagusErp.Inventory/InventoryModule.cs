@@ -24,6 +24,7 @@ public sealed class InventoryModule : IErpModule
         s.AddFunction<StockOnHandFunction>();
         s.AddReport<InventoryQueries>("stock-valuation", "Stock valuation", read, (r, f, t, c) => r.ValuationAsync(f, t, c));
         s.AddReport<InventoryQueries>("stock-card", "Stock card", read, (r, f, t, c) => r.StockCardAsync(f, t, c));
+        s.AddReport<InventoryQueries>("available-stock", "Stock free to promise", read, (r, _, _, c) => r.AvailableAsync(c));
         s.AddReport<InventoryQueries>("reorder", "Items to reorder", read, (r, _, _, c) => r.ReorderAsync(c));
         s.AddDashboard<InventoryQueries>("inventory", "Inventory", read, 40, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }
@@ -34,6 +35,7 @@ public sealed class InventoryModule : IErpModule
         m.Entity<SerialNumber>().HasIndex(x => new { x.TenantId, x.ItemId, x.Serial });
         m.Entity<StockBalance>(b => { b.ToTable("stock_balances"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId }).IsUnique(); });
         m.Entity<StockLayer>(b => { b.ToTable("stock_layers"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId, x.Remaining }); b.HasIndex(x => x.MoveId); });
+        m.Entity<StockReservation>(b => { b.ToTable("stock_reservations"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId }); b.HasIndex(x => x.OrderId); });
     }
 
     public void MapEndpoints(IEndpointRouteBuilder r)
