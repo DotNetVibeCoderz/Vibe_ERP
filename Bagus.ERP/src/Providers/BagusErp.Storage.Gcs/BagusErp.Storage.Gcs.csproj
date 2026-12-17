@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Google Cloud Storage for the files of Bagus ERP.</Description></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/BagusErp.Abstractions/BagusErp.Abstractions.csproj" />
+    <PackageReference Include="Google.Cloud.Storage.V1" />
+  </ItemGroup>
+</Project>

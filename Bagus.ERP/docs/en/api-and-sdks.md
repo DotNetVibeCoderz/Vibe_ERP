@@ -153,4 +153,4 @@ The header `X-Bagus-Signature` is `sha256=` followed by the HMAC-SHA256 of `{X-B
 ## SignalR and gRPC
 
 - **SignalR**: connect to `/hubs/live?access_token=...` and listen for `event`. Messages contain the type, id and number only; read the record over REST for the details.
-- **gRPC**: the contract is [erp.proto](../../src/Host/BagusErp.Web/Protos/erp.proto), with `Get`, `List` (streaming), `Save` and `Transition`. Send the bearer token as metadata.
+- **gRPC**: the contract is [erp.proto](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/src/Host/BagusErp.Web/Protos/erp.proto), with `Get`, `List` (streaming), `Save` and `Transition`. Send the bearer token as metadata.

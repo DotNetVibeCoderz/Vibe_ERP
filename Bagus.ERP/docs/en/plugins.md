@@ -10,7 +10,7 @@ cd Fleet
 dotnet publish -c Release -o /path/to/erp/plugins/Fleet
 ```
 
-Restart the host. The folder and the DLL must have the same name. The host creates the plugin's tables and adds its menu, form, API and permissions. A complete example is [samples/BagusErp.Plugin.Loyalty](../../samples/BagusErp.Plugin.Loyalty).
+Restart the host. The folder and the DLL must have the same name. The host creates the plugin's tables and adds its menu, form, API and permissions. A complete example is [samples/BagusErp.Plugin.Loyalty](https://github.com/DotNetVibeCoderz/Vibe_ERP/tree/main/Bagus.ERP/samples/BagusErp.Plugin.Loyalty).
 
 ## A record type
 

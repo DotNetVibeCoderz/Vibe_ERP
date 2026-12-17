@@ -1,3 +1,4 @@
+using BagusErp.Storage.Gcs;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -51,6 +52,27 @@ public class ServiceTests
         if (bucket is null) await client.PutBucketAsync("bagus");
         await using var sp = new ServiceCollection().AddS3Storage(config).BuildServiceProvider();
         await RoundTripAsync(sp.GetRequiredService<IFileStorage>());
+    }
+
+    [Fact]
+    public async Task Google_cloud_storage_through_an_emulator()
+    {
+        // An emulator has no signing, so this covers saving, reading and deleting; signed links need a real bucket and a service account.
+        var config = Config(("Storage:Gcs:ServiceUrl", Need("BAGUS_GCS_URL")), ("Storage:Gcs:Bucket", Environment.GetEnvironmentVariable("BAGUS_GCS_BUCKET") ?? "bagus"));
+        await using var sp = new ServiceCollection().AddGcsStorage(config).BuildServiceProvider();
+        var storage = sp.GetRequiredService<IFileStorage>();
+        var bytes = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Faktur ✓ ", 50_000)));
+        var file = await storage.SaveAsync(new MemoryStream(bytes), new FileMeta(Guid.NewGuid(), "Faktur Des.TXT", "text/plain"), default);
+        Assert.EndsWith(".txt", file.Key);
+        await using (var read = await storage.OpenReadAsync(file, default))
+        {
+            var copy = new MemoryStream();
+            await read.CopyToAsync(copy);
+            Assert.Equal(bytes, copy.ToArray());
+        }
+        Assert.Null(await storage.GetTemporaryUrlAsync(file, TimeSpan.FromMinutes(5), default));
+        await storage.DeleteAsync(file, default);
+        await Assert.ThrowsAnyAsync<Exception>(() => storage.OpenReadAsync(file, default));
     }
 
     [Fact]

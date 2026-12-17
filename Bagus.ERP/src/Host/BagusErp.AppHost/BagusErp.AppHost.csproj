@@ -1,0 +1,13 @@
+<Project Sdk="Aspire.AppHost.Sdk/17.0.2">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Description>Starts Bagus ERP for development with Aspire: PostgreSQL, Redis, the web host and the worker, with their logs and traces in one dashboard.</Description>
+    <UserSecretsId>bagus-erp-apphost</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.Redis" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+  </ItemGroup>
+</Project>

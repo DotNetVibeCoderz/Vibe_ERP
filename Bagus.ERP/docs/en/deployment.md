@@ -73,7 +73,7 @@ A backup counts only after a test restore. After restoring, open the trial balan
 
 ## Upgrades
 
-1. Read [CHANGELOG.md](../../CHANGELOG.md) and make a backup.
+1. Read [CHANGELOG.md](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/CHANGELOG.md) and make a backup.
 2. Try the new version on a copy of the database.
 3. Replace the program and start it. Migrations run automatically.
 

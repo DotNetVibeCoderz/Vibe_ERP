@@ -73,7 +73,7 @@ Cadangan baru bisa dipercaya setelah pernah dicoba dipulihkan. Setelah memulihka
 
 ## Memperbarui versi
 
-1. Baca [CHANGELOG.md](../../CHANGELOG.md) dan buat cadangan.
+1. Baca [CHANGELOG.md](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/CHANGELOG.md) dan buat cadangan.
 2. Coba versi baru pada salinan basis data.
 3. Ganti programnya lalu jalankan. Migrasi berjalan otomatis.
 

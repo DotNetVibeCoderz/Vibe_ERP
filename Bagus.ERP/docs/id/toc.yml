@@ -1,0 +1,24 @@
+- name: Mulai cepat
+  href: getting-started.md
+- name: Panduan pengguna
+  href: user-guide.md
+- name: Akuntansi dan pajak
+  href: accounting-and-tax.md
+- name: Administrasi
+  href: administration.md
+- name: Konfigurasi
+  href: configuration.md
+- name: Deployment
+  href: deployment.md
+- name: Plugin
+  href: plugins.md
+- name: Alur kerja
+  href: workflows.md
+- name: API dan SDK
+  href: api-and-sdks.md
+- name: Alat pengembang
+  href: developer-tools.md
+- name: Arsitektur
+  href: architecture.md
+- name: Perbandingan dengan Odoo dan ERPNext
+  href: comparison.md

@@ -2,7 +2,7 @@
 
 Written 2026-12-17 to decide what to build next. It compares whether a feature exists, not how good it is. Bagus ERP is much younger and has no production users yet.
 
-✅ there · 🔶 partly · ⬜ missing · ? not checked. A number is the planned version in [PLAN.md](../../PLAN.md).
+✅ there · 🔶 partly · ⬜ missing · ? not checked. A number is the planned version in [PLAN.md](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/PLAN.md).
 
 ## Finance
 

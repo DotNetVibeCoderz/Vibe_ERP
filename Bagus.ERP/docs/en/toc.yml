@@ -1,0 +1,24 @@
+- name: Getting started
+  href: getting-started.md
+- name: User guide
+  href: user-guide.md
+- name: Accounting and tax
+  href: accounting-and-tax.md
+- name: Administration
+  href: administration.md
+- name: Configuration
+  href: configuration.md
+- name: Deployment
+  href: deployment.md
+- name: Plugins
+  href: plugins.md
+- name: Workflows
+  href: workflows.md
+- name: API and SDKs
+  href: api-and-sdks.md
+- name: Developer tools
+  href: developer-tools.md
+- name: Architecture
+  href: architecture.md
+- name: Comparison with Odoo and ERPNext
+  href: comparison.md

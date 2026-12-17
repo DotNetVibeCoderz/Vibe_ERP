@@ -18,6 +18,7 @@
     <Project Path="src/Extensions/BagusErp.Visual3D/BagusErp.Visual3D.csproj" />
   </Folder>
   <Folder Name="/src/Host/">
+    <Project Path="src/Host/BagusErp.AppHost/BagusErp.AppHost.csproj" />
     <Project Path="src/Host/BagusErp.Composition/BagusErp.Composition.csproj" />
     <Project Path="src/Host/BagusErp.Hosting/BagusErp.Hosting.csproj" />
     <Project Path="src/Host/BagusErp.Testing/BagusErp.Testing.csproj" />
@@ -54,6 +55,7 @@
     <Project Path="src/Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />
     <Project Path="src/Providers/BagusErp.Storage.AzureBlob/BagusErp.Storage.AzureBlob.csproj" />
     <Project Path="src/Providers/BagusErp.Email.Smtp/BagusErp.Email.Smtp.csproj" />
+    <Project Path="src/Providers/BagusErp.Storage.Gcs/BagusErp.Storage.Gcs.csproj" />
     <Project Path="src/Providers/BagusErp.Storage.S3/BagusErp.Storage.S3.csproj" />
   </Folder>
   <Folder Name="/templates/">

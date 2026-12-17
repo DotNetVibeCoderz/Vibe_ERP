@@ -153,4 +153,4 @@ Header `X-Bagus-Signature` berisi `sha256=` diikuti HMAC-SHA256 dari `{X-Bagus-T
 ## SignalR dan gRPC
 
 - **SignalR**: sambungkan ke `/hubs/live?access_token=...` dan dengarkan `event`. Pesannya hanya berisi jenis, id, dan nomor; baca rinciannya lewat REST.
-- **gRPC**: kontraknya [erp.proto](../../src/Host/BagusErp.Web/Protos/erp.proto), dengan `Get`, `List` (streaming), `Save`, dan `Transition`. Kirim bearer token sebagai metadata.
+- **gRPC**: kontraknya [erp.proto](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/src/Host/BagusErp.Web/Protos/erp.proto), dengan `Get`, `List` (streaming), `Save`, dan `Transition`. Kirim bearer token sebagai metadata.

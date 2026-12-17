@@ -2,7 +2,7 @@
 
 Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibandingkan adalah ada tidaknya fitur, bukan mutunya. Bagus ERP jauh lebih muda dan belum punya pengguna produksi.
 
-✅ ada · 🔶 sebagian · ⬜ belum · ? tidak diperiksa. Angka adalah versi yang direncanakan di [PLAN.md](../../PLAN.md).
+✅ ada · 🔶 sebagian · ⬜ belum · ? tidak diperiksa. Angka adalah versi yang direncanakan di [PLAN.md](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/PLAN.md).
 
 ## Keuangan
 

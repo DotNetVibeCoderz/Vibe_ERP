@@ -10,7 +10,7 @@ cd Armada
 dotnet publish -c Release -o /path/ke/erp/plugins/Armada
 ```
 
-Jalankan ulang host. Nama folder dan DLL harus sama. Host membuat tabel plugin serta menambahkan menu, formulir, API, dan izinnya. Contoh lengkap ada di [samples/BagusErp.Plugin.Loyalty](../../samples/BagusErp.Plugin.Loyalty).
+Jalankan ulang host. Nama folder dan DLL harus sama. Host membuat tabel plugin serta menambahkan menu, formulir, API, dan izinnya. Contoh lengkap ada di [samples/BagusErp.Plugin.Loyalty](https://github.com/DotNetVibeCoderz/Vibe_ERP/tree/main/Bagus.ERP/samples/BagusErp.Plugin.Loyalty).
 
 ## Jenis catatan
 

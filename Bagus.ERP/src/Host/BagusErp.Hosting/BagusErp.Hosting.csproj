@@ -8,6 +8,7 @@
     <ProjectReference Include="../../Providers/BagusErp.Caching/BagusErp.Caching.csproj" />
     <ProjectReference Include="../../Providers/BagusErp.Email.Smtp/BagusErp.Email.Smtp.csproj" />
     <ProjectReference Include="../../Providers/BagusErp.Storage.S3/BagusErp.Storage.S3.csproj" />
+    <ProjectReference Include="../../Providers/BagusErp.Storage.Gcs/BagusErp.Storage.Gcs.csproj" />
     <ProjectReference Include="../../Providers/BagusErp.Storage.AzureBlob/BagusErp.Storage.AzureBlob.csproj" />
   </ItemGroup>
 </Project>

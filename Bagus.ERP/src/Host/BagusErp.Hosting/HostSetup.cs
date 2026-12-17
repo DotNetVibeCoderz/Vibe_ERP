@@ -8,6 +8,7 @@ using BagusErp.Email.Smtp;
 using BagusErp.Kernel;
 using BagusErp.Kernel.Data;
 using BagusErp.Storage.AzureBlob;
+using BagusErp.Storage.Gcs;
 using BagusErp.Storage.S3;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -27,7 +28,8 @@ public static class HostSetup
             case null or "" or "file": break;
             case "s3": services.AddS3Storage(config); break;
             case "azure": services.AddAzureBlobStorage(config); break;
-            case var other: throw new InvalidOperationException($"Unknown Storage:Provider '{other}'. Use File, S3 or Azure.");
+            case "gcs" or "google": services.AddGcsStorage(config); break;
+            case var other: throw new InvalidOperationException($"Unknown Storage:Provider '{other}'. Use File, S3, Azure or Gcs.");
         }
         if (config["Email:Host"] is { Length: > 0 }) services.AddSmtpEmail(config);
         services.AddSingleton<Bootstrapper>();

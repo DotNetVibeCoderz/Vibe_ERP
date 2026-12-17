@@ -44,7 +44,7 @@ flowchart TB
 
 ## Decisions
 
-Where the build differs from [solution-design.md](../../solution-design.md), this is why.
+Where the build differs from [solution-design.md](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/solution-design.md), this is why.
 
 | Decision | Reason |
 | --- | --- |
@@ -54,7 +54,7 @@ Where the build differs from [solution-design.md](../../solution-design.md), thi
 | Blazor Interactive Server instead of Auto | One way to load data and one place for permissions. Cost: a live connection per user, no offline use |
 | EF Core queries instead of Dapper for reports | Tenant and company filters apply automatically. Reports measure well below the target |
 | Cookie, bearer token and client credentials instead of OpenIddict | Enough for one installation. People can sign in through an external OIDC provider; Bagus ERP is not a provider itself |
-| Stock balances are locked together, in one fixed order, at the start of posting | With one lock per line, 300 people sharing 200 items waited up to 30 seconds. See [Progress.md](../../Progress.md) |
+| Stock balances are locked together, in one fixed order, at the start of posting | With one lock per line, 300 people sharing 200 items waited up to 30 seconds. See [Progress.md](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/Progress.md) |
 | Extra services speak plain protocols (SMTP, ClamAV INSTREAM, OIDC) | No vendor SDK in the kernel; tests use small fakes, CI uses the real programs |
 | MigraDoc and PDFsharp **6.2** | MIT licence. Later versions changed to AGPL, so do not upgrade |
 | Ids from `SequentialId` | UUIDv7 that always increases within a process. FIFO layers and cursors rely on the order |

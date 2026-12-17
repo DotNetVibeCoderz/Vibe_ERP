@@ -8,7 +8,7 @@ Pasang .NET 10 SDK, lalu:
 dotnet run --project src/Host/BagusErp.Web --launch-profile demo
 ```
 
-Saat pertama dijalankan, program membuat basis data SQLite berisi data contoh di `src/Host/BagusErp.Web/App_Data`. Ini butuh beberapa detik. Buka <http://localhost:5080>. Daftar pengguna demo ada di [README](../../README.id.md#coba-sekarang). Untuk mengulang dari awal, hentikan program lalu hapus folder `App_Data`.
+Saat pertama dijalankan, program membuat basis data SQLite berisi data contoh di `src/Host/BagusErp.Web/App_Data`. Ini butuh beberapa detik. Buka <http://localhost:5080>. Daftar pengguna demo ada di [README](https://github.com/DotNetVibeCoderz/Vibe_ERP/blob/main/Bagus.ERP/README.id.md#coba-sekarang). Untuk mengulang dari awal, hentikan program lalu hapus folder `App_Data`.
 
 ## Tur lima menit
 
