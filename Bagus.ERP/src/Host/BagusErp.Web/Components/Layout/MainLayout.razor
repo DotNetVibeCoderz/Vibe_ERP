@@ -18,6 +18,7 @@
 <MudSnackbarProvider />
 @if (Ui.Ready)
 {
+    <MudRTLProvider RightToLeft="@System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft">
     <CascadingValue Name="Dark" Value="_dark"><CascadingValue Value="Ui.Ctx">
     <div class="shell @(_compact ? "compact" : "") @(_open ? "nav-open" : "")">
         <div class="scrim" @onclick="() => _open = false"></div>
@@ -88,6 +89,7 @@
         </DialogContent>
     </MudDialog>
     </CascadingValue></CascadingValue>
+    </MudRTLProvider>
 }
 
 @code {

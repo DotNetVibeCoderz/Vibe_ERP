@@ -93,6 +93,15 @@ app.Use((c, next) =>
     h["Referrer-Policy"] = "same-origin";
     return next(c);
 });
+// More languages, such as Arabic: Localization:Cultures lists them, and a module or plugin brings i18n/{culture}.json with the texts.
+foreach (var extra in config.GetSection("Localization:Cultures").Get<string[]>() ?? [])
+    if (extra is { Length: >= 2 } && !Program.Cultures.ContainsKey(extra.Split('-')[0]))
+    {
+        // Books are kept in the Gregorian calendar, also where the language prefers another one (ar-SA uses Umm al-Qura).
+        var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.GetCultureInfo(extra).Clone();
+        if (culture.DateTimeFormat.Calendar is not System.Globalization.GregorianCalendar) culture.DateTimeFormat.Calendar = new System.Globalization.GregorianCalendar();
+        Program.Cultures[extra.Split('-')[0].ToLowerInvariant()] = System.Globalization.CultureInfo.ReadOnly(culture);
+    }
 app.UseRequestLocalization(o =>
 {
     var all = Program.Cultures.Values.ToArray();

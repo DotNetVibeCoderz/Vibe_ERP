@@ -69,7 +69,7 @@ public static class Account
 
         app.MapGet("/account/culture", (HttpContext http, string culture, string? returnUrl) =>
         {
-            if (culture is "id" or "en")
+            if (Program.Cultures.ContainsKey(culture))
                 http.Response.Cookies.Append(CookieRequestCultureProvider.DefaultCookieName, CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(Program.Cultures[culture])), new CookieOptions { MaxAge = TimeSpan.FromDays(365), SameSite = SameSiteMode.Lax, IsEssential = true });
             return Results.LocalRedirect(Local(returnUrl));
         }).ExcludeFromDescription();
