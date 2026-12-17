@@ -1,0 +1,28 @@
+@* Coloured code with line numbers. The numbers are not part of the text, so selecting and copying takes only the code. *@
+<pre class="code @Class" tabindex="0" aria-label="@Path"><code>@foreach (var line in Lines) {<span class="ln" aria-hidden="true"></span>@foreach (var t in line) {<span class="@("t-" + t.Kind)">@t.Text</span>}@("\n")}</code></pre>
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter] public int MaxLines { get; set; } = int.MaxValue;
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Tokens split at line ends, so each line gets its number.</summary>
+    private List<List<Token>> Lines
+    {
+        get
+        {
+            var lines = new List<List<Token>> { new() };
+            foreach (var t in Highlighter.Tokens(Text.Replace("\r\n", "\n"), Path))
+            {
+                var parts = t.Text.Split('\n');
+                for (var i = 0; i < parts.Length; i++)
+                {
+                    if (i > 0) { if (lines.Count >= MaxLines) return lines; lines.Add([]); }
+                    if (parts[i].Length > 0) lines[^1].Add(t with { Text = parts[i] });
+                }
+            }
+            if (lines.Count > 1 && lines[^1].Count == 0) lines.RemoveAt(lines.Count - 1);
+            return lines;
+        }
+    }
+}

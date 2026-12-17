@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>The samples of the Custom Development Gallery and what the web and desktop gallery share. Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BagusErp.DevKit/BagusErp.DevKit.csproj" />
+    <EmbeddedResource Include="../../samples/gallery/catalog.json" LogicalName="catalog.json" />
+    <EmbeddedResource Include="../../src/Kernel/BagusErp.Kernel/Extending/workflow-templates.json" LogicalName="workflow-templates.json" />
+    <EmbeddedResource Include="../../samples/BagusErp.Plugin.Loyalty/**/*.cs;../../samples/BagusErp.Plugin.Loyalty/**/*.razor;../../samples/BagusErp.Plugin.Loyalty/**/*.json;../../samples/BagusErp.Plugin.Loyalty/*.csproj" Exclude="../../samples/**/bin/**;../../samples/**/obj/**" LogicalName="file:samples/BagusErp.Plugin.Loyalty/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+    <EmbeddedResource Include="i18n/id.json" LogicalName="i18n.id.json" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+<Router AppAssembly="typeof(App).Assembly">
+    <Found Context="route"><RouteView RouteData="route" DefaultLayout="typeof(Shell)" /><FocusOnNavigate RouteData="route" Selector="h1" /></Found>
+    <NotFound><LayoutView Layout="typeof(Shell)"><p class="empty">@Texts.Get("This page does not exist.")</p></LayoutView></NotFound>
+</Router>

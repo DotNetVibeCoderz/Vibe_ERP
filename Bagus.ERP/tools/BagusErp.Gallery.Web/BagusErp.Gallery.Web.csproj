@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Description>The Custom Development Gallery on the web. Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BagusErp.Gallery/BagusErp.Gallery.csproj" />
+  </ItemGroup>
+  <!-- The fonts and the icon of the ERP, copied into wwwroot so they are served the same way in development and when published. -->
+  <ItemGroup><Brand Include="../../src/Host/BagusErp.Web/wwwroot/fonts/*.ttf" To="wwwroot/fonts" /><Brand Include="../../src/Host/BagusErp.Web/wwwroot/favicon.png" To="wwwroot" /></ItemGroup>
+  <Target Name="CopyBrand" BeforeTargets="BeforeBuild;AssignTargetPaths">
+    <Copy SourceFiles="@(Brand)" DestinationFolder="%(Brand.To)" SkipUnchangedFiles="true" />
+    <ItemGroup><Content Include="wwwroot/fonts/*.ttf;wwwroot/favicon.png" Exclude="@(Content)" /></ItemGroup>
+  </Target>
+</Project>

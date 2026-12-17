@@ -1,0 +1,78 @@
+@page "/s/{Id}"
+@using BagusErp.Client
+@using System.Text.Json
+@inject IJSRuntime Js
+@inject TrySites Sites
+@if (Sample is null) { <p class="empty">@Texts.Get("This sample does not exist.")</p> return; }
+<PageTitle>@Sample.Title · @Texts.Get("Custom Development Gallery")</PageTitle>
+<nav class="crumbs"><a href="/">@Texts.Get("All samples")</a> / <a href="@($"/?c={Sample.Category}")">@Texts.Get(Sample.Category)</a></nav>
+<section class="detail-head">
+    <div>
+        <h1>@Sample.Title</h1>
+        <p>@Sample.Summary</p>
+        <div class="tags"><span class="chip">@Sample.Language</span>@foreach (var t in Sample.Tags) { <span class="tag">@t</span> }</div>
+    </div>
+    <div class="actions">
+        <button class="ghost" @onclick="CopyAsync">@(_copied ? Texts.Get("Copied") : Texts.Get("Copy file"))</button>
+        <a class="main" href="@($"/download/{Sample.Id}.zip")" download data-enhance-nav="false">@Texts.Get("Download all files")</a>
+    </div>
+</section>
+<div class="viewer">
+    <nav class="files-list" aria-label="@Texts.Get("Files")">
+        @foreach (var f in Ordered) { var key = f; <button class="@(key == File ? "on" : "")" @onclick="() => { File = key; _copied = false; }" title="@key"><b>@Name(key)</b>@if (Folder(key) is { Length: > 0 } folder) { <small>@folder</small> }</button> }
+    </nav>
+    <Code Text="@Sample.Files[File]" Path="@File" />
+</div>
+@if (Sample.Try is { } call)
+{
+    <section class="try">
+        <h2>@Texts.Get("Try it on a site")</h2>
+        <p>@Texts.Get("Runs {0} {1} with the rights of the account you enter. The password is used for this call only and not stored.", call.Method, call.Path)</p>
+        <div class="try-form">
+            <label>@Texts.Get("Site")
+                @if (Sites.Any) { <input @bind="_url" /> } else { <select @bind="_url">@foreach (var a in Sites.Allowed) { <option value="@a">@a</option> }</select> }</label>
+            <label>@Texts.Get("User name")<input @bind="_user" autocomplete="username" /></label>
+            <label>@Texts.Get("Password")<input @bind="_password" type="password" autocomplete="current-password" /></label>
+            <button class="main" disabled="@(_busy || string.IsNullOrEmpty(_url))" @onclick="TryAsync">@(_busy ? Texts.Get("Running…") : Texts.Get("Run"))</button>
+        </div>
+        @if (!Sites.Any && Sites.Allowed.Length == 0) { <p class="hint">@Texts.Get("No site is set up for trying. The operator of this gallery adds addresses in Gallery:TrySites.")</p> }
+        @if (_error is not null) { <p class="bad" role="alert">@_error</p> }
+        @if (_result is not null) { <Code Text="@_result" Path="result.json" Class="result" /> }
+    </section>
+}
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private Sample? Sample => Catalog.All.FirstOrDefault(s => s.Id == Id);
+    private string File { get; set; } = "";
+    private IEnumerable<string> Ordered => Sample!.Files.Keys.OrderBy(Pages.Home.Rank).ThenBy(k => k);
+    private string _url = "", _user = "admin", _password = "";
+    private string? _result, _error;
+    private bool _busy, _copied;
+
+    protected override void OnParametersSet()
+    {
+        if (Sample is null) return;
+        File = Ordered.First();
+        _url = Sites.Allowed.FirstOrDefault() ?? "";
+    }
+
+    private static string Name(string path) => path.Split('/', '\\')[^1];
+    private static string Folder(string path) => path[..^Name(path).Length].TrimEnd('/', '\\');
+
+    private async Task CopyAsync() { await Js.InvokeVoidAsync("galleryCopy", Sample!.Files[File]); _copied = true; }
+
+    private async Task TryAsync()
+    {
+        (_busy, _error, _result) = (true, null, null);
+        try
+        {
+            if (!Sites.Permits(_url)) throw new InvalidOperationException(Texts.Get("This gallery may not call {0}.", _url));
+            using var erp = new BagusClient(new BagusOptions { BaseUrl = new Uri(_url), UserName = _user, Password = _password, MaxRetries = 0 });
+            var r = await Catalog.TryAsync(Sample!, erp);
+            var text = r?.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) ?? "";
+            _result = text.Length > 20_000 ? text[..20_000] + "\n…" : text;
+        }
+        catch (Exception e) when (e is BagusException or HttpRequestException or InvalidOperationException or UriFormatException or TaskCanceledException) { _error = e is BagusException b ? $"{b.Message} ({(int)b.Status})" : e.Message; }
+        finally { (_busy, _password) = (false, ""); }
+    }
+}

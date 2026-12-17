@@ -17,6 +17,7 @@
     <PackageReference Include="Grpc.Net.Client" />
     <ProjectReference Include="../../src/Host/BagusErp.Web/BagusErp.Web.csproj"></ProjectReference>
     <ProjectReference Include="../../tools/BagusErp.DevKit/BagusErp.DevKit.csproj" />
+    <ProjectReference Include="../../tools/BagusErp.Gallery.Web/BagusErp.Gallery.Web.csproj" />
     <!-- Built, but loaded from its own folder the way a real plugin is. -->
     <ProjectReference Include="../../samples/BagusErp.Plugin.Loyalty/BagusErp.Plugin.Loyalty.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />

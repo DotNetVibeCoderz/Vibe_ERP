@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Nav
+<header class="band">
+    <a class="brand" href="/"><img src="favicon.png" alt="" width="28" height="28" /><span>Bagus <b>ERP</b></span></a>
+    <span class="band-title">@Texts.Get("Custom Development Gallery")</span>
+    <nav class="lang" aria-label="@Texts.Get("Language")">
+        <a href="@($"/language/en?back={Uri.EscapeDataString(Here)}")" class="@(Texts.Language == "en" ? "on" : "")" data-enhance-nav="false">EN</a>
+        <a href="@($"/language/id?back={Uri.EscapeDataString(Here)}")" class="@(Texts.Language == "id" ? "on" : "")" data-enhance-nav="false">ID</a>
+    </nav>
+</header>
+<main>@Body</main>
+<footer>@Texts.Get("Every sample comes from a template or sample project of Bagus ERP that is built and tested with each version.") · Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil</footer>
+@code { private string Here => "/" + Nav.ToBaseRelativePath(Nav.Uri); }

@@ -73,5 +73,7 @@
     <Project Path="tools/BagusAppGen/BagusAppGen.csproj" />
     <Project Path="tools/BagusErp.Cli/BagusErp.Cli.csproj" />
     <Project Path="tools/BagusErp.DevKit/BagusErp.DevKit.csproj" />
+    <Project Path="tools/BagusErp.Gallery.Web/BagusErp.Gallery.Web.csproj" />
+    <Project Path="tools/BagusErp.Gallery/BagusErp.Gallery.csproj" />
   </Folder>
 </Solution>

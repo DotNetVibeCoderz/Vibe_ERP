@@ -1,0 +1,38 @@
+@page "/"
+@inject NavigationManager Nav
+<PageTitle>@Texts.Get("Custom Development Gallery") · Bagus ERP</PageTitle>
+<section class="intro">
+    <h1>@Texts.Get("Build on Bagus ERP")</h1>
+    <p>@Texts.Get("Working examples for solutions that run on their own through the SDK, and for modules inside the ERP: record types, functions, pages, web parts and workflows.")</p>
+    <label class="search"><span class="sr">@Texts.Get("Search samples")</span>
+        <input type="search" placeholder="@Texts.Get("Search samples, for example python, webhook or approval")" value="@Search" @oninput="e => Go(e.Value?.ToString(), Category)" /></label>
+</section>
+<div class="catalog">
+    <nav class="rail" aria-label="@Texts.Get("Categories")">
+        <button class="@(Category is null ? "on" : "")" @onclick="() => Go(Search, null)">@Texts.Get("All") <i>@Catalog.All.Count</i></button>
+        @foreach (var c in Catalog.Categories) { var name = c; <button class="@(Category == c ? "on" : "")" @onclick="() => Go(Search, name)">@Texts.Get(c) <i>@Catalog.All.Count(s => s.Category == name)</i></button> }
+    </nav>
+    <div class="cards">
+        @foreach (var s in Found)
+        {
+            var file = s.Files.OrderBy(f => Rank(f.Key)).First();
+            <a class="card cat-@s.Category.ToLowerInvariant()" href="@($"s/{s.Id}")">
+                <div class="card-head"><span class="chip">@s.Language</span><span class="cat">@Texts.Get(s.Category)</span>@if (s.Try is not null) { <span class="live" title="@Texts.Get("Can be tried on a site")">●</span> }</div>
+                <h2>@s.Title</h2>
+                <p>@s.Summary</p>
+                <Code Text="@file.Value" Path="@file.Key" MaxLines="7" Class="preview" />
+                <span class="files">@(file.Key.Split('/', '\\')[^1]) · @Texts.Get("{0} files", s.Files.Count)</span>
+            </a>
+        }
+        @if (!Found.Any()) { <p class="empty">@Texts.Get("No sample matches. Try another word or category.")</p> }
+    </div>
+</div>
+@code {
+    [SupplyParameterFromQuery(Name = "q")] public string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "c")] public string? Category { get; set; }
+    private IEnumerable<Sample> Found => Catalog.Search(Search, Category);
+    private void Go(string? q, string? c) => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?> { ["q"] = string.IsNullOrWhiteSpace(q) ? null : q, ["c"] = c }), replace: true);
+
+    /// <summary>The file that says most about a sample comes first: code before project files.</summary>
+    public static int Rank(string path) => Highlighter.LanguageOf(path) switch { "json" when path.EndsWith(".workflow.json") => 0, "json" => 3, "" => 4, _ => path.Contains("Test") ? 2 : path.EndsWith(".razor") ? 1 : 0 };
+}

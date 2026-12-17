@@ -1,0 +1,610 @@
+[
+ {
+  "id": "web-csharp",
+  "category": "Apps",
+  "title": {
+   "en": "Web app in C#",
+   "id": "Aplikasi web dengan C#"
+  },
+  "summary": {
+   "en": "A small web app that lists and creates records through the C# SDK. It runs on its own and signs in with an API client.",
+   "id": "Aplikasi web kecil yang menampilkan dan membuat data lewat SDK C#. Berjalan mandiri dan masuk dengan klien API."
+  },
+  "source": {
+   "template": "bagus-web",
+   "language": "C#"
+  },
+  "tags": [
+   "sdk",
+   "csharp",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "partners?take=5"
+  }
+ },
+ {
+  "id": "web-typescript",
+  "category": "Apps",
+  "title": {
+   "en": "Web app in TypeScript",
+   "id": "Aplikasi web dengan TypeScript"
+  },
+  "summary": {
+   "en": "A small web app that lists and creates records through the TypeScript SDK. It runs on its own and signs in with an API client.",
+   "id": "Aplikasi web kecil yang menampilkan dan membuat data lewat SDK TypeScript. Berjalan mandiri dan masuk dengan klien API."
+  },
+  "source": {
+   "template": "bagus-web",
+   "language": "TypeScript"
+  },
+  "tags": [
+   "sdk",
+   "typescript",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "partners?take=5"
+  }
+ },
+ {
+  "id": "web-python",
+  "category": "Apps",
+  "title": {
+   "en": "Web app in Python",
+   "id": "Aplikasi web dengan Python"
+  },
+  "summary": {
+   "en": "A small web app that lists and creates records through the Python SDK. It runs on its own and signs in with an API client.",
+   "id": "Aplikasi web kecil yang menampilkan dan membuat data lewat SDK Python. Berjalan mandiri dan masuk dengan klien API."
+  },
+  "source": {
+   "template": "bagus-web",
+   "language": "Python"
+  },
+  "tags": [
+   "sdk",
+   "python",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "partners?take=5"
+  }
+ },
+ {
+  "id": "web-go",
+  "category": "Apps",
+  "title": {
+   "en": "Web app in Go",
+   "id": "Aplikasi web dengan Go"
+  },
+  "summary": {
+   "en": "A small web app that lists and creates records through the Go SDK. It runs on its own and signs in with an API client.",
+   "id": "Aplikasi web kecil yang menampilkan dan membuat data lewat SDK Go. Berjalan mandiri dan masuk dengan klien API."
+  },
+  "source": {
+   "template": "bagus-web",
+   "language": "Go"
+  },
+  "tags": [
+   "sdk",
+   "go",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "partners?take=5"
+  }
+ },
+ {
+  "id": "web-java",
+  "category": "Apps",
+  "title": {
+   "en": "Web app in Java",
+   "id": "Aplikasi web dengan Java"
+  },
+  "summary": {
+   "en": "A small web app that lists and creates records through the Java SDK. It runs on its own and signs in with an API client.",
+   "id": "Aplikasi web kecil yang menampilkan dan membuat data lewat SDK Java. Berjalan mandiri dan masuk dengan klien API."
+  },
+  "source": {
+   "template": "bagus-web",
+   "language": "Java"
+  },
+  "tags": [
+   "sdk",
+   "java",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "partners?take=5"
+  }
+ },
+ {
+  "id": "job-typescript",
+  "category": "Apps",
+  "title": {
+   "en": "Scheduled job in TypeScript",
+   "id": "Job terjadwal dengan TypeScript"
+  },
+  "summary": {
+   "en": "A job for a scheduler, for example a nightly export of items, written in TypeScript.",
+   "id": "Job untuk penjadwal, misalnya ekspor barang setiap malam, ditulis dengan TypeScript."
+  },
+  "source": {
+   "template": "bagus-job",
+   "language": "TypeScript"
+  },
+  "tags": [
+   "sdk",
+   "typescript",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "items?take=5"
+  }
+ },
+ {
+  "id": "job-python",
+  "category": "Apps",
+  "title": {
+   "en": "Scheduled job in Python",
+   "id": "Job terjadwal dengan Python"
+  },
+  "summary": {
+   "en": "A job for a scheduler, for example a nightly export of items, written in Python.",
+   "id": "Job untuk penjadwal, misalnya ekspor barang setiap malam, ditulis dengan Python."
+  },
+  "source": {
+   "template": "bagus-job",
+   "language": "Python"
+  },
+  "tags": [
+   "sdk",
+   "python",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "items?take=5"
+  }
+ },
+ {
+  "id": "job-go",
+  "category": "Apps",
+  "title": {
+   "en": "Scheduled job in Go",
+   "id": "Job terjadwal dengan Go"
+  },
+  "summary": {
+   "en": "A job for a scheduler, for example a nightly export of items, written in Go.",
+   "id": "Job untuk penjadwal, misalnya ekspor barang setiap malam, ditulis dengan Go."
+  },
+  "source": {
+   "template": "bagus-job",
+   "language": "Go"
+  },
+  "tags": [
+   "sdk",
+   "go",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "items?take=5"
+  }
+ },
+ {
+  "id": "job-java",
+  "category": "Apps",
+  "title": {
+   "en": "Scheduled job in Java",
+   "id": "Job terjadwal dengan Java"
+  },
+  "summary": {
+   "en": "A job for a scheduler, for example a nightly export of items, written in Java.",
+   "id": "Job untuk penjadwal, misalnya ekspor barang setiap malam, ditulis dengan Java."
+  },
+  "source": {
+   "template": "bagus-job",
+   "language": "Java"
+  },
+  "tags": [
+   "sdk",
+   "java",
+   "independent"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "items?take=5"
+  }
+ },
+ {
+  "id": "webhook",
+  "category": "Integration",
+  "title": {
+   "en": "Webhook receiver",
+   "id": "Penerima webhook"
+  },
+  "summary": {
+   "en": "Receives events from the ERP, checks their signature and handles each event once.",
+   "id": "Menerima event dari ERP, memeriksa tanda tangannya, dan menangani setiap event sekali."
+  },
+  "source": {
+   "template": "bagus-webhook"
+  },
+  "tags": [
+   "webhook",
+   "events",
+   "csharp"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "development/event-names"
+  }
+ },
+ {
+  "id": "job-csharp",
+  "category": "Apps",
+  "title": {
+   "en": "Scheduled job in C#",
+   "id": "Job terjadwal dengan C#"
+  },
+  "summary": {
+   "en": "A job that reads and writes ERP data on its own through the SDK, for example to keep another system in step.",
+   "id": "Job yang membaca dan menulis data ERP sendiri lewat SDK, misalnya untuk menyelaraskan sistem lain."
+  },
+  "source": {
+   "template": "bagus-job",
+   "language": "C#"
+  },
+  "tags": [
+   "sdk",
+   "csharp",
+   "independent",
+   "sync"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "items?take=5"
+  }
+ },
+ {
+  "id": "worker",
+  "category": "Integration",
+  "title": {
+   "en": "Background service",
+   "id": "Layanan latar belakang"
+  },
+  "summary": {
+   "en": "A long-running .NET service that reacts to the ERP on a timer.",
+   "id": "Layanan .NET yang berjalan terus dan bereaksi pada ERP sesuai timer."
+  },
+  "source": {
+   "template": "bagus-worker"
+  },
+  "tags": [
+   "service",
+   "csharp"
+  ]
+ },
+ {
+  "id": "host",
+  "category": "Apps",
+  "title": {
+   "en": "Your own ERP host",
+   "id": "Host ERP sendiri"
+  },
+  "summary": {
+   "en": "Start the ERP with only the modules you need, for example inside an existing application.",
+   "id": "Jalankan ERP hanya dengan modul yang diperlukan, misalnya di dalam aplikasi yang sudah ada."
+  },
+  "source": {
+   "template": "bagus-host"
+  },
+  "tags": [
+   "host",
+   "csharp"
+  ]
+ },
+ {
+  "id": "plugin",
+  "category": "Plugins",
+  "title": {
+   "en": "Complete plugin with tests",
+   "id": "Plugin lengkap dengan tes"
+  },
+  "summary": {
+   "en": "A plugin with a record type, a function, a page, a workflow file and tests that start an ERP in memory.",
+   "id": "Plugin dengan tipe data, fungsi, halaman, berkas alur kerja, dan tes yang menjalankan ERP di memori."
+  },
+  "source": {
+   "template": "bagus-plugin"
+  },
+  "tags": [
+   "plugin",
+   "csharp",
+   "tests"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "development/site"
+  }
+ },
+ {
+  "id": "loyalty",
+  "category": "Plugins",
+  "title": {
+   "en": "Loyalty points",
+   "id": "Poin loyalitas"
+  },
+  "summary": {
+   "en": "Customers earn points when their invoices are posted: a record type, an idempotent event handler, an endpoint and a panel on the customer page.",
+   "id": "Pelanggan mendapat poin saat fakturnya diposting: tipe data, event handler yang idempoten, endpoint, dan panel di halaman pelanggan."
+  },
+  "source": {
+   "files": [
+    "samples/BagusErp.Plugin.Loyalty/LoyaltyModule.cs",
+    "samples/BagusErp.Plugin.Loyalty/LoyaltyCard.razor",
+    "samples/BagusErp.Plugin.Loyalty/i18n/id.json",
+    "samples/BagusErp.Plugin.Loyalty/BagusErp.Plugin.Loyalty.csproj"
+   ]
+  },
+  "tags": [
+   "plugin",
+   "events",
+   "webpart",
+   "csharp"
+  ]
+ },
+ {
+  "id": "record-type",
+  "category": "Plugins",
+  "title": {
+   "en": "Record type",
+   "id": "Tipe data"
+  },
+  "summary": {
+   "en": "Attributes on a class give a table, list, form, API, permissions, import and export.",
+   "id": "Atribut pada kelas menghasilkan tabel, daftar, formulir, API, izin, impor, dan ekspor."
+  },
+  "source": {
+   "template": "bagus-type"
+  },
+  "tags": [
+   "plugin",
+   "csharp"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "meta/types"
+  }
+ },
+ {
+  "id": "function",
+  "category": "Plugins",
+  "title": {
+   "en": "Function",
+   "id": "Fungsi"
+  },
+  "summary": {
+   "en": "Business logic that workflows, the API, the AI assistant and other plugins can call.",
+   "id": "Logika bisnis yang dapat dipanggil alur kerja, API, asisten AI, dan plugin lain."
+  },
+  "source": {
+   "template": "bagus-function"
+  },
+  "tags": [
+   "plugin",
+   "function",
+   "csharp"
+  ],
+  "try": {
+   "method": "GET",
+   "path": "functions"
+  }
+ },
+ {
+  "id": "handler",
+  "category": "Plugins",
+  "title": {
+   "en": "Document handler",
+   "id": "Handler dokumen"
+  },
+  "summary": {
+   "en": "Rules that run when a document is posted or cancelled, in the same transaction as the journal.",
+   "id": "Aturan yang berjalan saat dokumen diposting atau dibatalkan, dalam transaksi yang sama dengan jurnal."
+  },
+  "source": {
+   "template": "bagus-handler"
+  },
+  "tags": [
+   "plugin",
+   "documents",
+   "csharp"
+  ]
+ },
+ {
+  "id": "webpart",
+  "category": "Plugins",
+  "title": {
+   "en": "Web part",
+   "id": "Web part"
+  },
+  "summary": {
+   "en": "A widget for dashboards that people can add themselves.",
+   "id": "Widget dasbor yang dapat ditambahkan sendiri oleh pengguna."
+  },
+  "source": {
+   "template": "bagus-webpart"
+  },
+  "tags": [
+   "plugin",
+   "ui",
+   "csharp"
+  ]
+ },
+ {
+  "id": "page",
+  "category": "Plugins",
+  "title": {
+   "en": "Page",
+   "id": "Halaman"
+  },
+  "summary": {
+   "en": "A page of its own in the menu, with the permissions of the signed-in user.",
+   "id": "Halaman sendiri di menu, dengan izin pengguna yang masuk."
+  },
+  "source": {
+   "template": "bagus-page"
+  },
+  "tags": [
+   "plugin",
+   "ui",
+   "csharp"
+  ]
+ },
+ {
+  "id": "workflow-purchase-approval",
+  "category": "Workflows",
+  "title": {
+   "en": "Purchase request with two approvals",
+   "id": "Permintaan pembelian dengan dua persetujuan"
+  },
+  "summary": {
+   "en": "A ready-made workflow as a file: open it in the designer, change it and send it to a site.",
+   "id": "Alur kerja siap pakai sebagai berkas: buka di perancang, ubah, lalu kirim ke situs."
+  },
+  "source": {
+   "workflow": "purchase-approval"
+  },
+  "tags": [
+   "workflow"
+  ],
+  "try": {
+   "method": "POST",
+   "path": "workflows/check",
+   "workflowBody": true
+  }
+ },
+ {
+  "id": "workflow-late-payment",
+  "category": "Workflows",
+  "title": {
+   "en": "Late payment reminder",
+   "id": "Pengingat pembayaran terlambat"
+  },
+  "summary": {
+   "en": "A ready-made workflow as a file: open it in the designer, change it and send it to a site.",
+   "id": "Alur kerja siap pakai sebagai berkas: buka di perancang, ubah, lalu kirim ke situs."
+  },
+  "source": {
+   "workflow": "late-payment"
+  },
+  "tags": [
+   "workflow"
+  ],
+  "try": {
+   "method": "POST",
+   "path": "workflows/check",
+   "workflowBody": true
+  }
+ },
+ {
+  "id": "workflow-new-customer",
+  "category": "Workflows",
+  "title": {
+   "en": "Complete a new customer",
+   "id": "Lengkapi pelanggan baru"
+  },
+  "summary": {
+   "en": "A ready-made workflow as a file: open it in the designer, change it and send it to a site.",
+   "id": "Alur kerja siap pakai sebagai berkas: buka di perancang, ubah, lalu kirim ke situs."
+  },
+  "source": {
+   "workflow": "new-customer"
+  },
+  "tags": [
+   "workflow"
+  ],
+  "try": {
+   "method": "POST",
+   "path": "workflows/check",
+   "workflowBody": true
+  }
+ },
+ {
+  "id": "workflow-leave-handover",
+  "category": "Workflows",
+  "title": {
+   "en": "Hand over work before leave",
+   "id": "Serah terima pekerjaan sebelum cuti"
+  },
+  "summary": {
+   "en": "A ready-made workflow as a file: open it in the designer, change it and send it to a site.",
+   "id": "Alur kerja siap pakai sebagai berkas: buka di perancang, ubah, lalu kirim ke situs."
+  },
+  "source": {
+   "workflow": "leave-handover"
+  },
+  "tags": [
+   "workflow"
+  ],
+  "try": {
+   "method": "POST",
+   "path": "workflows/check",
+   "workflowBody": true
+  }
+ },
+ {
+  "id": "workflow-stock-shortage",
+  "category": "Workflows",
+  "title": {
+   "en": "Order items that run low",
+   "id": "Pesan barang yang menipis"
+  },
+  "summary": {
+   "en": "A ready-made workflow as a file: open it in the designer, change it and send it to a site.",
+   "id": "Alur kerja siap pakai sebagai berkas: buka di perancang, ubah, lalu kirim ke situs."
+  },
+  "source": {
+   "workflow": "stock-shortage"
+  },
+  "tags": [
+   "workflow"
+  ],
+  "try": {
+   "method": "POST",
+   "path": "workflows/check",
+   "workflowBody": true
+  }
+ },
+ {
+  "id": "workflow-web-order",
+  "category": "Workflows",
+  "title": {
+   "en": "Orders from a web shop",
+   "id": "Pesanan dari toko web"
+  },
+  "summary": {
+   "en": "A ready-made workflow as a file: open it in the designer, change it and send it to a site.",
+   "id": "Alur kerja siap pakai sebagai berkas: buka di perancang, ubah, lalu kirim ke situs."
+  },
+  "source": {
+   "workflow": "web-order"
+  },
+  "tags": [
+   "workflow"
+  ],
+  "try": {
+   "method": "POST",
+   "path": "workflows/check",
+   "workflowBody": true
+  }
+ }
+]
