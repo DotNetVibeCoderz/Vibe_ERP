@@ -17,7 +17,7 @@ public sealed class ManufacturingModule : IErpModule
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddDocumentHandler<WorkOrder, WorkOrderHandler>().AddDocumentHandler<Inspection, InspectionHandler>().AddRecordRule<Bom, BomRule>().AddScoped<MrpService>().AddScoped<ScheduleService>();
-        s.AddRecordRule<Equipment, EquipmentRule>().AddDocumentHandler<MaintenanceOrder, MaintenanceHandler>().AddDocumentHandler<NonConformance, NonConformanceHandler>().AddSingleton<Kernel.Email.IScheduledJob, MaintenanceJob>();
+        s.AddRecordRule<Equipment, EquipmentRule>().AddDocumentHandler<MaintenanceOrder, MaintenanceHandler>().AddDocumentHandler<NonConformance, NonConformanceHandler>().AddDocumentHandler<EngineeringChange, EngineeringChangeHandler>().AddSingleton<Kernel.Email.IScheduledJob, MaintenanceJob>();
         s.AddReport<MrpService>("work-center-load", "Work center load", "manufacturing.reports.read", (r, f, t, c) => r.CapacityAsync(f, t, c));
         s.AddDashboard<MrpService>("manufacturing", "Manufacturing", "manufacturing.reports.read", 50, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }

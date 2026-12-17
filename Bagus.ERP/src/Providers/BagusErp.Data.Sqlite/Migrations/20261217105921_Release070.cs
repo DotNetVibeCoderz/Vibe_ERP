@@ -1,0 +1,213 @@
+using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace BagusErp.Data.Sqlite.Migrations
+{
+    /// <inheritdoc />
+    public partial class Release070 : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<Guid>(
+                name: "MaterialsWarehouseId",
+                table: "work_orders",
+                type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "SubcontractFee",
+                table: "work_orders",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "SubcontractorId",
+                table: "work_orders",
+                type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "DropShipOrderId",
+                table: "purchase_orders",
+                type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "ShipTo",
+                table: "purchase_orders",
+                type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "DropShip",
+                table: "deliveries",
+                type: "INTEGER",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<int>(
+                name: "Revision",
+                table: "boms",
+                type: "INTEGER",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.CreateTable(
+                name: "engineering_changes",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    BomId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Reason = table.Column<string>(type: "TEXT", nullable: false),
+                    ArchivedAs = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DocNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Status = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Notes = table.Column<string>(type: "TEXT", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    PostedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    CancelReason = table.Column<string>(type: "TEXT", nullable: true),
+                    SourceType = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_engineering_changes", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "production_plans",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ItemId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    From = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    To = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Qty = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    Code = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_production_plans", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "engineering_changes_lines",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ItemId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Qty = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    ScrapPct = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    ByProduct = table.Column<bool>(type: "INTEGER", nullable: false),
+                    CostSharePct = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    DocumentId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    LineNo = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_engineering_changes_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_engineering_changes_lines_engineering_changes_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "engineering_changes",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_engineering_changes_SourceId",
+                table: "engineering_changes",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_engineering_changes_TenantId_CompanyId_DocNo",
+                table: "engineering_changes",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_engineering_changes_TenantId_CompanyId_Status_Date",
+                table: "engineering_changes",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_engineering_changes_lines_DocumentId",
+                table: "engineering_changes_lines",
+                column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_production_plans_TenantId_Code",
+                table: "production_plans",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropTable(
+                name: "engineering_changes_lines");
+
+            migrationBuilder.DropTable(
+                name: "production_plans");
+
+            migrationBuilder.DropTable(
+                name: "engineering_changes");
+
+            migrationBuilder.DropColumn(
+                name: "MaterialsWarehouseId",
+                table: "work_orders");
+
+            migrationBuilder.DropColumn(
+                name: "SubcontractFee",
+                table: "work_orders");
+
+            migrationBuilder.DropColumn(
+                name: "SubcontractorId",
+                table: "work_orders");
+
+            migrationBuilder.DropColumn(
+                name: "DropShipOrderId",
+                table: "purchase_orders");
+
+            migrationBuilder.DropColumn(
+                name: "ShipTo",
+                table: "purchase_orders");
+
+            migrationBuilder.DropColumn(
+                name: "DropShip",
+                table: "deliveries");
+
+            migrationBuilder.DropColumn(
+                name: "Revision",
+                table: "boms");
+        }
+    }
+}

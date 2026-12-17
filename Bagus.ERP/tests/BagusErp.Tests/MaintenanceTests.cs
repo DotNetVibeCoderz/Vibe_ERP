@@ -90,3 +90,29 @@ public class SubcontractTests(ErpFixture erp) : IClassFixture<ErpFixture>
         Assert.Equal(0, await erp.OutOfBalanceAsync());
     }
 }
+
+public class EngineeringTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task A_change_replaces_the_materials_and_keeps_the_old_revision_and_plans_count_in_mrp()
+    {
+        var oak = await erp.MasterAsync("items", new { code = "EC-OAK", name = "Kayu jati", purchasePrice = 100 });
+        var pine = await erp.MasterAsync("items", new { code = "EC-PINE", name = "Kayu pinus", purchasePrice = 50 });
+        var table = await erp.MasterAsync("items", new { code = "EC-TABLE", name = "Meja", purchasePrice = 1 });
+        var bom = await erp.MasterAsync("boms", new { code = "BOM-TABLE", name = "Meja", itemId = table, lines = new[] { new { itemId = oak, qty = 3 } } });
+        var eco = await erp.DraftAsync("engineering-changes", new { bomId = bom, reason = "Jati sulit didapat" });
+        var d = await erp.GetAsync("engineering-changes", eco);
+        Assert.Single(d["lines"]!.AsArray()); // starts from the bill as it is
+        d["lines"]![0]!["itemId"] = pine.ToString(); d["lines"]![0]!["qty"] = 4;
+        await erp.Run<DocumentService, JsonObject>(s => s.UpdateAsync("engineering-changes", eco, d, (int)d["version"]!));
+        await erp.PostAsync("engineering-changes", eco);
+        var now = await erp.GetAsync("boms", bom);
+        Assert.Equal((1, pine.ToString(), 4m), ((int)now["revision"]!, now["lines"]![0]!["itemId"]!.ToString(), (decimal)now["lines"]![0]!["qty"]!));
+        var old = await erp.As(erp.Admin, sp => sp.GetRequiredService<ErpDbContext>().Set<Bom>().AsNoTracking().SingleAsync(b => b.Code == "BOM-TABLE-R0"));
+        Assert.Equal((false, oak), (old.Active, old.Lines.Single().ItemId));
+
+        await erp.MasterAsync("production-plans", new { code = "MPS-1", name = "Musim sekolah", itemId = table, from = ErpFixture.Today, to = ErpFixture.Today.AddDays(30), qty = 10 });
+        var plan = await erp.Run<BagusErp.Manufacturing.Application.MrpService, List<BagusErp.Manufacturing.Application.MrpRow>>(m => m.PlanAsync());
+        Assert.Equal(40m, plan.Single(r => r.ItemId == pine).Demand); // 10 tables of 4 pine each
+    }
+}

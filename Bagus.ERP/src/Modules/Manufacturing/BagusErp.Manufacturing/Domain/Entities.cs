@@ -30,6 +30,8 @@ public sealed class Bom : MasterEntity
     [Field("Output quantity", Order = 2, List = true)] public decimal OutputQty { get; set; } = 1;
     [Field("Routing", Order = 3, Ref = "routings")] public Guid? RoutingId { get; set; }
     [Field("Inspection required", Order = 4)] public bool RequireInspection { get; set; }
+    /// <summary>Raised by each engineering change.</summary>
+    [Field("Revision", Order = 5, List = true, ReadOnly = true)] public int Revision { get; set; }
     public List<BomLine> Lines { get; set; } = [];
 }
 

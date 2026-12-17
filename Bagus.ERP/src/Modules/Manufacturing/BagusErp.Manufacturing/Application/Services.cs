@@ -184,8 +184,11 @@ public sealed class MrpService(ErpDbContext db, ErpContext ctx, IItemCatalog ite
         var boms = await db.Set<Bom>().AsNoTracking().Where(b => b.Active).ToListAsync(ct);
         var open = await db.Set<WorkOrder>().AsNoTracking().Where(w => w.Status == DocumentStatus.Draft || w.Status == DocumentStatus.Submitted || w.Status == DocumentStatus.Approved).ToListAsync(ct);
         static Dictionary<Guid, decimal> Sum(IEnumerable<(Guid Id, decimal Qty)> rows) => rows.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+        // The master production schedule adds what is planned for periods that have not ended.
+        var today = db.Today;
+        var planned = await db.Set<ProductionPlan>().AsNoTracking().Where(p => p.Active && p.To >= today).Select(p => new { p.ItemId, p.Qty }).ToListAsync(ct);
         var plan = Mrp.Plan([.. boms.Select(Mrp.Recipe.From)],
-            Sum((await sales.OpenDemandAsync(ct)).Select(d => (d.ItemId, d.Qty)).Concat(open.SelectMany(w => w.Lines).Select(l => (l.ItemId, l.Qty))).Where(x => catalog.ContainsKey(x.Item1))),
+            Sum((await sales.OpenDemandAsync(ct)).Select(d => (d.ItemId, d.Qty)).Concat(open.SelectMany(w => w.Lines).Select(l => (l.ItemId, l.Qty))).Concat(planned.Select(p => (p.ItemId, p.Qty))).Where(x => catalog.ContainsKey(x.Item1))),
             Sum((await stock.LevelsAsync(null, ct)).Select(l => (l.ItemId, l.Qty))),
             Sum((await purchasing.OpenSupplyAsync(ct)).Select(s => (s.ItemId, s.Qty)).Concat(open.Select(w => (w.ItemId, w.Qty)))),
             catalog.Values.ToDictionary(i => i.Id, i => (i.ReorderPoint, i.ReorderQty)));
