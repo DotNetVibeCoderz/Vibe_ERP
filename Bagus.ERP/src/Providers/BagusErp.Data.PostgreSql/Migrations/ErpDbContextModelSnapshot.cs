@@ -2711,6 +2711,95 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.ToTable("readings", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Kernel.Documents.RecurringDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Every")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LastDocumentNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateOnly>("NextDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Post")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Problem")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TypeKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateOnly?>("Until")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("recurring_documents", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Kernel.Email.ReportSchedule", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7656,6 +7745,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
 
@@ -7741,6 +7833,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
@@ -7865,6 +7960,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
 
@@ -7950,6 +8048,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
@@ -8074,6 +8175,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
 
@@ -8159,6 +8263,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
@@ -8298,6 +8405,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
 
@@ -8383,6 +8493,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
@@ -8507,6 +8620,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
 
@@ -8592,6 +8708,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
@@ -8679,6 +8798,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("text");
 
@@ -8764,6 +8886,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("character varying(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("integer");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("text");

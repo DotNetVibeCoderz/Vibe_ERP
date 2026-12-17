@@ -1,3 +1,5 @@
+using BagusErp.Abstractions;
+
 namespace BagusErp.Finance.Contracts;
 
 /// <summary>Logical accounts. The chart of accounts maps each one to a real account.</summary>
@@ -9,7 +11,8 @@ public static class AccountKeys
         PriceVariance = "price-variance", StockAdjustment = "stock-adjustment", FxGainLoss = "fx", CustomerAdvance = "customer-advance",
         VendorAdvance = "vendor-advance", OverheadAbsorbed = "overhead-absorbed", SalaryExpense = "salary-expense", BpjsExpense = "bpjs-expense",
         SalaryPayable = "salary-payable", Pph21Payable = "pph21-payable", BpjsPayable = "bpjs-payable", RetainedEarnings = "retained-earnings",
-        LuxuryTaxPayable = "luxury-tax-payable", FxUnrealised = "fx-unrealised", CommissionExpense = "commission-expense", CommissionPayable = "commission-payable";
+        LuxuryTaxPayable = "luxury-tax-payable", FxUnrealised = "fx-unrealised", CommissionExpense = "commission-expense", CommissionPayable = "commission-payable",
+        DeferredRevenue = "deferred-revenue", PrepaidExpense = "prepaid-expense";
 }
 
 /// <summary>One journal line in base currency. Positive is debit, negative is credit.</summary>
@@ -25,6 +28,33 @@ public interface ILedger
     Task PostAsync(PostingRequest request, CancellationToken ct = default);
     /// <summary>Writes reversing journals for everything the source posted.</summary>
     Task ReverseAsync(string sourceType, Guid sourceId, DateOnly date, CancellationToken ct = default);
+    Task<string> BaseCurrencyAsync(CancellationToken ct = default);
+}
+
+/// <summary>Books revenue or cost that was put on the balance sheet in equal parts at the end of each month, all at once and with the same source, so cancelling the document takes back every part.</summary>
+public static class Deferrals
+{
+    public const int MaxMonths = 120;
+
+    /// <summary>Equal parts on the last day of each month, starting with the month of the date. Working from running totals makes the parts add up exactly.</summary>
+    public static IEnumerable<(DateOnly Date, decimal Amount)> Spread(decimal amount, DateOnly from, int months, int decimals)
+    {
+        for (var i = 0; i < months; i++)
+        {
+            var month = new DateOnly(from.Year, from.Month, 1).AddMonths(i);
+            yield return (month.AddMonths(1).AddDays(-1), Money.Round(amount * (i + 1) / months, decimals) - Money.Round(amount * i / months, decimals));
+        }
+    }
+
+    /// <param name="Balance">The account that held the amount: deferred revenue or prepaid expense.</param>
+    public static async Task PostAsync(ILedger ledger, string sourceType, Guid sourceId, string sourceNo, DateOnly date, IEnumerable<(string Result, decimal Amount, int Months)> lines, string balance, Guid? costCenter, CancellationToken ct)
+    {
+        var decimals = Money.Decimals(await ledger.BaseCurrencyAsync(ct));
+        var parts = lines.SelectMany(l => Spread(l.Amount, date, l.Months, decimals).Select(p => (p.Date, l.Result, p.Amount)));
+        foreach (var month in parts.GroupBy(p => p.Date).OrderBy(g => g.Key))
+            await ledger.PostAsync(new(sourceType, sourceId, sourceNo, month.Key, $"{sourceNo}, part of {month.Key:MMM yyyy}",
+                [.. month.Select(p => new PostingLine(p.Result, p.Amount)), new(balance, -month.Sum(p => p.Amount))], costCenter), ct);
+    }
 }
 
 public enum OpenItemKind { Receivable, Payable }

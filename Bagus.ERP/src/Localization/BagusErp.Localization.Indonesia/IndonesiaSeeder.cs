@@ -14,10 +14,10 @@ public sealed class IndonesiaSeeder(EntityService entities) : IDataSeeder
     private static readonly string[] Accounts =
     [
         "1110|Kas|Asset|cash||cash", "1120|Bank BCA|Asset|bank||cash", "1121|Bank Mandiri|Asset|||cash", "1210|Piutang usaha|Asset|receivable", "1220|Uang muka pembelian|Asset|vendor-advance",
-        "1310|Persediaan|Asset|inventory", "1320|Barang dalam proses|Asset|wip", "1410|PPN masukan|Asset|vat-in", "1420|PPh dibayar di muka|Asset|wht-prepaid",
+        "1310|Persediaan|Asset|inventory", "1320|Barang dalam proses|Asset|wip", "1410|PPN masukan|Asset|vat-in", "1420|PPh dibayar di muka|Asset|wht-prepaid", "1430|Biaya dibayar di muka|Asset|prepaid-expense",
         "1510|Peralatan dan mesin|Asset||Investing", "1511|Akumulasi penyusutan peralatan|Asset||Investing", "1520|Kendaraan|Asset||Investing", "1521|Akumulasi penyusutan kendaraan|Asset||Investing",
         "2110|Utang usaha|Liability|payable", "2120|Barang diterima belum difaktur|Liability|grni", "2130|Uang muka pelanggan|Liability|customer-advance", "2210|PPN keluaran|Liability|vat-out",
-        "2220|Utang PPh 21|Liability|pph21-payable", "2230|Utang PPh 23|Liability|wht-payable", "2240|Utang PPnBM|Liability|luxury-tax-payable", "2340|Utang komisi penjualan|Liability|commission-payable", "2310|Utang gaji|Liability|salary-payable", "2320|Utang BPJS|Liability|bpjs-payable", "2510|Pinjaman bank|Liability||Financing",
+        "2220|Utang PPh 21|Liability|pph21-payable", "2230|Utang PPh 23|Liability|wht-payable", "2240|Utang PPnBM|Liability|luxury-tax-payable", "2340|Utang komisi penjualan|Liability|commission-payable", "2410|Pendapatan diterima di muka|Liability|deferred-revenue", "2310|Utang gaji|Liability|salary-payable", "2320|Utang BPJS|Liability|bpjs-payable", "2510|Pinjaman bank|Liability||Financing",
         "3110|Modal disetor|Equity||Financing", "3210|Saldo laba|Equity|retained-earnings|Financing",
         "4110|Penjualan barang|Revenue|sales", "4120|Pendapatan jasa|Revenue|service-revenue",
         "5110|Harga pokok penjualan|Expense|cogs", "5120|Selisih harga pembelian|Expense|price-variance", "5130|Selisih persediaan|Expense|stock-adjustment", "5140|Biaya konversi dibebankan|Expense|overhead-absorbed",

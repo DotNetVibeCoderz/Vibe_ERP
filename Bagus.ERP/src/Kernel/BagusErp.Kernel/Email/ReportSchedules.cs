@@ -95,7 +95,13 @@ public sealed class ReportScheduleRule(ErpContext ctx, IEnumerable<IReportProvid
 }
 
 /// <summary>Queues due schedules. The work itself runs from the outbox, which retries when the mail server is down.</summary>
-public sealed class ReportScheduler(ErpScopeFactory scopes, ILogger<ReportScheduler> log) : BackgroundService
+/// <summary>Work that the scheduler runs every half minute, on one node at a time per item: the job claims what it does.</summary>
+public interface IScheduledJob
+{
+    Task<int> RunAsync(DateTime now, CancellationToken ct);
+}
+
+public sealed class ReportScheduler(ErpScopeFactory scopes, IEnumerable<IScheduledJob> jobs, ILogger<ReportScheduler> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -129,7 +135,13 @@ public sealed class ReportScheduler(ErpScopeFactory scopes, ILogger<ReportSchedu
                 return 1;
             }, ct);
         }
-        return queued + await QueueWorkflowsAsync(now, ct) + await WorkflowClock.TickAsync(scopes, now, ct);
+        queued += await QueueWorkflowsAsync(now, ct) + await WorkflowClock.TickAsync(scopes, now, ct);
+        foreach (var job in jobs)
+        {
+            try { queued += await job.RunAsync(now, ct); }
+            catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "{Job} failed", job.GetType().Name); }
+        }
+        return queued;
     }
 
     private async Task<int> QueueWorkflowsAsync(DateTime now, CancellationToken ct)

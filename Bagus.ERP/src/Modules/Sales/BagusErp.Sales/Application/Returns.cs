@@ -89,6 +89,7 @@ public sealed class CreditNoteHandler(ErpDbContext db, IItemCatalog items, ITaxC
         await base.ValidateAsync(doc, ct);
         var i = await InvoiceAsync(doc, ct);
         if (doc.Lines.Any(l => l.Qty <= 0) || doc.Total <= 0) throw new ValidationException("The amount is not valid.");
+        if (doc.Lines.Exists(l => l.DeferMonths > 0) || i.Lines.Exists(l => l.DeferMonths > 0)) throw new BusinessRuleException($"The revenue of {i.DocNo} is spread over months. Cancel the invoice and make it again.");
         if (doc.Lines.Find(l => l.SourceLineId is not null && i.Lines.All(x => x.Id != l.SourceLineId)) is { } stray) throw new ValidationException($"Line {stray.LineNo} does not belong to {i.DocNo}.");
         if (doc.Total > i.Total - i.Credited) throw new BusinessRuleException($"Only {i.Total - i.Credited:N2} of {i.DocNo} is left to credit.");
     }

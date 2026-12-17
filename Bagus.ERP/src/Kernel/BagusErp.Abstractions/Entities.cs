@@ -80,6 +80,8 @@ public class TradeLine : DocumentLine
     [Field("Batch", Order = 7), MaxLength(64)] public string? BatchNo { get; set; }
     /// <summary>Separated by commas or new lines. A range is written as SN001..SN020.</summary>
     [Field("Serial numbers", Order = 7)] public string? Serials { get; set; }
+    /// <summary>On an invoice: revenue or cost counts in equal parts over this many months, from the month of the invoice.</summary>
+    [Field("Spread over months", Order = 7)] public int DeferMonths { get; set; }
     [Field("Amount", Order = 8, ReadOnly = true)] public decimal LineTotal { get; set; }
     [Field("Tax amount", Order = 9, ReadOnly = true)] public decimal TaxAmount { get; set; }
     public decimal TaxBase { get; set; }

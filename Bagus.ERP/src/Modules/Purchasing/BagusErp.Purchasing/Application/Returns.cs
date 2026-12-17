@@ -87,6 +87,7 @@ public sealed class DebitNoteHandler(ErpDbContext db, IItemCatalog items, ITaxCa
     protected override async Task ValidateAsync(DebitNote doc, CancellationToken ct)
     {
         await base.ValidateAsync(doc, ct);
+        if (doc.Lines.Exists(l => l.DeferMonths > 0)) throw new BusinessRuleException("The cost of this invoice is spread over months. Cancel the invoice and make it again.");
         var i = await InvoiceAsync(doc, ct);
         if (doc.Lines.Any(l => l.Qty <= 0) || doc.Total <= 0) throw new ValidationException("The amount is not valid.");
         if (doc.Lines.Find(l => l.SourceLineId is not null && i.Lines.All(x => x.Id != l.SourceLineId)) is { } stray) throw new ValidationException($"Line {stray.LineNo} does not belong to {i.DocNo}.");

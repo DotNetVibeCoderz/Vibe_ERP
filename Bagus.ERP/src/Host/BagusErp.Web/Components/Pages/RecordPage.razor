@@ -17,6 +17,7 @@
         @foreach (var c in _conversions) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" EndIcon="@Icons.Material.Outlined.ArrowForward" OnClick="() => ConvertAsync(c.To)">@T(c.Label)</MudButton> }
         <MudIconButton Icon="@Icons.Material.Outlined.Print" Href="@($"/print/{Key}/{Id}")" Target="_blank" title="@T("Print")" aria-label="@T("Print")" />
     }
+    @if (_type.IsDocument && !IsNew && Ui.Can("platform.recurring-documents.create")) { <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.EventRepeat" Href="@($"/m/recurring-documents/new?type={Key}&copy={Id}")">@T("Repeat")</MudButton> }
     @if (Key == "print-templates") { <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@(IsNew ? "/print-designer" : $"/print-designer/{Id}")">@T("Open the designer")</MudButton> }
     @if (!_type.IsDocument && !IsNew && J.Bool(_data["active"]) && Ui.Can(_type.Permission("delete"))) { <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="DeactivateAsync">@T("Deactivate")</MudButton> }
 </div>
@@ -76,6 +77,8 @@
     private DocumentAction _action;
     private string _reason = "", _loaded = "";
     private bool IsNew => Id == "new";
+    [SupplyParameterFromQuery(Name = "type")] public string? CopyType { get; set; }
+    [SupplyParameterFromQuery(Name = "copy")] public Guid? CopyId { get; set; }
     private int _version => (int?)J.Dec(_data?["version"]) ?? 0;
     private string Base => $"/{(_type!.IsDocument ? "d" : "m")}/{Key}";
     private DocumentStatus Status => Enum.TryParse<DocumentStatus>(J.Str(_data?["status"]), out var s) ? s : DocumentStatus.Draft;
@@ -121,7 +124,20 @@
         _missing = !await Ui.Try(async sp =>
         {
             _custom = await sp.GetRequiredService<RecordBinder>().CustomFieldsAsync(Key);
-            if (IsNew) { _data = J.Empty(_type!.ClrType, _type.Fields); if (_type.LinesProperty is not null && _type.IsDocument) AddLine(); _dirty = false; return; }
+            if (IsNew)
+            {
+                _data = J.Empty(_type!.ClrType, _type.Fields);
+                if (_type.LinesProperty is not null && _type.IsDocument) AddLine();
+                // A schedule started from a document copies that document.
+                if (Key == "recurring-documents" && CopyType is { } t && CopyId is { } copy)
+                {
+                    var from = await sp.GetRequiredService<EntityService>().GetAsync(t, copy);
+                    (_data["typeKey"], _data["templateId"], _data["code"], _data["name"]) = (t, copy.ToString(), J.Str(from["docNo"]), J.Str(from["description"]) ?? J.Str(from["reference"]) ?? J.Str(from["docNo"]));
+                    _data["nextDate"] = (DateOnly.TryParse(J.Str(from["date"]), out var day) ? day.AddMonths(1) : Today.AddMonths(1)).ToString("yyyy-MM-dd");
+                }
+                _dirty = false;
+                return;
+            }
             _data = await sp.GetRequiredService<EntityService>().GetAsync(Key, Guid.TryParse(Id, out var id) ? id : throw new NotFoundException("Record was not found."));
             await Ui.LoadNamesAsync(sp, Services.Ui.Refs(_type!.Fields, _data).Concat(Lines.SelectMany(l => Services.Ui.Refs(_type.LineFields, l))));
             if (!_type.IsDocument) return;

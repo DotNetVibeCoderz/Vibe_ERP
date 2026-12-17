@@ -78,7 +78,7 @@ public sealed class Ledger(ErpDbContext db, ErpContext ctx, NumberingService num
         if (await db.Set<FiscalPeriod>().AnyAsync(p => p.Year == date.Year && p.Month == date.Month, ct)) throw new BusinessRuleException($"The period {date:yyyy-MM} is closed.");
     }
 
-    public async Task<string> BaseCurrencyAsync(CancellationToken ct)
+    public async Task<string> BaseCurrencyAsync(CancellationToken ct = default)
     {
         var id = ctx.CompanyId;
         return await db.Set<Company>().Where(c => c.Id == id).Select(c => c.Currency).FirstAsync(ct);

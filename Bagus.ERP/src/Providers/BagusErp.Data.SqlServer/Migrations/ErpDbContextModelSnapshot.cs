@@ -2806,6 +2806,99 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.ToTable("readings", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Kernel.Documents.RecurringDocument", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Every")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastDocumentNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateOnly>("NextDate")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Post")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Problem")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("TemplateId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("TypeKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateOnly?>("Until")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("recurring_documents", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Kernel.Email.ReportSchedule", b =>
                 {
                     b.Property<byte[]>("Id")
@@ -7915,6 +8008,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
 
@@ -8001,6 +8097,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
@@ -8127,6 +8226,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
 
@@ -8213,6 +8315,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
@@ -8340,6 +8445,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
 
@@ -8426,6 +8534,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
@@ -8569,6 +8680,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
 
@@ -8655,6 +8769,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
@@ -8782,6 +8899,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
 
@@ -8868,6 +8988,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
@@ -8956,6 +9079,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");
 
@@ -9042,6 +9168,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("nvarchar(64)");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("int");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("nvarchar(max)");

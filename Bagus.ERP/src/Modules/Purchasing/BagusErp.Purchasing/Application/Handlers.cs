@@ -118,6 +118,8 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
         foreach (var l in doc.Lines)
         {
             var r = receipt?.Lines.Find(x => x.Id == l.SourceLineId);
+            if (l.DeferMonths is < 0 or > Deferrals.MaxMonths) throw new ValidationException($"Line {l.LineNo}: spread over 0 to {Deferrals.MaxMonths} months.");
+            if (l.DeferMonths > 0 && r is not null) throw new BusinessRuleException($"Line {l.LineNo}: received goods cannot be spread over months.");
             if (r is null)
             {
                 if (l.ItemId is { } id && found[id].IsStock) throw new BusinessRuleException($"Line {l.LineNo}: stock items can only be invoiced from a goods receipt.");
@@ -140,7 +142,7 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
     /// <summary>Clears what was received; differences in price and exchange rate go to their own accounts.</summary>
     internal static IEnumerable<PostingLine> CostLines(TradeLine l, TradeLine? received, GoodsReceipt? receipt, decimal rate)
     {
-        if (received is null || receipt is null) return [new(AccountKeys.Expense, l.Cost * rate)];
+        if (received is null || receipt is null) return [new(l.DeferMonths > 0 ? AccountKeys.PrepaidExpense : AccountKeys.Expense, l.Cost * rate)];
         var value = Money.Round(received.Cost * receipt.ExchangeRate, 0) * l.Qty / received.Qty;
         var atReceiptRate = l.Cost * receipt.ExchangeRate;
         return [new(AccountKeys.GoodsReceivedNotInvoiced, value), new(AccountKeys.PriceVariance, atReceiptRate - value), new(AccountKeys.FxGainLoss, l.Cost * rate - atReceiptRate)];
@@ -154,6 +156,8 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
         foreach (var l in doc.Lines) lines.AddRange(CostLines(l, receipt?.Lines.Find(x => x.Id == l.SourceLineId), receipt, rate));
         if (receipt is not null) await AdvanceAsync(doc, receipt, 1, ct);
         await ledger.PostAsync(new("purchase-invoices", doc.Id, doc.DocNo, doc.Date, $"Purchase invoice {doc.DocNo}", lines, doc.CostCenterId), ct);
+        // Rent or insurance paid for in advance counts as cost month by month.
+        await Deferrals.PostAsync(ledger, "purchase-invoices", doc.Id, doc.DocNo, doc.Date, doc.Lines.Where(l => l.DeferMonths > 0).Select(l => (AccountKeys.Expense, l.Cost * rate, l.DeferMonths)), AccountKeys.PrepaidExpense, doc.CostCenterId, ct);
         await subledger.OpenAsync(new(OpenItemKind.Payable, doc.PartnerId, "purchase-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total), ct);
     }
 

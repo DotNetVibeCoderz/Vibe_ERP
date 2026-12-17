@@ -54,6 +54,7 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
     protected override async Task ValidateAsync(T doc, CancellationToken ct)
     {
         TradeSupport.RequireLines(doc);
+        if (doc.Lines.Find(l => l.DeferMonths is < 0 or > Deferrals.MaxMonths) is { } far) throw new ValidationException($"Line {far.LineNo}: spread over 0 to {Deferrals.MaxMonths} months.");
         if (!await db.Set<Partner>().AnyAsync(p => p.Id == doc.PartnerId && p.Active && p.IsCustomer, ct)) throw new ValidationException("Choose an active customer.");
     }
 }
@@ -138,8 +139,11 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var rate = doc.ExchangeRate;
         var lines = new List<PostingLine> { new(AccountKeys.Receivable, doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatOut, -doc.VatTotal * rate), new(AccountKeys.LuxuryTaxPayable, -doc.LuxuryTotal * rate) };
-        lines.AddRange(doc.Lines.Select(l => new PostingLine(l.ItemId is { } id && found[id].IsStock ? AccountKeys.Sales : AccountKeys.ServiceRevenue, -l.LineTotal * rate)));
+        string Revenue(TradeLine l) => l.ItemId is { } id && found[id].IsStock ? AccountKeys.Sales : AccountKeys.ServiceRevenue;
+        lines.AddRange(doc.Lines.Select(l => new PostingLine(l.DeferMonths > 0 ? AccountKeys.DeferredRevenue : Revenue(l), -l.LineTotal * rate)));
         await ledger.PostAsync(new("sales-invoices", doc.Id, doc.DocNo, doc.Date, $"Sales invoice {doc.DocNo}", lines, doc.CostCenterId), ct);
+        // Revenue paid for in advance, such as a year of a subscription, counts month by month.
+        await Deferrals.PostAsync(ledger, "sales-invoices", doc.Id, doc.DocNo, doc.Date, doc.Lines.Where(l => l.DeferMonths > 0).Select(l => (Revenue(l), -l.LineTotal * rate, l.DeferMonths)), AccountKeys.DeferredRevenue, doc.CostCenterId, ct);
         await subledger.OpenAsync(new(OpenItemKind.Receivable, doc.PartnerId, "sales-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total), ct);
     }
 

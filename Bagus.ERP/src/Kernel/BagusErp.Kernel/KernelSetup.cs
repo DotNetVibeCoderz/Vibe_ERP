@@ -63,7 +63,7 @@ public static class KernelSetup
         services.AddScoped<FunctionService>().AddScoped<WorkflowService>().AddScoped<DevelopmentService>().AddScoped<Plugins.PluginStore>();
         services.AddScoped<IEventHandler, WorkflowTriggers>().AddScoped<IEventHandler, WorkflowRunner>().AddRecordRule<WorkflowDefinition, WorkflowRule>();
         services.AddScoped<WorkflowEngine>().AddScoped<WorkflowChecker>().AddScoped<WorkflowTaskService>().AddSingleton<SecretProtector>().AddSingleton<ConnectionClient>().AddRecordRule<Connection, ConnectionRule>();
-        services.AddRecordRule<PrintTemplate, PrintTemplateRule>();
+        services.AddRecordRule<PrintTemplate, PrintTemplateRule>().AddRecordRule<RecurringDocument, RecurringRule>().AddSingleton<IScheduledJob, RecurringJob>();
         services.AddRecordRule<Company, CompanyRule>().AddRecordRule<ReportSchedule, ReportScheduleRule>();
         if (config["Antivirus:Host"] is { Length: > 0 }) services.AddSingleton<IFileScanner, ClamAvScanner>();
         services.AddSingleton<TranslationStore>().AddScoped<Localizer>().AddScoped<IStringLocalizer>(sp => sp.GetRequiredService<Localizer>());

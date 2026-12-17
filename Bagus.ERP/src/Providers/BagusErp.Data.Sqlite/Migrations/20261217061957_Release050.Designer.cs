@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BagusErp.Data.Sqlite.Migrations
 {
     [DbContext(typeof(ErpDbContext))]
-    [Migration("20261217060606_Release050")]
+    [Migration("20261217061957_Release050")]
     partial class Release050
     {
         /// <inheritdoc />
@@ -2706,6 +2706,95 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.HasIndex("TenantId", "DeviceId", "At");
 
                     b.ToTable("readings", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Kernel.Documents.RecurringDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Every")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LastDocumentNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("NextDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Post")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Problem")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TypeKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("Until")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("recurring_documents", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Kernel.Email.ReportSchedule", b =>
@@ -7653,6 +7742,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
 
@@ -7738,6 +7830,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
@@ -7862,6 +7957,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
 
@@ -7947,6 +8045,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
@@ -8071,6 +8172,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
 
@@ -8156,6 +8260,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
@@ -8295,6 +8402,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
 
@@ -8380,6 +8490,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
@@ -8504,6 +8617,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
 
@@ -8589,6 +8705,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
@@ -8676,6 +8795,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
 
@@ -8761,6 +8883,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<string>("BatchNo")
                                 .HasMaxLength(64)
                                 .HasColumnType("TEXT");
+
+                            b1.Property<int>("DeferMonths")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<string>("Description")
                                 .HasColumnType("TEXT");
