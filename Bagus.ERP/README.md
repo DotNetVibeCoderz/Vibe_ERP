@@ -8,7 +8,7 @@ A modular, open source ERP for .NET 10 and Blazor, with Indonesian accounting an
 
 ![Executive dashboard](docs/images/dashboard-en.png)
 
-> Version 0.6 is young and has no production users yet. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
+> Version 0.7 is young and has no production users yet. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
 
 ## Try it
 

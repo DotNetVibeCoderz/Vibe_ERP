@@ -80,6 +80,8 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](../../solution-des
 | Konfirmasi pembayaran ditandatangani dengan rahasia bersama; penyedia datang sebagai plugin | Tanpa akun tidak ada penyedia yang bisa diuji; tanda tangan menjaga endpoint publik |
 | Reservasi stok dinyalakan per perusahaan | Menyalakannya di semua tempat akan menolak pengiriman yang sebelumnya berhasil |
 | Varian adalah barang biasa yang menyebut barang aslinya | Semua laporan, daftar harga, dan dokumen bekerja dengan varian tanpa perubahan |
+| Layar barcode, kasir, dan halaman tanda tangan adalah halaman biasa | Bisa dipakai di ponsel tanpa koneksi langsung Blazor, dan halaman tanda tangan tanpa masuk |
+| Tanda tangan menyimpan hash dokumen seperti yang dilihat penanda tangan | Membuktikan apa yang ditandatangani tanpa menyimpan salinan; dokumen yang berubah tidak bisa ditandatangani dengan tautan lama |
 | Tanpa Rust | Tidak ada hasil ukur yang membutuhkannya. Sebagian besar waktu ada di EF Core dan basis data |
 
 ## Tes

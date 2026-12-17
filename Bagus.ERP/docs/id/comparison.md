@@ -33,8 +33,8 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Langganan dan faktur berulang | ✅ | ✅ | ✅ | |
 | Wiraniaga, wilayah, target, komisi | ✅ | ✅ | ✅ | |
 | Paket produk, kontrak payung, kontrak | ✅ | ✅ | ✅ | |
-| Penyewaan | ✅ | ⬜ | ⬜ | 0.7 |
-| Tanda tangan elektronik | ✅ | ⬜ | ⬜ | 0.7 |
+| Penyewaan | ✅ | ⬜ | ✅ | Difakturkan sesuai hari pemakaian |
+| Tanda tangan elektronik | ✅ | ⬜ | 🔶 | Tanda tangan goresan dengan hash dokumen; bukan tanda tangan tersertifikasi (PSrE) |
 ## Persediaan dan pembelian
 
 | Fitur | Odoo | ERPNext | Bagus ERP | Rencana atau catatan |
@@ -45,8 +45,8 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Nomor seri, biaya perolehan | ✅ | ✅ | ✅ | |
 | Varian, beberapa satuan per barang, tanggal kedaluwarsa | ✅ | ✅ | ✅ | |
 | Reservasi, picking, packing, putaway, kurir | ✅ | ✅ | 🔶 | Reservasi, daftar ambil dan simpan, kurir; belum ada tahap packing |
-| Layar barcode untuk petugas gudang | ✅ | 🔶 | ⬜ | Barcode tersimpan dan dipakai di kasir; 0.6 |
-| Dropship, konsinyasi | ✅ | ✅ | ⬜ | Nanti |
+| Layar barcode untuk petugas gudang | ✅ | 🔶 | ✅ | Hitung stok dengan pemindai atau kamera ponsel |
+| Dropship, konsinyasi | ✅ | ✅ | 🔶 | Dropship; belum ada konsinyasi |
 | Perbandingan penawaran pemasok, penilaian pemasok | 🔶 | ✅ | ✅ | |
 ## Produksi dan aset
 
@@ -54,30 +54,30 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | --- | :-: | :-: | :-: | --- |
 | BOM, routing, perintah kerja, MRP, inspeksi | ✅ | ✅ | ✅ |  |
 | Penjadwalan kapasitas terbatas | ✅ | ✅ | ✅ | |
-| Kartu kerja dan layar lantai produksi, waktu henti | ✅ | ✅ | 🔶 | Waktu henti pada perintah pemeliharaan; belum ada kartu kerja |
-| Subkontrak, produk samping, pembongkaran | ✅ | ✅ | 🔶 | Produk samping dan pembongkaran; belum ada subkontrak |
-| Prakiraan dan jadwal induk produksi | ✅ | ✅ | 🔶 | Baru prakiraan permintaan; 0.6 |
-| Perubahan rekayasa (PLM) | ✅ | 🔶 | ⬜ | 0.6 |
+| Kartu kerja dan layar lantai produksi, waktu henti | ✅ | ✅ | ✅ | |
+| Subkontrak, produk samping, pembongkaran | ✅ | ✅ | ✅ | |
+| Prakiraan dan jadwal induk produksi | ✅ | ✅ | ✅ | Permintaan rencana yang dihitung MRP |
+| Perubahan rekayasa (PLM) | ✅ | 🔶 | 🔶 | Revisi daftar bahan; belum ada gambar atau persetujuan khusus |
 | Pemeliharaan alat, perbaikan | ✅ | ✅ | ✅ | Perintah pencegahan dibuat saat jatuh tempo |
 | Ketidaksesuaian, tindakan korektif, prosedur | 🔶 | ✅ | 🔶 | Ketidaksesuaian dengan penyebab dan pencegahan; belum ada prosedur |
-| Armada | ✅ | ✅ | ⬜ | 0.7 |
+| Armada | ✅ | ✅ | ✅ | |
 ## Karyawan
 
 | Fitur | Odoo | ERPNext | Bagus ERP | Rencana atau catatan |
 | --- | :-: | :-: | :-: | --- |
 | Karyawan, kehadiran, cuti, penggajian | ✅ | ✅ | ✅ |  |
-| THR, pinjaman karyawan, komponen gaji tambahan | 🔶 | ✅ | ⬜ | 0.7 |
-| Sif, persetujuan lembur, aturan jatah cuti | ✅ | ✅ | 🔶 | Baru jam lembur; 0.7 |
-| Rekrutmen, orientasi, keluar | ✅ | ✅ | ⬜ | 0.7 |
-| Penilaian kinerja, pelatihan, keahlian | ✅ | ✅ | ⬜ | 0.7 |
-| Layanan mandiri karyawan di ponsel | ✅ | ✅ | 🔶 | Halaman web muat di ponsel, belum ada portal pribadi; 0.7 |
+| THR, pinjaman karyawan, komponen gaji tambahan | 🔶 | ✅ | ✅ | |
+| Sif, persetujuan lembur, aturan jatah cuti | ✅ | ✅ | ✅ | Sisa cuti terbawa lewat parameter |
+| Rekrutmen, orientasi, keluar | ✅ | ✅ | ✅ | |
+| Penilaian kinerja, pelatihan, keahlian | ✅ | ✅ | ✅ | |
+| Layanan mandiri karyawan di ponsel | ✅ | ✅ | ✅ | Halaman saya: cuti, slip gaji, pengajuan |
 ## Jasa, pemasaran, situs web
 
 | Fitur | Odoo | ERPNext | Bagus ERP | Rencana atau catatan |
 | --- | :-: | :-: | :-: | --- |
 | Proyek, tugas, timesheet, tiket | ✅ | ✅ | ✅ |  |
-| Perjanjian tingkat layanan, klaim garansi | ✅ | ✅ | ⬜ | 0.7 |
-| Perencanaan staf, janji temu, layanan lapangan | ✅ | 🔶 | ⬜ | 0.7 |
+| Perjanjian tingkat layanan, klaim garansi | ✅ | ✅ | ✅ | Jam kalender, bukan jam kerja |
+| Perencanaan staf, janji temu, layanan lapangan | ✅ | 🔶 | ✅ | |
 | Portal pelanggan dan pemasok | ✅ | ✅ | ⬜ | 0.8 |
 | Situs web, toko, blog, forum, e-learning, live chat | ✅ | 🔶 | ⬜ | 0.8: toko dan portal. Pembuat situs tidak direncanakan; hubungkan lewat API |
 | Pemasaran email, SMS, sosial, acara, survei | ✅ | 🔶 | ⬜ | 0.8: kampanye dan survei |

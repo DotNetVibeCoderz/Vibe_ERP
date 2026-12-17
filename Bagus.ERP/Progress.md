@@ -1,6 +1,6 @@
 # Progress · Perkembangan
 
-Last update · Pembaruan terakhir: 2026-12-17. Version 0.6.0.
+Last update · Pembaruan terakhir: 2026-12-17. Version 0.7.0.
 
 Add a row to the log at the bottom when work lands, and move items between the tables. Tambahkan baris log saat pekerjaan selesai.
 
@@ -22,12 +22,13 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Commission, offline till | Earned once, taken back by a credit note; a sale sent twice is booked once | `CommissionTests`, browser test with the network cut and the page reloaded |
 | Finance and sales (0.5) | Cost centers, recurring documents, deferrals, instalments, reminders, payment links, bank rules, loans, expense claims, promotions, contracts, bundles, territories, targets, cashier shifts | One test class each (`DimensionTests` … `ShiftTests`); every new form opened in the browser |
 | Supply chain (0.6) | Batches and expiry, units, variants, reservations, pick and put-away lists, quotation comparison, by-products, disassembly, maintenance, non-conformances | `BatchTests` … `ByProductTests` |
+| People and service (0.7) | Payroll extras, recruitment to exit, appraisals, training, self-service, service levels, appointments, visits, warranties, vehicles, rentals, signatures | `PayTests` … `SignatureTests` (signing over HTTP); browser check of signing, My page and all new forms |
 | Print templates, PDF, views, calendar | Values cannot carry markup, endless templates stop | `PresentationTests`, browser test |
 | Manufacturing | BOM, routing, work orders, MRP, quality | Flow tests |
 | HR, CRM | Attendance, leave, payroll with PPh 21 and BPJS; leads, projects, timesheets, tickets | Unit and flow tests |
 | Import and export | Excel and CSV for every master type; dashboards and reports to PDF and Excel | Test over every type |
 | Cache | None, Hybrid, Fusion, each with and without Redis protocol | Tests with an embedded Garnet server |
-| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 265 tests, 258 passed, 7 skipped (they need outside services) |
+| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 282 tests, 275 passed, 7 skipped (they need outside services) |
 | AI | Assistant with tools, permission limits, draft only after confirmation | 3 live tests against gpt-5-mini |
 | API | REST, gRPC, SignalR, webhooks, idempotency, CSRF guard | Host tests |
 | IoT | HTTP and MQTT, alarm opens a ticket | Test with a real MQTT broker in process |
@@ -46,6 +47,7 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | AWS S3 itself, real identity providers (Entra ID, Google), real mail servers | Only compatible servers and fakes were used |
 | systemd unit | Never run |
 | Helm chart | `helm lint` and render only |
+| Electronic signatures | Not a certified signature (PSrE); nobody checked them against legal requirements |
 | Payment providers (QRIS, virtual account, cards) | Only the signed confirmation of Bagus ERP itself; no provider is included or tested |
 | Payment reminders | Tested with a fake mail sender; the wording has not been checked with customers |
 | Offline till on real tablets and receipt printers | Only Chromium on Windows was tried |
@@ -88,20 +90,21 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 | --- | --- |
 | Finance | Accounting dimensions beyond cost centers, payment providers, bank-specific files |
 | Sales | Loyalty in the core, restaurant, rental |
-| Supply chain | Packing step, barcode screen, dropshipping, consignment |
-| Production | Job cards, shop floor, subcontracting, master schedule, engineering changes, procedures |
-| People | THR, loans, shifts, recruitment, onboarding, appraisals, training, self-service |
-| Services | Service levels, warranty, staff planning, appointments, field service, fleet |
+| Supply chain | Packing step, consignment |
+| Production | Procedures (documents of how work is done) |
+| People | Mobile app of its own (the web pages fit a phone) |
+| Services | Working-hour calendars for service levels |
 | Outside | Portal, web shop, campaigns, surveys, WhatsApp, document management, knowledge base, e-signature |
 
 ## Published · Sudah diterbitkan
 
-NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.6.0). From 0.6.0 the Python client is on [PyPI](https://pypi.org/project/bagus-erp/) and the JavaScript client on [npm](https://www.npmjs.com/package/bagus-erp), both as `bagus-erp`. Not on Maven Central (the namespace `com.gravicode` is not verified for the account) or a container registry.
+NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.7.0). From 0.6.0 the Python client is on [PyPI](https://pypi.org/project/bagus-erp/) and the JavaScript client on [npm](https://www.npmjs.com/package/bagus-erp), both as `bagus-erp`. Not on Maven Central (the namespace `com.gravicode` is not verified for the account) or a container registry.
 
 ## Log
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | 0.7.0: people and service. A new test file had overwritten the storage and mail tests with the same name; the count of tests showed it and they are back |
 | 2026-12-17 | 0.6.0: supply chain and maintenance. The desktop gallery test hung on CI runners while capturing a frame; it now captures only when pictures are asked for |
 | 2026-12-17 | 0.5.0: finance and sales from the comparison. Writing the bank rules showed that a draft bank statement held the journals it matched; drafts now hold nothing |
 | 2026-12-17 | 0.4.0: deeper finance, stock and production, commission, offline till, print templates, views and calendar. The commission test showed that EF overwrites a line property named `DocumentId`; the kernel now refuses that name |

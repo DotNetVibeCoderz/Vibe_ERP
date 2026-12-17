@@ -106,6 +106,10 @@ A **cash advance** gives an employee money for costs to come. An **expense claim
 - **Reservations**: with the parameter `sales.reserve-stock` set to `true`, a posted sales order sets its stock aside. Other deliveries cannot take it; the order's own deliveries use it. *Stock free to promise* shows what is left.
 - The *Pick list* lists what to take for deliveries that are not posted yet, and the *Put-away list* where received goods go, both in the order of a walk past the storage bins.
 - Deliveries have a **carrier**, a tracking number, packages and weight.
+- **Barcode screen** (Inventory > Barcode screen): count stock on a phone or with a scanner, including box barcodes of item units, and save it as a draft stock count.
+- **Drop shipping**: on a posted sales order, *Drop ship from a supplier* makes the purchase order; *The supplier delivered* on that order posts the delivery without stock; its invoice is the cost of the sale.
+- **Subcontracting**: a work order with a subcontractor takes the materials from the warehouse at their site; its fee becomes their bill.
+- **Shop floor**: operations of released work orders per work center, started, paused and finished with the hours worked. **Engineering changes** replace the materials of a bill and keep the old revision. The **master production schedule** adds planned quantities that MRP counts.
 
 ## Production and maintenance
 
@@ -113,6 +117,24 @@ A **cash advance** gives an employee money for costs to come. An **expense claim
 - **Equipment** with an interval gets a draft preventive maintenance order three days before it is due. Posting an order issues the spare parts and moves the next date. The hours down are kept on the order.
 - A failed quality inspection opens a **non-conformance**. It closes only when its cause and what prevents it are written down.
 - *Quotation comparison* puts the quotations of one requisition side by side and marks the lowest; the vendor evaluation shows returns and prices above the order.
+
+## People
+
+- **Pay components** add allowances or deductions per employee and period; earnings can be taxable or not. **Employee loans** are paid out from cash and deducted from the salary each month until repaid.
+- **With THR** on a payroll run pays the religious holiday allowance with that month: a month's wage after twelve months of service, a twelfth for each whole month before. It is taxed with the month.
+- **Shifts** and their assignments record working hours. With the parameter `hr.overtime-needs-approval`, payroll pays only overtime that an approved **overtime request** covers. `hr.leave-carry-over-days` carries unused leave into the next year.
+- **Recruitment**: job openings and applicants by stage; **Hire** makes the applicant an employee with the salary of the opening and starts the onboarding checklist. **Onboarding and exit** checklists post only when every task is done; an exit sets the last day.
+- **Appraisals** score weighted goals; **training** gives its skill to those who pass.
+- **My page** shows an employee their leave, payslips and requests, and lets them ask for leave and overtime. Enter the user name on the employee and give the role `hr.self.use`.
+
+## Service
+
+- **Service levels** set, per priority and optionally per customer, within how many hours a ticket is answered and solved. Tickets show their deadlines and whether they are late; *Service levels reached* sums it up. Hours are calendar hours.
+- **Appointments** cannot overlap for one person. **Service visits** record the work at the customer and can close the ticket. *Planned hours per person* shows the next two weeks.
+- An item with **Warranty (months)** gets a warranty per serial number when it is delivered.
+- **Vehicles** collect their costs (fuel, service, toll), booked from cash; *Vehicle costs* shows the cost per kilometre.
+- **Rentals** lend items for a daily rate, as far as the warehouse has them free; **Take back and invoice** drafts the invoice for the days used.
+- **Signatures**: on any document, **Ask for a signature** gives a link. The signer sees the document, draws a signature and signs; the hash of the document is kept, and a link to a document that changed afterwards refuses to sign. This is an electronic signature, not a certified one (PSrE).
 
 ## Dashboards and reports
 

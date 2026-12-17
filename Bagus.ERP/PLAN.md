@@ -98,18 +98,18 @@ Yang ada di Odoo atau ERPNext dan belum ada di sini, dari [perbandingan](docs/id
 ### 0.6 Supply chain · Rantai pasok
 
 - ✅ Variants, several units per item, expiry dates · Varian, beberapa satuan, tanggal kedaluwarsa
-- 🔶 Reservation, picking, putaway, carriers (done); packing, barcode screen · Reservasi, picking, packing, putaway, layar barcode, kurir
-- 🔶 By-products, disassembly (done); dropshipping, consignment, subcontracting · Dropship, konsinyasi, subkontrak, produk samping, pembongkaran
+- 🔶 Reservation, picking, putaway, carriers, barcode screen (done); a separate packing step · Reservasi, picking, packing, putaway, layar barcode, kurir
+- 🔶 Dropshipping, subcontracting, by-products, disassembly (done); consignment · Dropship, konsinyasi, subkontrak, produk samping, pembongkaran
 - ✅ Comparison of supplier quotations, supplier scorecard · Perbandingan penawaran dan penilaian pemasok
-- 🔶 Downtime of equipment (done); job cards, shop floor screen, master production schedule, engineering changes · Kartu kerja, layar produksi, waktu henti, jadwal induk, perubahan rekayasa
+- ✅ Job cards, shop floor screen, downtime, master production schedule, engineering changes · Kartu kerja, layar produksi, waktu henti, jadwal induk, perubahan rekayasa
 - ✅ Equipment maintenance, repairs, non-conformance and corrective action · Pemeliharaan, perbaikan, ketidaksesuaian dan tindakan korektif
 
 ### 0.7 People and services · Karyawan dan jasa
 
-- ⬜ THR, employee loans, pay components, shifts, overtime approval, leave rules · THR, pinjaman, komponen gaji, sif, persetujuan lembur, aturan cuti
-- ⬜ Recruitment, onboarding, exit, appraisals, training, skills, self-service portal · Rekrutmen, orientasi, keluar, penilaian, pelatihan, keahlian, portal mandiri
-- ⬜ Service levels, warranty, staff planning, appointments, field service · Tingkat layanan, garansi, perencanaan staf, janji temu, layanan lapangan
-- ⬜ Fleet, rental, electronic signature · Armada, penyewaan, tanda tangan elektronik
+- ✅ THR, employee loans, pay components, shifts, overtime approval, leave rules · THR, pinjaman, komponen gaji, sif, persetujuan lembur, aturan cuti
+- ✅ Recruitment, onboarding, exit, appraisals, training, skills, self-service portal · Rekrutmen, orientasi, keluar, penilaian, pelatihan, keahlian, portal mandiri
+- ✅ Service levels, warranty, staff planning, appointments, field service · Tingkat layanan, garansi, perencanaan staf, janji temu, layanan lapangan
+- ✅ Fleet, rental, electronic signature · Armada, penyewaan, tanda tangan elektronik
 
 ### 0.8 Outside the company · Ke luar perusahaan
 

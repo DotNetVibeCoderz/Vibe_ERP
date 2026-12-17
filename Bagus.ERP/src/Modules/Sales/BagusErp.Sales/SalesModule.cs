@@ -13,7 +13,7 @@ namespace BagusErp.Sales;
 
 public sealed class SalesModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("sales", "Sales", "0.6.0", "finance", "inventory") { Icon = "ShoppingCart", Order = 20 };
+    public ModuleManifest Manifest { get; } = new("sales", "Sales", "0.7.0", "finance", "inventory") { Icon = "ShoppingCart", Order = 20 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {

@@ -2,6 +2,25 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com), versions follow [Semantic Versioning](https://semver.org).
 
+## [0.7.0] - 2026-12-17
+
+### Added
+- Rest of supply chain: barcode screen for counting stock, drop shipping, subcontracting, job cards and a shop floor screen, engineering changes, master production schedule.
+- People: pay components, THR, employee loans, shifts, overtime that needs approval, leave carry-over, recruitment, onboarding and exit checklists, appraisals, training and skills, a self-service page for employees.
+- Service: service levels on tickets, appointments, service visits, planned hours per person, warranties from deliveries.
+- Vehicles and their costs, rentals, electronic signatures through a link.
+
+### Fixed
+- The Visual Studio window could load twice at once and break its lists.
+- The table headings on the signing page are translated.
+
+### Upgrade
+- Migrations run at start.
+- New account 1250 `employee-loan`; add it in an existing installation before lending to employees.
+- Give existing roles the permission `hr.self.use` for the self-service page, and enter user names on employees.
+- New built-in types: `rentals`, `vehicles`, `vehicle-costs`, `warranties`, `appointments`, `service-levels`, `service-visits`, `shifts`, `job-cards`, `engineering-changes`, `signature-requests` and others. A custom entity made in the designer with one of these keys must be renamed before upgrading.
+- `PayrollInput` has a new optional `OtherIncome`; a localization package with its own calculator must add it to the taxable gross.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

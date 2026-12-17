@@ -33,8 +33,8 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Subscriptions and recurring invoices | ✅ | ✅ | ✅ | |
 | Salespeople, territories, targets, commission | ✅ | ✅ | ✅ | |
 | Product bundles, blanket orders, contracts | ✅ | ✅ | ✅ | |
-| Rental | ✅ | ⬜ | ⬜ | 0.7 |
-| Electronic signature | ✅ | ⬜ | ⬜ | 0.7 |
+| Rental | ✅ | ⬜ | ✅ | Invoiced for the days used |
+| Electronic signature | ✅ | ⬜ | 🔶 | Drawn signature with the document hash; not a certified signature (PSrE) |
 ## Inventory and purchasing
 
 | Feature | Odoo | ERPNext | Bagus ERP | Plan or note |
@@ -45,8 +45,8 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Serial numbers, landed cost | ✅ | ✅ | ✅ | |
 | Variants, several units of measure per item, expiry dates | ✅ | ✅ | ✅ | |
 | Reservation, picking, packing, putaway, shipping carriers | ✅ | ✅ | 🔶 | Reservation, pick and put-away lists, carriers; no packing step |
-| Barcode screen for warehouse staff | ✅ | 🔶 | ⬜ | Barcodes are stored and used at the till; 0.6 |
-| Dropshipping, consignment | ✅ | ✅ | ⬜ | Later |
+| Barcode screen for warehouse staff | ✅ | 🔶 | ✅ | Counting stock with a scanner or a phone camera |
+| Dropshipping, consignment | ✅ | ✅ | 🔶 | Dropshipping; no consignment |
 | Supplier quotations compared, supplier scorecard | 🔶 | ✅ | ✅ | |
 ## Manufacturing and assets
 
@@ -54,30 +54,30 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | --- | :-: | :-: | :-: | --- |
 | BOM, routing, work orders, MRP, inspections | ✅ | ✅ | ✅ |  |
 | Finite-capacity scheduling | ✅ | ✅ | ✅ | |
-| Job cards and shop floor screen, downtime | ✅ | ✅ | 🔶 | Downtime on maintenance orders; no job cards yet |
-| Subcontracting, by-products, disassembly | ✅ | ✅ | 🔶 | By-products and disassembly; no subcontracting yet |
-| Forecast and master production schedule | ✅ | ✅ | 🔶 | Demand forecast only; 0.6 |
-| Engineering changes (PLM) | ✅ | 🔶 | ⬜ | 0.6 |
+| Job cards and shop floor screen, downtime | ✅ | ✅ | ✅ | |
+| Subcontracting, by-products, disassembly | ✅ | ✅ | ✅ | |
+| Forecast and master production schedule | ✅ | ✅ | ✅ | Planned demand that MRP counts |
+| Engineering changes (PLM) | ✅ | 🔶 | 🔶 | Revisions of a bill of materials; no drawings or approvals of their own |
 | Maintenance of equipment, repairs | ✅ | ✅ | ✅ | Preventive orders are drafted when due |
 | Non-conformance, corrective action, procedures | 🔶 | ✅ | 🔶 | Non-conformances with cause and prevention; no procedures |
-| Fleet | ✅ | ✅ | ⬜ | 0.7 |
+| Fleet | ✅ | ✅ | ✅ | |
 ## People
 
 | Feature | Odoo | ERPNext | Bagus ERP | Plan or note |
 | --- | :-: | :-: | :-: | --- |
 | Employees, attendance, leave, payroll | ✅ | ✅ | ✅ |  |
-| THR, employee loans, extra pay components | 🔶 | ✅ | ⬜ | 0.7 |
-| Shifts, overtime approval, leave allocation rules | ✅ | ✅ | 🔶 | Overtime hours only; 0.7 |
-| Recruitment, onboarding, exit | ✅ | ✅ | ⬜ | 0.7 |
-| Appraisals, training, skills | ✅ | ✅ | ⬜ | 0.7 |
-| Employee self-service on the phone | ✅ | ✅ | 🔶 | Web pages fit a phone, no personal portal; 0.7 |
+| THR, employee loans, extra pay components | 🔶 | ✅ | ✅ | |
+| Shifts, overtime approval, leave allocation rules | ✅ | ✅ | ✅ | Carry-over of leave as a parameter |
+| Recruitment, onboarding, exit | ✅ | ✅ | ✅ | |
+| Appraisals, training, skills | ✅ | ✅ | ✅ | |
+| Employee self-service on the phone | ✅ | ✅ | ✅ | My page: leave, payslips, requests |
 ## Services, marketing, website
 
 | Feature | Odoo | ERPNext | Bagus ERP | Plan or note |
 | --- | :-: | :-: | :-: | --- |
 | Projects, tasks, timesheets, tickets | ✅ | ✅ | ✅ |  |
-| Service level agreements, warranty claims | ✅ | ✅ | ⬜ | 0.7 |
-| Staff planning, appointments, field service | ✅ | 🔶 | ⬜ | 0.7 |
+| Service level agreements, warranty claims | ✅ | ✅ | ✅ | Calendar hours, not working hours |
+| Staff planning, appointments, field service | ✅ | 🔶 | ✅ | |
 | Customer and supplier portal | ✅ | ✅ | ⬜ | 0.8 |
 | Website, shop, blog, forum, e-learning, live chat | ✅ | 🔶 | ⬜ | 0.8: shop and portal. A site builder is not planned; connect one through the API |
 | E-mail, SMS, social and event marketing, surveys | ✅ | 🔶 | ⬜ | 0.8: campaigns and surveys |

@@ -106,6 +106,10 @@ Kasir membuka sif dengan uang di laci. Penjualan di kasir dihitung untuk sif ter
 - **Reservasi**: bila parameter `sales.reserve-stock` bernilai `true`, pesanan penjualan yang diposting menyisihkan stoknya. Pengiriman lain tidak bisa mengambilnya; pengiriman pesanan itu sendiri memakainya. *Stok bebas untuk dijanjikan* menampilkan sisanya.
 - *Daftar ambil* memuat apa yang diambil untuk pengiriman yang belum diposting, dan *Daftar penyimpanan* ke mana barang yang diterima disimpan, keduanya menurut urutan jalan melewati rak.
 - Pengiriman punya **kurir**, nomor resi, jumlah koli, dan berat.
+- **Layar barcode** (Persediaan > Layar barcode): hitung stok di ponsel atau dengan pemindai, termasuk barcode dus dari satuan barang, lalu simpan sebagai draf stock opname.
+- **Dropship**: pada pesanan penjualan yang diposting, *Dropship dari pemasok* membuat pesanan pembelian; *Pemasok sudah mengirim* pada pesanan itu memposting pengiriman tanpa stok; fakturnya menjadi harga pokok penjualan.
+- **Subkontrak**: perintah kerja dengan subkontraktor mengambil bahan dari gudang di lokasinya; ongkosnya menjadi tagihan mereka.
+- **Lantai produksi**: operasi perintah kerja yang dirilis per pusat kerja, dimulai, dijeda, dan diselesaikan dengan jam kerjanya. **Perubahan rekayasa** mengganti bahan daftar bahan dan menyimpan revisi lama. **Jadwal induk produksi** menambah jumlah rencana yang dihitung MRP.
 
 ## Produksi dan pemeliharaan
 
@@ -113,6 +117,24 @@ Kasir membuka sif dengan uang di laci. Penjualan di kasir dihitung untuk sif ter
 - **Peralatan** dengan interval mendapat draf perintah pemeliharaan pencegahan tiga hari sebelum jatuh tempo. Memposting perintah mengeluarkan suku cadang dan memajukan tanggal berikutnya. Jam berhenti dicatat di perintah itu.
 - Inspeksi mutu yang gagal membuka **ketidaksesuaian**. Ketidaksesuaian hanya bisa ditutup bila penyebab dan pencegahannya sudah ditulis.
 - *Perbandingan penawaran* menjajarkan penawaran dari satu permintaan pembelian dan menandai yang termurah; evaluasi pemasok menampilkan retur dan harga di atas pesanan.
+
+## Karyawan
+
+- **Komponen gaji** menambah tunjangan atau potongan per karyawan dan periode; pendapatan bisa kena pajak atau tidak. **Pinjaman karyawan** dibayarkan dari kas dan dipotong dari gaji tiap bulan sampai lunas.
+- **Dengan THR** pada penggajian membayar THR bersama bulan itu: satu bulan upah setelah dua belas bulan masa kerja, seperdua belas untuk setiap bulan penuh sebelumnya. THR dipajaki bersama bulan itu.
+- **Sif** dan penugasannya mencatat jam kerja. Dengan parameter `hr.overtime-needs-approval`, penggajian hanya membayar lembur yang tercakup **pengajuan lembur** yang disetujui. `hr.leave-carry-over-days` membawa sisa cuti ke tahun berikutnya.
+- **Rekrutmen**: lowongan dan pelamar per tahap; **Rekrut** menjadikan pelamar karyawan dengan gaji lowongan dan memulai daftar periksa orientasi. Daftar periksa **orientasi dan keluar** hanya bisa diposting bila semua tugas selesai; keluar mengisi hari terakhir.
+- **Penilaian kinerja** menilai sasaran berbobot; **pelatihan** memberi keahliannya kepada yang lulus.
+- **Halaman saya** menampilkan cuti, slip gaji, dan pengajuan karyawan, dan bisa dipakai mengajukan cuti dan lembur. Isi nama pengguna pada data karyawan dan beri peran izin `hr.self.use`.
+
+## Layanan
+
+- **Tingkat layanan** menetapkan, per prioritas dan bisa per pelanggan, dalam berapa jam tiket dijawab dan diselesaikan. Tiket menampilkan tenggatnya dan apakah terlambat; *Tingkat layanan yang dicapai* merangkumnya. Jam dihitung jam kalender.
+- **Janji temu** satu orang tidak boleh bertabrakan. **Kunjungan servis** mencatat pekerjaan di tempat pelanggan dan bisa menutup tiket. *Jam terencana per orang* menampilkan dua minggu ke depan.
+- Barang dengan **Garansi (bulan)** mendapat garansi per nomor seri saat dikirim.
+- **Kendaraan** mengumpulkan biayanya (BBM, servis, tol), dibayar dari kas; *Biaya kendaraan* menampilkan biaya per kilometer.
+- **Penyewaan** meminjamkan barang dengan tarif harian, sejauh gudang masih punya yang bebas; **Terima kembali dan fakturkan** membuat draf faktur sesuai hari pemakaian.
+- **Tanda tangan**: pada dokumen apa pun, **Minta tanda tangan** memberi tautan. Penanda tangan melihat dokumen, menggambar tanda tangan, lalu menandatangani; hash dokumen disimpan, dan tautan untuk dokumen yang berubah sesudahnya menolak ditandatangani. Ini tanda tangan elektronik, bukan tanda tangan tersertifikasi (PSrE).
 
 ## Dasbor dan laporan
 

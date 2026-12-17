@@ -80,6 +80,8 @@ Where the build differs from [solution-design.md](../../solution-design.md), thi
 | Payment confirmations are signed with a shared secret; providers come as plugins | No provider could be tested without an account; the signature keeps the public endpoint safe |
 | Stock reservations are switched on per company | Turning them on everywhere would refuse deliveries that worked before |
 | A variant is an ordinary item that names its original | Every report, price list and document works with variants without change |
+| The barcode screen, the till and the signing page are plain pages | They work on a phone without the live connection of Blazor, and the signing page without signing in |
+| A signature stores a hash of the document as the signer saw it | Proves what was signed without keeping a copy; a changed document cannot be signed with an old link |
 | No Rust | Nothing measured needed it. EF Core and the database take most of the time |
 
 ## Tests

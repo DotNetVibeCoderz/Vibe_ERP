@@ -73,7 +73,7 @@ Editor kode desktop dengan asisten *Jack - The Code Bender*. Jack membuat dan me
 
 ## Ekstensi VS Code
 
-Pasang *Bagus ERP* dari Marketplace, atau `code --install-extension bagus-erp-0.6.0.vsix`.
+Pasang *Bagus ERP* dari Marketplace, atau `code --install-extension bagus-erp-0.7.0.vsix`.
 
 | Bagian | Fungsinya |
 | --- | --- |
