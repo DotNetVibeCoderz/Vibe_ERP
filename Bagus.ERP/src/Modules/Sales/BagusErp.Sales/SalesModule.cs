@@ -18,7 +18,7 @@ public sealed class SalesModule : IErpModule
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddDocumentHandler<Quotation, QuotationHandler>().AddDocumentHandler<SalesOrder, SalesOrderHandler>().AddDocumentHandler<Delivery, DeliveryHandler>().AddDocumentHandler<SalesInvoice, SalesInvoiceHandler>()
-            .AddDocumentHandler<SalesReturn, SalesReturnHandler>().AddDocumentHandler<CreditNote, CreditNoteHandler>().AddDocumentHandler<CommissionRun, CommissionRunHandler>().AddDocumentHandler<CashierShift, CashierShiftHandler>().AddDocumentHandler<SalesContract, SalesContractHandler>();
+            .AddDocumentHandler<SalesReturn, SalesReturnHandler>().AddDocumentHandler<CreditNote, CreditNoteHandler>().AddDocumentHandler<CommissionRun, CommissionRunHandler>().AddDocumentHandler<CashierShift, CashierShiftHandler>().AddDocumentHandler<SalesContract, SalesContractHandler>().AddDocumentHandler<Rental, RentalHandler>().AddScoped<RentalService>();
         s.AddConversion<SalesContract, SalesOrder>("sales-contracts", "sales-orders", "Order from the contract", l => l.Qty - l.FulfilledQty, (c, o) => { o.ContractId = c.Id; Seller(c, o); });
         s.AddConversion<Quotation, SalesOrder>("quotations", "sales-orders", "Create sales order", l => l.Qty - l.FulfilledQty, Seller);
         s.AddConversion<SalesOrder, Delivery>("sales-orders", "deliveries", "Create delivery", l => l.Qty - l.FulfilledQty, Seller);
@@ -40,6 +40,7 @@ public sealed class SalesModule : IErpModule
     public void MapEndpoints(IEndpointRouteBuilder r)
     {
         r.MapPost("/pos/checkout", (PosService s, PosSale sale, CancellationToken ct) => s.CheckoutAsync(sale, ct)).WithTags("Point of sale").WithSummary("Sell, deliver and collect payment in one step");
+        r.MapPost("/rentals/{id:guid}/return", async (RentalService s, Guid id, DateOnly returned, CancellationToken ct) => new { Invoice = await s.ReturnAsync(id, returned, ct) }).WithTags("Rentals").WithSummary("Take rented items back and draft the invoice");
         r.MapGet("/pos/catalog", (TillService s, CancellationToken ct) => s.CatalogAsync(ct)).WithTags("Point of sale").WithSummary("Items, prices and tax for a till that must work without a connection");
     }
 

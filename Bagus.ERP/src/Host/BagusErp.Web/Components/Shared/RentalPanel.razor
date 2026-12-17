@@ -1,0 +1,13 @@
+@using BagusErp.Sales.Application
+@using BagusErp.Sales.Domain
+@inherits ErpPage
+@if (Type != "rentals" || _rental is not { Status: DocumentStatus.Posted, ReturnedOn: null }) { return; }
+<div class="card pad"><b>@T("Return")</b>
+    <MudDatePicker @bind-Date="_on" Label="@T("Returned on")" DateFormat="dd/MM/yyyy" Margin="Margin.Dense" Variant="Variant.Outlined" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_on is null" OnClick="ReturnAsync">@T("Take back and invoice")</MudButton></div>
+@code {
+    [Parameter] public string Type { get; set; } = ""; [Parameter] public Guid Id { get; set; }
+    private Rental? _rental; private DateTime? _on = DateTime.Today;
+    protected override Task OnParametersSetAsync() => Type == "rentals" ? Ui.Try(async sp => _rental = await sp.GetRequiredService<ErpDbContext>().Set<Rental>().AsNoTracking().FirstOrDefaultAsync(r => r.Id == Id)) : Task.CompletedTask;
+    private async Task ReturnAsync() { Guid i = default; if (await Ui.Try(async sp => i = await sp.GetRequiredService<RentalService>().ReturnAsync(Id, DateOnly.FromDateTime(_on!.Value)))) Nav.NavigateTo($"/d/sales-invoices/{i}"); }
+}

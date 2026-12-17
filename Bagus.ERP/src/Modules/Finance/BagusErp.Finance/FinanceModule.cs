@@ -19,6 +19,8 @@ public sealed class FinanceModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
+        s.AddDocumentHandler<VehicleLog, VehicleLogHandler>().AddScoped<FleetQueries>();
+        s.AddReport<FleetQueries>("fleet-costs", "Vehicle costs", "finance.vehicles.read", (r, f, t, c) => r.CostsAsync(f, t, c));
         s.AddDocumentHandler<PaymentRequest, PaymentRequestHandler>().AddSingleton<IPaymentGateway, SignedCallbackGateway>().AddSingleton<PaymentLinks>();
         s.AddDocumentHandler<Loan, LoanHandler>().AddScoped<LoanService>();
         s.AddReport<LoanService>("shareholders", "Shareholder register", "finance.shareholders.read", (r, _, _, c) => r.RegisterAsync(c));

@@ -112,6 +112,15 @@ public sealed class SalesOrder : TradeDocument, ISold
     [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
 }
 
+/// <summary>Items lent to a customer for a daily rate. Posting hands them over; returning them makes the invoice for the days used.</summary>
+[ErpType("rentals", "Rentals", Prefix = "RNT", Icon = "EventSeat")]
+public sealed class Rental : TradeDocument
+{
+    [Field("Until", Order = 10, List = true, Required = true)] public DateOnly Until { get; set; } = ErpClock.DefaultToday.AddDays(7);
+    [Field("Returned on", Order = 11, List = true, ReadOnly = true)] public DateOnly? ReturnedOn { get; set; }
+    [Field("Invoice", Order = 12, ReadOnly = true), MaxLength(64)] public string? InvoiceNo { get; set; }
+}
+
 /// <summary>The promise to repair or replace what was sold, until a date. Made by the delivery, one per serial number.</summary>
 [ErpType("warranties", "Warranties", ReadOnly = true, Icon = "VerifiedUser")]
 public sealed class Warranty : MasterEntity

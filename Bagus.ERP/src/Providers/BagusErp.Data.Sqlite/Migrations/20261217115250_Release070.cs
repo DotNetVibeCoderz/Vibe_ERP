@@ -556,6 +556,52 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "rentals",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Until = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    ReturnedOn = table.Column<DateOnly>(type: "TEXT", nullable: true),
+                    InvoiceNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DocNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Status = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Notes = table.Column<string>(type: "TEXT", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    PostedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    CancelReason = table.Column<string>(type: "TEXT", nullable: true),
+                    SourceType = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    PartnerId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DueDate = table.Column<DateOnly>(type: "TEXT", nullable: true),
+                    PaymentTermId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Currency = table.Column<string>(type: "TEXT", maxLength: 3, nullable: false),
+                    ExchangeRate = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    WarehouseId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Reference = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    CostCenterId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    CouponCode = table.Column<string>(type: "TEXT", maxLength: 32, nullable: true),
+                    Subtotal = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TaxTotal = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Total = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_rentals", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "service_levels",
                 columns: table => new
                 {
@@ -692,6 +738,71 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "vehicle_logs",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    VehicleId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Kind = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    Odometer = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Litres = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Amount = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    CashAccountId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ExpenseAccountId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DocNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Status = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Notes = table.Column<string>(type: "TEXT", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    PostedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    CancelReason = table.Column<string>(type: "TEXT", nullable: true),
+                    SourceType = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_vehicle_logs", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "vehicles",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Plate = table.Column<string>(type: "TEXT", maxLength: 16, nullable: false),
+                    Model = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Driver = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Odometer = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TaxDue = table.Column<DateOnly>(type: "TEXT", nullable: true),
+                    CostCenterId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    Code = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_vehicles", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "warranties",
                 columns: table => new
                 {
@@ -806,6 +917,45 @@ namespace BagusErp.Data.Sqlite.Migrations
                         name: "FK_hr_checklists_lines_hr_checklists_DocumentId",
                         column: x => x.DocumentId,
                         principalTable: "hr_checklists",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "rentals_lines",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ItemId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Description = table.Column<string>(type: "TEXT", nullable: true),
+                    Qty = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Unit = table.Column<string>(type: "TEXT", maxLength: 16, nullable: true),
+                    UnitFactor = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    DiscountPct = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TaxCode = table.Column<string>(type: "TEXT", maxLength: 32, nullable: true),
+                    BatchNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    ExpiresOn = table.Column<DateOnly>(type: "TEXT", nullable: true),
+                    Serials = table.Column<string>(type: "TEXT", nullable: true),
+                    DeferMonths = table.Column<int>(type: "INTEGER", nullable: false),
+                    LineTotal = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TaxAmount = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TaxBase = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    LuxuryTax = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    FulfilledQty = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    InvoicedQty = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    ReturnedQty = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    SourceLineId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DocumentId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    LineNo = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_rentals_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_rentals_lines_rentals_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "rentals",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -986,6 +1136,27 @@ namespace BagusErp.Data.Sqlite.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_rentals_SourceId",
+                table: "rentals",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_rentals_TenantId_CompanyId_DocNo",
+                table: "rentals",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_rentals_TenantId_CompanyId_Status_Date",
+                table: "rentals",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_rentals_lines_DocumentId",
+                table: "rentals_lines",
+                column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_service_levels_TenantId_Code",
                 table: "service_levels",
                 columns: new[] { "TenantId", "Code" },
@@ -1029,6 +1200,28 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "IX_trainings_lines_DocumentId",
                 table: "trainings_lines",
                 column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_vehicle_logs_SourceId",
+                table: "vehicle_logs",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_vehicle_logs_TenantId_CompanyId_DocNo",
+                table: "vehicle_logs",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_vehicle_logs_TenantId_CompanyId_Status_Date",
+                table: "vehicle_logs",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_vehicles_TenantId_Code",
+                table: "vehicles",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_warranties_TenantId_Code",
@@ -1083,6 +1276,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "production_plans");
 
             migrationBuilder.DropTable(
+                name: "rentals_lines");
+
+            migrationBuilder.DropTable(
                 name: "service_levels");
 
             migrationBuilder.DropTable(
@@ -1098,6 +1294,12 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "trainings_lines");
 
             migrationBuilder.DropTable(
+                name: "vehicle_logs");
+
+            migrationBuilder.DropTable(
+                name: "vehicles");
+
+            migrationBuilder.DropTable(
                 name: "warranties");
 
             migrationBuilder.DropTable(
@@ -1111,6 +1313,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropTable(
                 name: "hr_checklists");
+
+            migrationBuilder.DropTable(
+                name: "rentals");
 
             migrationBuilder.DropTable(
                 name: "trainings");
