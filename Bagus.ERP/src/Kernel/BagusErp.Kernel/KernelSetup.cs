@@ -54,7 +54,7 @@ public static class KernelSetup
         services.AddDataProtection();
         services.AddSingleton<ErpCache>();
         services.AddMemoryCache().AddHttpClient("webhooks", c => c.Timeout = TimeSpan.FromSeconds(10));
-        services.AddScoped<ErpContext>().AddSingleton<ErpScopeFactory>().AddSingleton<AuthService>().AddSingleton<MfaProtector>().AddScoped<UserService>().AddScoped<MfaService>().AddScoped<AuditService>();
+        services.AddScoped<ErpContext>().AddSingleton<ErpScopeFactory>().AddSingleton<AuthService>().AddSingleton<PasskeyService>().AddSingleton<MfaProtector>().AddScoped<UserService>().AddScoped<MfaService>().AddScoped<AuditService>();
         services.AddScoped<RecordBinder>().AddScoped<EntityService>().AddScoped<DocumentService>().AddScoped<NumberingService>().AddScoped<ParameterService>();
         services.AddScoped<CollaborationService>().AddScoped<DataTransferService>().AddScoped<DynamicEntityService>();
         services.AddScoped<ReportEngine>().AddScoped<DashboardService>().AddScoped<ReportRunner>().AddScoped<Exporter>().AddScoped<PrintService>().AddScoped<ViewService>().AddScoped<SignatureService>().AddSingleton<SignaturePages>().AddScoped<KnowledgeService>();

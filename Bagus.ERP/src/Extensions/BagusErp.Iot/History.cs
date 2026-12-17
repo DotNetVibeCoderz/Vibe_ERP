@@ -16,12 +16,12 @@ public sealed class ReadingHour : TenantEntity
     public DateTime Hour { get; set; }
     [MaxLength(64)] public string Field { get; set; } = "";
     public int Count { get; set; }
-    public double Min { get; set; }
-    public double Max { get; set; }
-    public double Sum { get; set; }
+    [Precision(28, 8)] public decimal Min { get; set; }
+    [Precision(28, 8)] public decimal Max { get; set; }
+    [Precision(28, 8)] public decimal Sum { get; set; }
 }
 
-public sealed record HourValue(DateTime Hour, double Average, double Min, double Max, int Count);
+public sealed record HourValue(DateTime Hour, decimal Average, decimal Min, decimal Max, int Count);
 
 /// <summary>
 /// Keeps sensor data small without a separate time-series database: each finished hour is summed up per device and numeric field, and
@@ -80,7 +80,7 @@ public sealed class ReadingRollup(ErpScopeFactory scopes, IConfiguration config)
     private static DateTime Hour(DateTime t) => new(t.Year, t.Month, t.Day, t.Hour, 0, 0, DateTimeKind.Utc);
 
     /// <summary>The numeric values of a reading, nested objects as "a.b".</summary>
-    public static IEnumerable<(string Field, double Value)> Numbers(string json)
+    public static IEnumerable<(string Field, decimal Value)> Numbers(string json)
     {
         JsonDocument doc;
         try { doc = JsonDocument.Parse(json); } catch (JsonException) { yield break; }
@@ -96,7 +96,7 @@ public sealed class ReadingRollup(ErpScopeFactory scopes, IConfiguration config)
                 {
                     var name = prefix.Length == 0 ? p.Name : prefix + "." + p.Name;
                     if (name.Length > 64) continue;
-                    if (p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetDouble(out var v) && double.IsFinite(v)) yield return (name, v);
+                    if (p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetDecimal(out var v) && Math.Abs(v) < 1e19m) yield return (name, v);
                     else if (p.Value.ValueKind == JsonValueKind.Object) stack.Push((name, p.Value));
                 }
             }
@@ -111,6 +111,6 @@ public sealed class IotHistory(ErpDbContext db, ErpContext ctx)
         ctx.Require("iot.devices.read");
         if ((to - from).TotalDays > 400) throw new ValidationException("Ask for at most 400 days.");
         return [.. (await db.Set<ReadingHour>().AsNoTracking().Where(h => h.DeviceId == deviceId && h.Field == field && h.Hour >= from && h.Hour < to).OrderBy(h => h.Hour).ToListAsync(ct))
-            .Select(h => new HourValue(h.Hour, h.Count == 0 ? 0 : h.Sum / h.Count, h.Min, h.Max, h.Count))];
+            .Select(h => new HourValue(h.Hour, h.Count == 0 ? 0 : Math.Round(h.Sum / h.Count, 6), h.Min, h.Max, h.Count))];
     }
 }

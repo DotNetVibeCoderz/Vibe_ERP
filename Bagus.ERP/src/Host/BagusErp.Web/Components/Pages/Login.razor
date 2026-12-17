@@ -23,6 +23,8 @@
                 <label>@L["Password"]<input name="password" id="password" type="password" autocomplete="current-password" required /></label>
                 <button type="submit">@L["Sign in"]</button>
             </form>
+            <button type="button" id="passkey-login" class="sso" data-return-url="@(ReturnUrl ?? "/")">@L["Sign in with a passkey"]</button>
+            <p id="passkey-error" role="alert" hidden>@L["The passkey was not accepted. Use your password, or add a passkey in Settings first."]</p>
             @if (Sso.Enabled(Config)) { <a class="sso" href="/account/sso?returnUrl=@Uri.EscapeDataString(ReturnUrl ?? "/")" data-enhance-nav="false">@L["Sign in with {0}", Config["Oidc:Name"] ?? "SSO"]</a> }
             @if (Config.GetValue("Demo:Enabled", false))
             {

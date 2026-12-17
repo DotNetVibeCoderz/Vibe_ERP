@@ -32,6 +32,24 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "passkeys",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CredentialId = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
+                    PublicKey = table.Column<byte[]>(type: "bytea", nullable: false),
+                    SignCount = table.Column<long>(type: "bigint", nullable: false),
+                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    LastUsedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_passkeys", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "plugin_migrations",
                 columns: table => new
                 {
@@ -53,9 +71,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     Hour = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     Field = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     Count = table.Column<int>(type: "integer", nullable: false),
-                    Min = table.Column<double>(type: "double precision", nullable: false),
-                    Max = table.Column<double>(type: "double precision", nullable: false),
-                    Sum = table.Column<double>(type: "double precision", nullable: false),
+                    Min = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Max = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Sum = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
                     TenantId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
@@ -72,6 +90,17 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 name: "IX_ai_document_chunks_TenantId_RecordId_AttachmentId",
                 table: "ai_document_chunks",
                 columns: new[] { "TenantId", "RecordId", "AttachmentId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_passkeys_CredentialId",
+                table: "passkeys",
+                column: "CredentialId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_passkeys_UserId",
+                table: "passkeys",
+                column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_plugin_migrations_MigrationId",
@@ -91,6 +120,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
         {
             migrationBuilder.DropTable(
                 name: "ai_document_chunks");
+
+            migrationBuilder.DropTable(
+                name: "passkeys");
 
             migrationBuilder.DropTable(
                 name: "plugin_migrations");

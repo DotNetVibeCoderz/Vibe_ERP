@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BagusErp.Data.SqlServer.Migrations
 {
     [DbContext(typeof(ErpDbContext))]
-    [Migration("20261217164008_Release100")]
+    [Migration("20261217171337_Release100")]
     partial class Release100
     {
         /// <inheritdoc />
@@ -5497,14 +5497,17 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<DateTime>("Hour")
                         .HasColumnType("datetime2");
 
-                    b.Property<double>("Max")
-                        .HasColumnType("float");
+                    b.Property<decimal>("Max")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
 
-                    b.Property<double>("Min")
-                        .HasColumnType("float");
+                    b.Property<decimal>("Min")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
 
-                    b.Property<double>("Sum")
-                        .HasColumnType("float");
+                    b.Property<decimal>("Sum")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
 
                     b.Property<byte[]>("TenantId")
                         .IsRequired()
@@ -7982,6 +7985,48 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("print_templates", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Kernel.Security.Passkey", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CredentialId")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<long>("SignCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("UserId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("passkeys", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Manufacturing.Domain.Bom", b =>

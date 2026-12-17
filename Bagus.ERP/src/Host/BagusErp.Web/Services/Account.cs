@@ -38,6 +38,18 @@ public static class Account
             return Results.LocalRedirect(Local(returnUrl));
         }).RequireRateLimiting("login").ExcludeFromDescription();
 
+        // Passkeys: the browser asks for options, lets the authenticator sign them, and sends the answer back.
+        static string Origin(HttpRequest r) => $"{r.Scheme}://{r.Host}";
+        // Only the answer is limited like a password: options cost nothing and reveal nothing.
+        app.MapPost("/account/passkey/options", (HttpContext http, PasskeyService keys) => keys.BeginSignIn(Origin(http.Request))).ExcludeFromDescription();
+        app.MapPost("/account/passkey/login", async (HttpContext http, PasskeyService keys, PasskeyAnswer body) =>
+        {
+            var p = await keys.FinishSignInAsync(Origin(http.Request), body.Ticket, body.Answer, CookieAuthenticationDefaults.AuthenticationScheme, http.RequestAborted);
+            if (p is null) return Results.Json(new { failed = true }, statusCode: 401);
+            await http.SignInAsync(p);
+            return Results.Json(new { url = Local(body.ReturnUrl) });
+        }).RequireRateLimiting("login").ExcludeFromDescription();
+
         app.MapGet("/account/sso", (string? returnUrl, IConfiguration config) =>
             Sso.Enabled(config) ? Results.Challenge(new AuthenticationProperties { RedirectUri = Local(returnUrl) }, [Sso.Scheme]) : Results.NotFound()).RequireRateLimiting("login").ExcludeFromDescription();
 
@@ -95,3 +107,5 @@ public sealed class SameOriginApi(RequestDelegate next)
         return next(http);
     }
 }
+
+public sealed record PasskeyAnswer(string Ticket, System.Text.Json.JsonElement Answer, string? ReturnUrl);

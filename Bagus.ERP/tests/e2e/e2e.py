@@ -223,6 +223,16 @@ with sync_playwright() as pw:
         login(page, "sales"); page.locator("span.user").click()
         page.locator(".mud-popover-open").get_by_text("Sign out").click(); page.wait_for_url("**/login*")
 
+    @step("a passkey is added and signs in without a password")
+    def _():
+        cdp = page.context.new_cdp_session(page); cdp.send("WebAuthn.enable")
+        cdp.send("WebAuthn.addVirtualAuthenticator", {"options": {"protocol": "ctap2", "transport": "internal", "hasResidentKey": True, "hasUserVerification": True, "isUserVerified": True}})
+        login(page, "akuntan"); page.goto(f"{BASE}/settings")
+        page.get_by_label("Name of the device").fill("E2E laptop"); page.get_by_role("button", name="Add a passkey").click()
+        expect(page.get_by_text("E2E laptop")).to_be_visible()
+        page.context.clear_cookies(); page.goto(f"{BASE}/login"); page.locator("#passkey-login").click(); page.wait_for_selector(".side")
+        cdp.send("WebAuthn.disable"); cdp.detach()
+
     @step("no script errors")
     def _():
         real = [x for x in problems if "404" not in x and "Blocked script execution" not in x and "401" not in x and "403" not in x]; assert not real, real[:3]

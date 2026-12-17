@@ -167,7 +167,7 @@ public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache, MfaP
         var copy = new ErpContext();
         copy.CopyFrom(found.Context);
         copy.Channel = channel;
-        if (RequireMfa && !found.HasMfa && principal.FindFirstValue(ErpClaims.Method) != SingleSignOn) (copy.Permissions, copy.MustEnrollMfa) = ([], true);
+        if (RequireMfa && !found.HasMfa && principal.FindFirstValue(ErpClaims.Method) is not (SingleSignOn or PasskeyService.Method)) (copy.Permissions, copy.MustEnrollMfa) = ([], true);
         return copy;
     }
 

@@ -31,7 +31,7 @@ public class IotHistoryTests(IotHistoryFixture erp) : IClassFixture<IotHistoryFi
         Assert.Equal(0, await rollup.RollUpAsync(erp.Admin.TenantId, now));
 
         var hours = await erp.As(erp.Admin, sp => sp.GetRequiredService<IotHistory>().HoursAsync(device, "temp", now.AddDays(-7), now));
-        Assert.Equal([(5.0, 4.0, 6.0, 2), (2.5, 2.0, 3.0, 2)], hours.Select(h => (h.Average, h.Min, h.Max, h.Count)));
+        Assert.Equal([(5m, 4m, 6m, 2), (2.5m, 2m, 3m, 2)], hours.Select(h => (h.Average, h.Min, h.Max, h.Count)));
         Assert.Single(await erp.As(erp.Admin, sp => sp.GetRequiredService<IotHistory>().HoursAsync(device, "door.open", now.AddDays(-1), now)));
         // Older than two days and summed up: gone. The unfinished hour stays raw.
         var left = await erp.As(erp.Admin, sp => sp.GetRequiredService<ErpDbContext>().Set<Reading>().Where(r => r.DeviceId == device).Select(r => r.At).ToListAsync());
@@ -41,5 +41,5 @@ public class IotHistoryTests(IotHistoryFixture erp) : IClassFixture<IotHistoryFi
 
     [Fact]
     public void Numbers_are_found_also_when_nested() =>
-        Assert.Equal([("a", 1.5), ("b.c", 2.0)], ReadingRollup.Numbers("""{"a":1.5,"b":{"c":2,"d":"x"},"e":true}""").OrderBy(x => x.Field));
+        Assert.Equal([("a", 1.5m), ("b.c", 2m)], ReadingRollup.Numbers("""{"a":1.5,"b":{"c":2,"d":"x"},"e":true}""").OrderBy(x => x.Field));
 }

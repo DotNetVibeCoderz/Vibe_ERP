@@ -1,0 +1,30 @@
+@inherits ErpPage
+@using BagusErp.Kernel.Security
+@inject IJSRuntime Js
+@inject PasskeyService Keys
+<section class="card pad"><h2>@T("Passkeys")</h2>
+    <p class="quiet">@T("Sign in with your fingerprint, face or security key instead of a password. A passkey counts as two factors.")</p>
+    @foreach (var k in _keys) { <div class="shop-row"><span><b>@k.Name</b><br /><small class="quiet">@T("Added {0}", Ui.Time(k.CreatedAt))@(k.LastUsedAt is { } u ? " · " + T("last used {0}", Ui.Time(u)) : "")</small></span><MudButton Size="Size.Small" Color="Color.Error" OnClick="() => RemoveAsync(k)">@T("Remove")</MudButton></div> }
+    <div class="form" style="margin-top:10px"><MudTextField @bind-Value="_name" Label="@T("Name of the device")" Placeholder="@T("Laptop, phone")" Margin="Margin.Dense" Variant="Variant.Outlined" /></div>
+    <MudButton Variant="Variant.Outlined" OnClick="AddAsync" Disabled="_busy">@T("Add a passkey")</MudButton>
+</section>
+@code {
+    private List<PasskeyInfo> _keys = []; private string? _name; private bool _busy;
+    private string Origin => new Uri(Nav.BaseUri).GetLeftPart(UriPartial.Authority);
+    protected override Task OnInitializedAsync() => Ui.Try(async sp => _keys = await sp.GetRequiredService<PasskeyService>().ListAsync(Ui.Ctx));
+    private async Task AddAsync()
+    {
+        _busy = true;
+        try
+        {
+            var keys = Keys; // a singleton: it opens its own scopes
+            var start = await keys.BeginAddAsync(Ui.Ctx, Origin);
+            string answer;
+            try { answer = await Js.InvokeAsync<string>("bagus.passkeyCreate", start.Options.GetRawText()); }
+            catch (JSException) { Ui.Notify(T("No passkey was made. The browser or the device refused or was cancelled."), Severity.Warning); return; }
+            await Ui.Try(async sp => { await keys.FinishAddAsync(Ui.Ctx, Origin, start.Ticket, System.Text.Json.JsonDocument.Parse(answer).RootElement.Clone(), _name); _keys = await keys.ListAsync(Ui.Ctx); _name = null; }, "Saved");
+        }
+        finally { _busy = false; }
+    }
+    private Task RemoveAsync(PasskeyInfo k) => Ui.Try(async sp => { var keys = sp.GetRequiredService<PasskeyService>(); await keys.RemoveAsync(Ui.Ctx, k.Id); _keys = await keys.ListAsync(Ui.Ctx); });
+}

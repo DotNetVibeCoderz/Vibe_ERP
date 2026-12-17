@@ -32,6 +32,24 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "passkeys",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    UserId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CredentialId = table.Column<string>(type: "TEXT", maxLength: 512, nullable: false),
+                    PublicKey = table.Column<byte[]>(type: "BLOB", nullable: false),
+                    SignCount = table.Column<long>(type: "INTEGER", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 100, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    LastUsedAt = table.Column<DateTime>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_passkeys", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "plugin_migrations",
                 columns: table => new
                 {
@@ -53,9 +71,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     Hour = table.Column<DateTime>(type: "TEXT", nullable: false),
                     Field = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
                     Count = table.Column<int>(type: "INTEGER", nullable: false),
-                    Min = table.Column<double>(type: "REAL", nullable: false),
-                    Max = table.Column<double>(type: "REAL", nullable: false),
-                    Sum = table.Column<double>(type: "REAL", nullable: false),
+                    Min = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Max = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Sum = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
                     TenantId = table.Column<Guid>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
@@ -72,6 +90,17 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "IX_ai_document_chunks_TenantId_RecordId_AttachmentId",
                 table: "ai_document_chunks",
                 columns: new[] { "TenantId", "RecordId", "AttachmentId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_passkeys_CredentialId",
+                table: "passkeys",
+                column: "CredentialId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_passkeys_UserId",
+                table: "passkeys",
+                column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_plugin_migrations_MigrationId",
@@ -91,6 +120,9 @@ namespace BagusErp.Data.Sqlite.Migrations
         {
             migrationBuilder.DropTable(
                 name: "ai_document_chunks");
+
+            migrationBuilder.DropTable(
+                name: "passkeys");
 
             migrationBuilder.DropTable(
                 name: "plugin_migrations");

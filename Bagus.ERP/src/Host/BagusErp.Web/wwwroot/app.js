@@ -41,6 +41,21 @@
     print(frame, framed) { if (framed && frame?.contentWindow) { frame.contentWindow.focus(); frame.contentWindow.print(); } else print(); },
     hotkeys(ref) { this.ref = ref; if (this.bound) return; this.bound = true; addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); this.ref.invokeMethodAsync("OpenPalette"); } }); },
     warehouseDispose() { scene?.dispose(); scene = null; },
+    // Passkeys: WebAuthn wants binary fields, the server speaks base64url.
+    async passkeyCreate(options) {
+      const o = typeof options === "string" ? JSON.parse(options) : options;
+      o.challenge = unurl(o.challenge); o.user.id = unurl(o.user.id); (o.excludeCredentials || []).forEach(c => c.id = unurl(c.id));
+      const c = await navigator.credentials.create({ publicKey: o });
+      return JSON.stringify({ id: c.id, rawId: url(c.rawId), type: c.type, clientExtensionResults: c.getClientExtensionResults(),
+        response: { attestationObject: url(c.response.attestationObject), clientDataJSON: url(c.response.clientDataJSON), transports: c.response.getTransports ? c.response.getTransports() : [] } });
+    },
+    async passkeyGet(options) {
+      const o = typeof options === "string" ? JSON.parse(options) : options;
+      o.challenge = unurl(o.challenge); (o.allowCredentials || []).forEach(c => c.id = unurl(c.id));
+      const c = await navigator.credentials.get({ publicKey: o });
+      return { id: c.id, rawId: url(c.rawId), type: c.type, clientExtensionResults: c.getClientExtensionResults(),
+        response: { authenticatorData: url(c.response.authenticatorData), clientDataJSON: url(c.response.clientDataJSON), signature: url(c.response.signature), userHandle: c.response.userHandle ? url(c.response.userHandle) : null } };
+    },
     warehouseTour(step) { return scene?.tour(step) ?? -1; },
     warehouseVr() { return scene?.vr(); },
     async warehouse(el, data, ref, dark) {
@@ -102,5 +117,18 @@
       return { stops: stops.length, vr };
     }
   };
+  function url(buffer) { return btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function unurl(text) { const b = atob(text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - text.length % 4) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)).buffer; }
+  document.addEventListener("click", async e => {
+    const key = e.target.closest("#passkey-login"); if (!key) return;
+    const error = document.getElementById("passkey-error"); error.hidden = true; error.className = "";
+    try {
+      const start = await (await fetch("/account/passkey/options", { method: "POST" })).json();
+      const answer = await window.bagus.passkeyGet(start.options);
+      const done = await fetch("/account/passkey/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ticket: start.ticket, answer, returnUrl: key.dataset.returnUrl }) });
+      if (!done.ok) throw new Error();
+      location.href = (await done.json()).url;
+    } catch { error.className = "form-error"; error.hidden = false; }
+  });
   document.addEventListener("click", e => { const b = e.target.closest("[data-user]"); if (b) { userName.value = b.dataset.user; password.value = b.dataset.password; password.form.requestSubmit(); } });
 })();

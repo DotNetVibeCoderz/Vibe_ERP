@@ -5,6 +5,7 @@
 <div class="head"><h1>@T("Settings")</h1></div>
 <section class="card pad"><h2>@T("Password")</h2><div class="form"><MudTextField @bind-Value="_current" Label="@T("Current password")" InputType="InputType.Password" Margin="Margin.Dense" Variant="Variant.Outlined" /><MudTextField @bind-Value="_next" Label="@T("New password")" InputType="InputType.Password" Margin="Margin.Dense" Variant="Variant.Outlined" autocomplete="new-password" /></div><MudButton Variant="Variant.Outlined" OnClick="PasswordAsync">@T("Change password")</MudButton></section>
 <MfaCard />
+<PasskeyCard />
 @if (Config["Email:Host"] is { Length: > 0 }) { <section class="card pad"><h2>@T("Email")</h2><MudSwitch T="bool" Value="_mail" ValueChanged="MailAsync" Label="@T("Send me notifications by email")" Color="Color.Primary" /></section> }
 @if (Ui.Can("platform.settings.update"))
 {

@@ -32,6 +32,24 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "passkeys",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    UserId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CredentialId = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: false),
+                    PublicKey = table.Column<byte[]>(type: "varbinary(max)", nullable: false),
+                    SignCount = table.Column<long>(type: "bigint", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    LastUsedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_passkeys", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "plugin_migrations",
                 columns: table => new
                 {
@@ -53,9 +71,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     Hour = table.Column<DateTime>(type: "datetime2", nullable: false),
                     Field = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
                     Count = table.Column<int>(type: "int", nullable: false),
-                    Min = table.Column<double>(type: "float", nullable: false),
-                    Max = table.Column<double>(type: "float", nullable: false),
-                    Sum = table.Column<double>(type: "float", nullable: false),
+                    Min = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    Max = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    Sum = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
                     TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false)
                 },
                 constraints: table =>
@@ -72,6 +90,17 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "IX_ai_document_chunks_TenantId_RecordId_AttachmentId",
                 table: "ai_document_chunks",
                 columns: new[] { "TenantId", "RecordId", "AttachmentId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_passkeys_CredentialId",
+                table: "passkeys",
+                column: "CredentialId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_passkeys_UserId",
+                table: "passkeys",
+                column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_plugin_migrations_MigrationId",
@@ -91,6 +120,9 @@ namespace BagusErp.Data.SqlServer.Migrations
         {
             migrationBuilder.DropTable(
                 name: "ai_document_chunks");
+
+            migrationBuilder.DropTable(
+                name: "passkeys");
 
             migrationBuilder.DropTable(
                 name: "plugin_migrations");

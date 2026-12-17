@@ -39,6 +39,7 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options, ModuleC
     protected override void OnModelCreating(ModelBuilder m)
     {
         m.Entity<Tenant>(b => { b.ToTable("tenants"); b.HasIndex(x => x.Code).IsUnique(); });
+        m.Entity<BagusErp.Kernel.Security.Passkey>(b => { b.ToTable("passkeys"); b.HasIndex(x => x.CredentialId).IsUnique(); b.HasIndex(x => x.UserId); });
         m.Entity<BagusErp.Kernel.Plugins.PluginMigrationRecord>(b => { b.ToTable("plugin_migrations"); b.HasIndex(x => x.MigrationId).IsUnique(); });
         m.Entity<User>(b => { b.ToTable("users"); b.HasIndex(x => x.UserName).IsUnique(); b.HasIndex(x => x.ExternalId).IsUnique(); });
         m.Entity<Role>(b => { b.ToTable("roles"); b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique(); });

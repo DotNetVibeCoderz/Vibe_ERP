@@ -57,12 +57,13 @@ public sealed class ServiceVisitHandler(ErpDbContext db) : DocumentHandler<Servi
     }
 }
 
-public sealed class ServiceQueries(ErpDbContext db)
+public sealed class ServiceQueries(ErpDbContext db, ErpContext ctx)
 {
     /// <summary>Tickets opened in the period, and how many were answered and solved in time.</summary>
     public async Task<TableModel> LevelsAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
-        DateTime a = from.ToDateTime(default), b = to.AddDays(1).ToDateTime(default);
+        // The days are the company's days; the times are stored in UTC.
+        DateTime a = ErpClock.ToUtc(from.ToDateTime(default), ctx.TimeZone), b = ErpClock.ToUtc(to.AddDays(1).ToDateTime(default), ctx.TimeZone);
         var tickets = await db.Set<Ticket>().AsNoTracking().Where(t => t.CreatedAt >= a && t.CreatedAt < b).ToListAsync(ct);
         var now = DateTime.UtcNow;
         static decimal Pct(int part, int all) => all == 0 ? 0 : Math.Round(100m * part / all, 1);

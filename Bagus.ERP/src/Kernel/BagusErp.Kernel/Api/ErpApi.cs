@@ -112,6 +112,12 @@ public static class ErpApi
         api.MapGet("/sign/{token}", (SignaturePages p, string token, HttpContext http, CancellationToken ct) => p.PageAsync(token, http, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
         api.MapPost("/sign/{token}", (SignaturePages p, string token, HttpContext http, CancellationToken ct) => p.SubmitAsync(token, http, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
         api.MapOData();
+        var keys = api.MapGroup("/me/passkeys").WithTags("Passkeys");
+        static string Origin(HttpRequest r) => $"{r.Scheme}://{r.Host}";
+        keys.MapGet("", (PasskeyService s, ErpContext ctx, CancellationToken ct) => s.ListAsync(ctx, ct)).WithSummary("Your passkeys");
+        keys.MapPost("/options", (PasskeyService s, ErpContext ctx, HttpRequest r, CancellationToken ct) => s.BeginAddAsync(ctx, Origin(r), ct)).WithSummary("Options for adding a passkey");
+        keys.MapPost("", (PasskeyService s, ErpContext ctx, HttpRequest r, NewPasskey body, CancellationToken ct) => s.FinishAddAsync(ctx, Origin(r), body.Ticket, body.Answer, body.Name, ct)).WithSummary("Save a new passkey");
+        keys.MapDelete("/{id:guid}", async (PasskeyService s, ErpContext ctx, Guid id, CancellationToken ct) => { await s.RemoveAsync(ctx, id, ct); return Results.NoContent(); }).WithSummary("Remove a passkey");
         api.MapGet("/knowledge", (KnowledgeService s, string? q, CancellationToken ct) => s.SearchAsync(q, false, ct)).WithTags("Knowledge base").WithSummary("Search published articles");
         api.MapGet("/approvals", (DocumentService s, CancellationToken ct) => s.MyApprovalsAsync(ct)).WithTags("Approvals").WithSummary("Documents waiting for the caller");
 

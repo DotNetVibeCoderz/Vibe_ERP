@@ -130,12 +130,13 @@ public sealed class MarketingPages(ErpScopeFactory scopes, Unsubscribe unsubscri
     }
 }
 
-public sealed class SurveyQueries(ErpDbContext db)
+public sealed class SurveyQueries(ErpDbContext db, ErpContext ctx)
 {
     /// <summary>Per question of each survey: answers, the average of ratings, and the most given option.</summary>
     public async Task<TableModel> ResultsAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
-        DateTime a = from.ToDateTime(default), b = to.AddDays(1).ToDateTime(default);
+        // The days are the company's days; the times are stored in UTC.
+        DateTime a = ErpClock.ToUtc(from.ToDateTime(default), ctx.TimeZone), b = ErpClock.ToUtc(to.AddDays(1).ToDateTime(default), ctx.TimeZone);
         var responses = await db.Set<SurveyResponse>().AsNoTracking().Where(r => r.At >= a && r.At < b).ToListAsync(ct);
         var ids = responses.Select(r => r.SurveyId).Distinct().ToArray();
         var surveys = await db.Set<Survey>().AsNoTracking().Where(s => ids.Contains(s.Id)).ToListAsync(ct);
