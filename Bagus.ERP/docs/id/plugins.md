@@ -64,3 +64,22 @@ Plugin berjalan dengan seluruh hak host. Di luar lingkungan pengembangan, host h
 ```
 
 Pesan galat saat mulai menampilkan hash-nya. Periksa pluginnya sebelum Anda daftarkan. Daftar ini melindungi dari berkas yang ditukar, bukan dari plugin yang memang berbahaya.
+
+## Memperbarui plugin
+
+Versi baru boleh menambah tipe catatan dan field: tabel dan kolom yang belum ada dibuat saat mulai, dengan nilai kosong untuk baris yang sudah ada. Tidak ada yang dihapus atau diubah tipenya. Untuk hal lain, seperti mengisi field baru atau memindahkan data, daftarkan langkah:
+
+```csharp
+public sealed class FillTiers : IPluginMigration
+{
+    public string Id => "loyalty-0002-fill-tiers";   // berurutan, jangan diubah setelah dirilis
+    public async Task UpAsync(PluginMigrationContext c, CancellationToken ct) { /* c.Db, c.Provider, c.Services */ }
+}
+services.AddPluginMigration<FillTiers>();
+```
+
+Langkah berjalan sekali, menurut urutan id, masing-masing dalam transaksi, setelah perusahaan pertama ada. Langkah yang gagal menghentikan start dan tidak menyimpan apa pun dari dirinya.
+
+## Katalog
+
+**Development > Katalog plugin** menampilkan plugin dari `Plugins:Catalog`, bawaannya `plugins.json` dari rilis terbaru, beserta keadaannya di sini. **Pasang** mengunduh zip, mencocokkan hash-nya dengan katalog, lalu menyiapkannya untuk start berikutnya. Aturannya sama dengan unggahan: `Plugins:AllowUpload` harus aktif, dan di luar development hash pustakanya harus ada di `Plugins:Trusted`; katalog menampilkan hash itu. Entri katalog berisi `name`, `version`, `description`, `author`, `license`, `url`, `zipSha256`, dan `dllSha256`.

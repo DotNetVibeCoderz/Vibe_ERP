@@ -32,6 +32,14 @@ Pasang Nginx, Caddy, atau Apache di depannya untuk HTTPS. Proxy harus meneruskan
 
 Pasang .NET 10 Hosting Bundle, publish web-nya, lalu arahkan situs ke folder hasilnya. Aktifkan fitur WebSocket. Atur application pool ke *No Managed Code*, start mode *AlwaysRunning*, dan idle time-out `0` supaya pekerjaan latar terus berjalan. Beri akun pool akses tulis ke `App_Data`.
 
+## Pengembangan dengan Aspire
+
+`dotnet run --project src/Host/BagusErp.AppHost` menjalankan PostgreSQL dan Redis dalam container, host web, dan worker, dengan satu dasbor untuk log, trace, dan metrik. Perlu Docker atau Podman dan ditujukan untuk pengembangan; `Demo=false` mulai tanpa data contoh.
+
+## Situs dokumentasi
+
+`dotnet tool restore` lalu `dotnet docfx docs/docfx.json` membangun kedua bahasa dokumentasi ini ke `artifacts/docs-site`, lengkap dengan pencarian.
+
 ## Kubernetes
 
 ```bash

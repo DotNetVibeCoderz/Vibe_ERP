@@ -32,6 +32,14 @@ Put Nginx, Caddy or Apache in front for HTTPS. It must forward WebSockets and th
 
 Install the .NET 10 Hosting Bundle, publish the web host, and point a site at the folder. Enable the WebSocket feature, set the application pool to *No Managed Code*, start mode *AlwaysRunning* and idle time-out `0`, so background work keeps running. Give the pool's account write access to `App_Data`.
 
+## Development with Aspire
+
+`dotnet run --project src/Host/BagusErp.AppHost` starts PostgreSQL and Redis in containers, the web host and the worker, with one dashboard for logs, traces and metrics. It needs Docker or Podman and is meant for development; `Demo=false` starts without sample data.
+
+## Documentation site
+
+`dotnet tool restore` and `dotnet docfx docs/docfx.json` build both languages of this documentation into `artifacts/docs-site`, with search.
+
 ## Kubernetes
 
 ```bash

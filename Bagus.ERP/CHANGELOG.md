@@ -2,6 +2,38 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com), versions follow [Semantic Versioning](https://semver.org).
 
+## [1.0.0] - 2026-12-18
+
+### Added
+- Questions about articles and stored documents with the sources named, and supplier invoices read into a checked draft (AI).
+- An OData v4 feed for Power BI, Excel and other BI tools, signed in with Basic and an API client.
+- Passkeys for signing in without a password.
+- Bagus ERP Desktop for Windows, macOS and Linux: the warehouse in 3D with ThreeNet and live stock.
+- A walk through the aisles of the 3D warehouse, and VR in browsers with a headset.
+- Plugin updates: new tables and columns are created, and ordered steps run once. A plugin catalogue with checked downloads; the release carries the sample plugin and `plugins.json`.
+- Google Cloud Storage for files.
+- Sensor readings summed up per hour, with an hourly history and retention of raw readings.
+- Right-to-left layout for languages added in `Localization:Cultures`.
+- An Aspire app host for development and the documentation as a DocFX site.
+- The reorder lab, which compares Q-learning with the reorder point (the reorder point wins).
+
+### Fixed
+- The notifications and user menus in the header did not open.
+- Input buttons (calendar, choices) had no name for screen readers; an automated WCAG 2.1 AA check of 20 pages finds nothing now.
+- The service level and survey reports counted days in UTC instead of the company's days.
+- The local workflow designer could pick a port that another connection held.
+
+### Not done
+- MySQL and Oracle: their EF Core 10 providers are not under a permissive licence.
+- Reinforcement learning for reorder points: it lost against the reorder point in every simulated demand pattern.
+
+### Upgrade
+- Migrations run at start. New tables: `passkeys`, `plugin_migrations`, `ai_document_chunks`, `reading_hours`.
+- Raw sensor readings older than 30 days are deleted after they are summed up; set `Iot:KeepRawDays` to 0 to keep them.
+- Opening the plugin catalogue calls the address in `Plugins:Catalog` (by default GitHub). Installing from it still needs `Plugins:AllowUpload` and, outside development, `Plugins:Trusted`.
+- Behind a proxy that changes the host, set `Passkeys:Domain`.
+- Style sheets use logical properties (`margin-inline-start` instead of `margin-left`); custom CSS that overrides them may need the same names.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added

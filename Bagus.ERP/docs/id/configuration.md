@@ -68,6 +68,11 @@ Storage__S3__ServiceUrl=https://minio.example.com   # hanya untuk server yang ko
 Storage__S3__AccessKey=...                          # kosongkan untuk memakai peran mesin
 Storage__S3__SecretKey=...
 
+# Google Cloud Storage
+Storage__Provider=Gcs
+Storage__Gcs__Bucket=bagus
+Storage__Gcs__CredentialsFile=/secrets/service-account.json   # kosongkan untuk memakai service account mesin
+
 # Azure Blob
 Storage__Provider=Azure
 Storage__Azure__ConnectionString=...
@@ -126,6 +131,18 @@ Pertanyaan dan angka yang diperlukan untuk menjawabnya dikirim ke layanan yang A
 ## IoT
 
 Isi `Iot:Mqtt:Host` untuk berlangganan `bagus/telemetry/{kode perangkat}`; pesan JSON-nya memuat kunci perangkat di `key`. Perangkat juga bisa mengirim lewat HTTP ke `/api/v1/iot/telemetry/{kode}` dengan header `X-Device-Key`. Buat perangkat, kunci, dan batas alarmnya di **Internet of things > Perangkat IoT**. Nilai di luar batas akan membuka tiket.
+
+## Bahasa lain
+
+`Localization__Cultures__0=ar-SA` menambah bahasa. Teksnya berasal dari modul atau plugin dengan `i18n/ar.json`; teks yang belum ada tampil dalam bahasa Inggris. Bahasa kanan-ke-kiri mendapat tata letak cermin. Tanggal tetap memakai kalender Masehi.
+
+## Passkey
+
+Passkey terikat pada alamat yang dipakai orang. Di belakang proxy yang mengubah host, isi `Passkeys__Domain` dengan nama host publik (misalnya `erp.example.com`).
+
+## Riwayat sensor
+
+Bacaan dirangkum per jam dan perangkat, lalu bacaan mentah yang lebih tua dari `Iot__KeepRawDays` (30) dihapus. Isi 0 untuk menyimpan semuanya.
 
 ## Pengingat dan tautan pembayaran
 

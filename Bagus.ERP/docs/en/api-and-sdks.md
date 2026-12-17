@@ -133,6 +133,14 @@ bagus ask "Which customers are overdue?"
 
 `--json` prints JSON for scripts. The exit code is 1 when something fails.
 
+## OData for BI tools
+
+Power BI, Excel and other tools read every type you may read at `/api/v1/odata` (OData v4, read only). Make an API client with read permissions and sign in with **Basic**: its client id and secret. `$select`, `$filter` (eq, ne, gt, ge, lt, le, contains, startswith, joined by `and`), `$orderby` on one field, `$top`, `$skip` and `$count` work; pages hold 1000 rows with a next link. Type names use underscores: `sales_invoices`.
+
+## Passkeys
+
+`POST /api/v1/me/passkeys/options` starts adding a passkey and `POST /api/v1/me/passkeys` saves the answer of the authenticator; `GET` lists and `DELETE /api/v1/me/passkeys/{id}` removes. Signing in with one uses `/account/passkey/options` and `/account/passkey/login`.
+
 ## Webhooks
 
 A delivery is a POST with this body:

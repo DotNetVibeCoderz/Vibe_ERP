@@ -68,6 +68,11 @@ Storage__S3__ServiceUrl=https://minio.example.com   # only for compatible server
 Storage__S3__AccessKey=...                          # leave out to use the machine's role
 Storage__S3__SecretKey=...
 
+# Google Cloud Storage
+Storage__Provider=Gcs
+Storage__Gcs__Bucket=bagus
+Storage__Gcs__CredentialsFile=/secrets/service-account.json   # leave out to use the machine's service account
+
 # Azure Blob
 Storage__Provider=Azure
 Storage__Azure__ConnectionString=...
@@ -126,6 +131,18 @@ Questions and the figures needed to answer them go to the service you configure.
 ## IoT
 
 Set `Iot:Mqtt:Host` to subscribe to `bagus/telemetry/{device code}`; the JSON message carries the device key in `key`. Devices can also send over HTTP to `/api/v1/iot/telemetry/{code}` with the header `X-Device-Key`. Create devices, their keys and alarm limits under **Internet of things > IoT devices**. A value outside the limits opens a ticket.
+
+## More languages
+
+`Localization__Cultures__0=ar-SA` adds a language. Its texts come from a module or plugin with `i18n/ar.json`; missing texts show in English. Right-to-left languages get a mirrored layout. Dates stay in the Gregorian calendar.
+
+## Passkeys
+
+Passkeys belong to the address people use. Behind a proxy that changes the host, set `Passkeys__Domain` to the public host name (for example `erp.example.com`).
+
+## Sensor history
+
+Readings are summed up per hour and device, and raw readings older than `Iot__KeepRawDays` (30) are removed after that. Set 0 to keep them all.
 
 ## Payment reminders and payment links
 

@@ -1,6 +1,6 @@
 # Progress · Perkembangan
 
-Last update · Pembaruan terakhir: 2026-12-17. Version 0.8.0.
+Last update · Pembaruan terakhir: 2026-12-18. Version 1.0.0.
 
 Add a row to the log at the bottom when work lands, and move items between the tables. Tambahkan baris log saat pekerjaan selesai.
 
@@ -23,14 +23,15 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Finance and sales (0.5) | Cost centers, recurring documents, deferrals, instalments, reminders, payment links, bank rules, loans, expense claims, promotions, contracts, bundles, territories, targets, cashier shifts | One test class each (`DimensionTests` … `ShiftTests`); every new form opened in the browser |
 | Supply chain (0.6) | Batches and expiry, units, variants, reservations, pick and put-away lists, quotation comparison, by-products, disassembly, maintenance, non-conformances | `BatchTests` … `ByProductTests` |
 | People and service (0.7) | Payroll extras, recruitment to exit, appraisals, training, self-service, service levels, appointments, visits, warranties, vehicles, rentals, signatures | `PayTests` … `SignatureTests` (signing over HTTP); browser check of signing, My page and all new forms |
+| Platform (1.0) | OData, passkeys, plugin updates and catalogue, hourly sensor history, Google Cloud Storage, right-to-left layout | `ODataTests` over HTTP with Basic; passkeys added and used in Chromium's virtual authenticator; `PluginMigrationTests`, `PluginCatalogTests`, `IotHistoryTests`; GCS against an emulator; an automated WCAG 2.1 AA check (axe) of 20 pages finds nothing |
 | Outside the company (0.8) | Portal, web shop, campaigns, unsubscribe, surveys, WhatsApp, documents, knowledge base | `PortalTests` (a partner sees nothing of another), `MarketingTests`, `SurveyTests` over HTTP; browser check as the demo user `pelanggan` |
 | Print templates, PDF, views, calendar | Values cannot carry markup, endless templates stop | `PresentationTests`, browser test |
 | Manufacturing | BOM, routing, work orders, MRP, quality | Flow tests |
 | HR, CRM | Attendance, leave, payroll with PPh 21 and BPJS; leads, projects, timesheets, tickets | Unit and flow tests |
 | Import and export | Excel and CSV for every master type; dashboards and reports to PDF and Excel | Test over every type |
 | Cache | None, Hybrid, Fusion, each with and without Redis protocol | Tests with an embedded Garnet server |
-| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 287 tests, 280 passed, 7 skipped (they need outside services) |
-| AI | Assistant with tools, permission limits, draft only after confirmation | 3 live tests against gpt-5-mini |
+| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 299 tests, 290 passed, 9 skipped (they need outside services or a model key) |
+| AI | Assistant with tools, permission limits, draft only after confirmation; questions about documents; reading supplier invoices | 4 live tests against gpt-5-mini; a live run found Indonesian prices read as decimals, now fixed |
 | API | REST, gRPC, SignalR, webhooks, idempotency, CSRF guard | Host tests |
 | IoT | HTTP and MQTT, alarm opens a ticket | Test with a real MQTT broker in process |
 | Plugins | Loading, tables, events, refusal of unknown files | Host tests, template tried end to end |
@@ -50,25 +51,30 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Helm chart | `helm lint` and render only |
 | Electronic signatures | Not a certified signature (PSrE); nobody checked them against legal requirements |
 | Payment providers (QRIS, virtual account, cards) | Only the signed confirmation of Bagus ERP itself; no provider is included or tested |
+| Desktop application | Tried on Windows with the demo server; macOS and Linux only built |
+| VR in the 3D warehouse | No headset was tried; the walk through the aisles was |
+| Aspire app host | Built, not run (no Docker on the build machine) |
+| Google Cloud Storage | Against an emulator only; signed links need a real bucket and were not tried |
+| OData | Tested over HTTP; Power BI and Excel were not tried |
+| Passkeys | Chromium's virtual authenticator only; no phone or security key was tried |
+| Right-to-left | Layout checked in Arabic without translations |
+| Accessibility | Automated check only (axe, WCAG 2.1 AA); no manual audit or screen reader test |
 | WhatsApp | Tested against a fake server shaped like the Cloud API; never sent through Meta |
 | E-mail campaigns | Tested with a fake mail sender; no bounce handling, and a large list goes out in one posting |
 | Payment reminders | Tested with a fake mail sender; the wording has not been checked with customers |
 | Offline till on real tablets and receipt printers | Only Chromium on Windows was tried |
 | Performance | 300 simulated people meet the targets, but on one laptop that also ran the database and the load, with a small database and over REST. Screens hold a live connection each; 300 open browsers were not tried |
-| Accessibility | Keyboard and contrast considered, no WCAG audit |
 
 ## Not built · Belum dibuat
 
 From `solution-design.md` or the brief · Dari desain atau brief:
 
-- Passkeys; attribute-based rules beyond company, branch, field and amount
-- MySQL and Oracle, Google Cloud Storage, OData
-- Offline use beyond the till, right-to-left layout
+- Attribute-based rules beyond company, branch, field and amount
+- MySQL and Oracle: not planned, see [the decisions](docs/en/architecture.md#decisions)
+- Offline use beyond the till
 - Accounting dimensions beyond cost centers, bank-specific payment files, payment providers, restaurant tables, loyalty in the core
 - Average rates and a translation reserve in consolidation; public holidays in the production schedule; PDF files from own print templates (they print through the browser)
-- Document search with RAG, reinforcement learning, time-series database, WebXR
-- Desktop application with ThreeNet. 3D exists on the web only, with Three.js
-- Aspire app host, DocFX site
+- A separate time-series database: readings are summed up per hour instead; reinforcement learning lost in the reorder lab
 - Rust: not needed so far, see [the decisions](docs/en/architecture.md#decisions)
 
 ### Custom Development Support · Dukungan pengembangan kustom (0.3)
@@ -101,12 +107,13 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 
 ## Published · Sudah diterbitkan
 
-NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.8.0). From 0.6.0 the Python client is on [PyPI](https://pypi.org/project/bagus-erp/) and the JavaScript client on [npm](https://www.npmjs.com/package/bagus-erp), both as `bagus-erp`. The Java client is on [Maven Central](https://central.sonatype.com/artifact/com.gravicode/bagus-erp) as `com.gravicode:bagus-erp` from 0.6.0. Not on a container registry.
+NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v1.0.0). From 0.6.0 the Python client is on [PyPI](https://pypi.org/project/bagus-erp/) and the JavaScript client on [npm](https://www.npmjs.com/package/bagus-erp), both as `bagus-erp`. The Java client is on [Maven Central](https://central.sonatype.com/artifact/com.gravicode/bagus-erp) as `com.gravicode:bagus-erp` from 0.6.0. Not on a container registry.
 
 ## Log
 
 | Date | Change |
 | --- | --- |
+| 2026-12-18 | 1.0.0: platform. The audit found that the header menus never opened, a live model read Indonesian prices wrongly, and two reports counted UTC days; all fixed. The run of CI at midnight WIB showed date-based tests that use two different todays |
 | 2026-12-17 | 0.8.0: outside the company. The portal is checked as a partner: their own documents only, 404 for another partner, 403 for the inside API |
 | 2026-12-17 | 0.7.0: people and service. A new test file had overwritten the storage and mail tests with the same name; the count of tests showed it and they are back |
 | 2026-12-17 | 0.6.0: supply chain and maintenance. The desktop gallery test hung on CI runners while capturing a frame; it now captures only when pictures are asked for |

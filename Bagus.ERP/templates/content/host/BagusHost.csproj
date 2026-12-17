@@ -5,6 +5,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="BagusErp.Hosting" Version="0.8.0" />
+    <PackageReference Include="BagusErp.Hosting" Version="1.0.0" />
   </ItemGroup>
 </Project>

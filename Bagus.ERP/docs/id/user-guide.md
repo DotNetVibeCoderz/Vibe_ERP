@@ -146,6 +146,20 @@ Kasir membuka sif dengan uang di laci. Penjualan di kasir dihitung untuk sif ter
 - **Dokumen** menyimpan kontrak, sertifikat, dan prosedur dengan folder, tag, mitra, dan masa berlaku; berkasnya adalah lampiran data itu, yang terbaru di atas.
 - **Basis pengetahuan** (Administrasi): artikel dengan tanda sederhana (`#` judul, `-` daftar, `**tebal**`). Artikel yang terbit bisa dicari staf; artikel untuk pelanggan ditujukan bagi portal.
 
+## Dokumen dan AI
+
+- **Tanya dokumen** (Kecerdasan buatan) menjawab pertanyaan dari artikel yang terbit dan dari berkas PDF serta teks dokumen yang disimpan. Bagian yang dipakai disebutkan; jawaban hanya berasal dari data yang boleh Anda baca. Bila model belum diatur, halaman memberitahukannya.
+- **Baca faktur** membaca faktur pemasok (PDF berisi teks, atau foto) menjadi draf faktur pembelian. Pemasok dicari menurut NPWP atau nama, barang menurut kode atau nama. Periksa peringatannya, pilih yang tidak ditemukan, lalu **Buat draf**. Harga yang ditulis cara Indonesia (18.500) dibaca dengan benar.
+
+## Masuk dengan passkey
+
+Di **Pengaturan > Passkey**, tambahkan passkey: ponsel, laptop, atau kunci keamanan meminta sidik jari, wajah, atau PIN. Sesudahnya **Masuk dengan passkey** di halaman login tidak butuh kata sandi. Passkey dihitung sebagai dua faktor. Hapus passkey di sana bila perangkat hilang.
+
+## Gudang 3D dan desktop
+
+- Di **Gudang 3D**, tombol panah menelusuri lorong setinggi mata. Di browser dengan headset VR, **Masuk VR** menampilkan gudang di sekitar Anda; pelatuk berpindah ke lorong berikutnya.
+- **Bagus ERP Desktop** (Windows, macOS, Linux, dari rilis) masuk ke server dan menampilkan rak dalam 3D dengan stok terkini. Klik lokasi rak atau barisnya untuk melihat barangnya. Untuk layar di gudang, aplikasi bisa masuk sendiri (`BAGUS_URL`, `BAGUS_USER`, `BAGUS_PASSWORD`).
+
 ## Dasbor dan laporan
 
 - Dasbor bisa diekspor ke **PDF** atau **Excel** untuk periode yang sedang tampil. Ikon tabel kecil pada grafik menampilkan angkanya.

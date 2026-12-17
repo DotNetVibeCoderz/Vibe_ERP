@@ -121,10 +121,12 @@ Not planned · Tidak direncanakan: website builder, blog, forum, e-learning, tel
 
 ## 1.0 Platform
 
-- ⬜ MySQL and Oracle providers · Penyedia MySQL dan Oracle
-- ⬜ Plugin migrations and a plugin catalogue · Migrasi plugin dan katalog plugin
-- ⬜ Document questions (RAG), reading purchase invoices · Tanya dokumen (RAG), membaca faktur pembelian
-- ⬜ OData or read views for BI tools · OData atau view baca untuk alat BI
-- ⬜ Desktop application with 3D · Aplikasi desktop dengan 3D
-- ⬜ Reinforcement learning for reorder points, only after it beats the simple method in simulation · RL untuk titik pesan ulang, hanya bila mengalahkan metode sederhana di simulasi
-- ⬜ WebXR warehouse tour · Tur gudang WebXR
+- ❌ MySQL and Oracle providers: not built, their EF Core 10 providers are GPL or Oracle terms · Penyedia MySQL dan Oracle: tidak dibuat, penyedia EF Core 10-nya GPL atau ketentuan Oracle
+- ✅ Plugin migrations and a plugin catalogue · Migrasi plugin dan katalog plugin
+- ✅ Document questions (RAG), reading purchase invoices · Tanya dokumen (RAG), membaca faktur pembelian
+- ✅ OData or read views for BI tools · OData atau view baca untuk alat BI
+- ✅ Desktop application with 3D · Aplikasi desktop dengan 3D
+- ✅ Reinforcement learning for reorder points, only after it beats the simple method in simulation: tried, it lost, the formula stays · RL untuk titik pesan ulang, hanya bila mengalahkan metode sederhana di simulasi: dicoba, kalah, rumus tetap dipakai
+- ✅ WebXR warehouse tour · Tur gudang WebXR
+
+Also in 1.0 · Juga di 1.0: passkeys, right-to-left layout, Google Cloud Storage, hourly sensor history, an Aspire app host, a DocFX site, an automated WCAG 2.1 AA check · passkey, tata letak kanan-ke-kiri, Google Cloud Storage, riwayat sensor per jam, host Aspire, situs DocFX, pemeriksaan WCAG 2.1 AA otomatis.

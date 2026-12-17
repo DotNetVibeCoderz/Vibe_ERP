@@ -84,6 +84,11 @@ Where the build differs from [solution-design.md](https://github.com/DotNetVibeC
 | A signature stores a hash of the document as the signer saw it | Proves what was signed without keeping a copy; a changed document cannot be signed with an old link |
 | The portal is a service in the composition layer | It reads several modules for one partner; the modules stay unaware of it, and its queries never leave that partner |
 | Survey and unsubscribe pages are public with a token | People outside answer without an account; an unsubscribe link is signed so nobody can take someone else off the list |
+| No MySQL or Oracle provider | The only EF Core 10 providers are GPL-2.0 (MySQL) or under Oracle's own terms; Pomelo (MIT) stops at EF Core 9. Bagus ERP uses permissive licences only |
+| Reorder points stay a formula | In the reorder lab (`tools/BagusErp.ReorderLab`) tabular Q-learning cost 43-72% more than the reorder point with safety stock in all four demand patterns, with lower fill rates |
+| Sensor history is summed up per hour in the same database | Keeps tables small and works on every provider; TimescaleDB would need the time in the primary key of the readings |
+| Document questions find pieces by their words (BM25) | No embedding service is needed and every database works; the model answers only from the pieces found, which the user may read |
+| Passkeys through Fido2NetLib | WebAuthn verification is easy to get wrong; a maintained library (MIT) does it. Options travel sealed with the answer, so no state is kept |
 | No Rust | Nothing measured needed it. EF Core and the database take most of the time |
 
 ## Tests

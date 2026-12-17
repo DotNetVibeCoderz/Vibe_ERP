@@ -64,3 +64,22 @@ A plugin runs with all the rights of the host. Outside development the host star
 ```
 
 The start-up error shows the hash. Review the plugin before you add it. The list protects against swapped files, not against a plugin that is itself harmful.
+
+## Updating a plugin
+
+A new version may add record types and fields: missing tables and columns are created at start, with an empty value for rows that exist. Nothing is dropped or changed in type. For anything else, such as filling a new field or moving data, register a step:
+
+```csharp
+public sealed class FillTiers : IPluginMigration
+{
+    public string Id => "loyalty-0002-fill-tiers";   // ordered, never changed once released
+    public async Task UpAsync(PluginMigrationContext c, CancellationToken ct) { /* c.Db, c.Provider, c.Services */ }
+}
+services.AddPluginMigration<FillTiers>();
+```
+
+Steps run once, in the order of their ids, each in a transaction, after the first company exists. A failing step stops the start and keeps nothing of itself.
+
+## Catalogue
+
+**Development > Plugin catalogue** shows the plugins of `Plugins:Catalog`, by default the `plugins.json` of the latest release, with their state here. **Install** downloads the zip, checks its hash against the catalogue and stages it for the next start. The same rules as uploads apply: `Plugins:AllowUpload` must be on, and outside development the library's hash must be in `Plugins:Trusted`; the catalogue shows that hash. A catalogue entry has `name`, `version`, `description`, `author`, `license`, `url`, `zipSha256` and `dllSha256`.

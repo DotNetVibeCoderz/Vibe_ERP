@@ -2,4 +2,4 @@ module bagusapp
 
 go 1.23
 
-require github.com/DotNetVibeCoderz/Vibe_ERP/Bagus.ERP/sdk/go v0.8.0
+require github.com/DotNetVibeCoderz/Vibe_ERP/Bagus.ERP/sdk/go v1.0.0

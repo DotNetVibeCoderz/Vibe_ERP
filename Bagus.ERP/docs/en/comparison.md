@@ -96,7 +96,13 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | IoT | ✅ | ? | ✅ | HTTP and MQTT |
 | 3D warehouse | ? | ? | ✅ |  |
 | REST, gRPC, live updates, webhooks, SDKs in five languages | 🔶 | 🔶 | ✅ |  |
-| Marketplace of add-ons | ✅ | ✅ | ⬜ | 1.0: plugin catalogue |
+| Marketplace of add-ons | ✅ | ✅ | 🔶 | A plugin catalogue with checked downloads; no store with payments |
+| BI tools (OData, read views) | 🔶 | 🔶 | ✅ | OData v4 feed, read only |
+| Questions about documents, reading supplier invoices | 🔶 | ? | ✅ | With an AI model of your choice |
+| Passkeys | ✅ | ? | ✅ | |
+| Right-to-left languages | ✅ | ✅ | 🔶 | Layout ready; no right-to-left translation included |
+| Desktop application | ⬜ | ⬜ | 🔶 | The warehouse in 3D; the rest of the work stays in the browser |
+| MySQL, Oracle | ⬜ | 🔶 | ⬜ | Not planned: their EF Core 10 providers are not under a permissive licence |
 | Country packs | ✅ | ✅ | 🔶 | Indonesia only |
 ## Sources and limits
 

@@ -133,6 +133,14 @@ bagus ask "Pelanggan mana yang menunggak?"
 
 `--json` mencetak JSON untuk skrip. Kode keluarnya 1 bila ada yang gagal.
 
+## OData untuk alat BI
+
+Power BI, Excel, dan alat lain membaca setiap tipe yang boleh Anda baca di `/api/v1/odata` (OData v4, hanya baca). Buat klien API dengan izin baca lalu masuk dengan **Basic**: client id dan secret-nya. `$select`, `$filter` (eq, ne, gt, ge, lt, le, contains, startswith, digabung dengan `and`), `$orderby` pada satu field, `$top`, `$skip`, dan `$count` bisa dipakai; satu halaman berisi 1000 baris dengan tautan berikutnya. Nama tipe memakai garis bawah: `sales_invoices`.
+
+## Passkey
+
+`POST /api/v1/me/passkeys/options` memulai penambahan passkey dan `POST /api/v1/me/passkeys` menyimpan jawaban authenticator; `GET` menampilkan daftar dan `DELETE /api/v1/me/passkeys/{id}` menghapus. Masuk dengan passkey memakai `/account/passkey/options` dan `/account/passkey/login`.
+
 ## Webhook
 
 Satu pengiriman berupa POST dengan isi:

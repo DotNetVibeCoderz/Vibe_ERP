@@ -214,7 +214,7 @@ public sealed record AskRequest(ChatTurn[] Turns);
 
 public sealed class AiModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("ai", "Artificial intelligence", "0.8.0", "finance", "inventory", "sales") { Icon = "AutoAwesome", Order = 90 };
+    public ModuleManifest Manifest { get; } = new("ai", "Artificial intelligence", "1.0.0", "finance", "inventory", "sales") { Icon = "AutoAwesome", Order = 90 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {

@@ -146,6 +146,20 @@ A **cash advance** gives an employee money for costs to come. An **expense claim
 - **Documents** keep contracts, certificates and procedures with folder, tags, partner and expiry; the files are attachments of the record, the newest first.
 - **Knowledge base** (Administration): articles with simple marks (`#` heading, `-` list, `**bold**`). Published articles can be searched by staff; those for customers are meant for the portal.
 
+## Documents and AI
+
+- **Ask the documents** (Artificial intelligence) answers questions from published articles and from the PDF and text files of stored documents. It names the pieces it used; you only get answers from records you may read. Without a model configured the page tells you so.
+- **Read an invoice** reads a supplier's invoice (a PDF with text, or a photo) into a draft purchase invoice. The supplier is found by tax number or name, the items by code or name. Check the warnings, choose what was not found, then **Create draft**. Prices written the Indonesian way (18.500) are read correctly.
+
+## Signing in with a passkey
+
+In **Settings > Passkeys**, add a passkey: your phone, laptop or security key asks for a fingerprint, face or PIN. Afterwards **Sign in with a passkey** on the login page needs no password. A passkey counts as two factors. Remove a passkey there when a device is lost.
+
+## Warehouse in 3D and on the desktop
+
+- On **3D warehouse**, the arrows walk the aisles at eye height. In a browser with a VR headset, **Enter VR** shows the warehouse around you; the trigger moves to the next aisle.
+- **Bagus ERP Desktop** (Windows, macOS, Linux, from the release) signs in to the server and shows the racks in 3D with live stock. Click a bin or a row to see its item. For a screen in the warehouse it can sign in by itself (`BAGUS_URL`, `BAGUS_USER`, `BAGUS_PASSWORD`).
+
 ## Dashboards and reports
 
 - Dashboards can be exported to **PDF** or **Excel** for the period shown. The small table icon on a chart shows its figures.

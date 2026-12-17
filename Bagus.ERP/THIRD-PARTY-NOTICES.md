@@ -152,3 +152,79 @@ Bagus ERP uses these components. Each keeps its own licence.
 | ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis | 2.10.0 | MIT |
 | ZiggyCreatures.FusionCache.Serialization.SystemTextJson | 2.10.0 | MIT |
 | ZiggyCreatures.FusionCache | 2.10.0 | MIT |
+
+## Packages of the desktop apps and of 1.0
+
+| Package | Version | Licence |
+| --- | --- | --- |
+| Anthropic | 13.22.0 | Apache-2.0 |
+| Avalonia | 12.2.2 | MIT |
+| Avalonia.Angle.Windows.Natives | 2.1.27548.20260419 | BSD-3-Clause (ANGLE) |
+| Avalonia.AvaloniaEdit | 12.0.0 | MIT |
+| Avalonia.BuildServices | 12.0.0 | MIT |
+| Avalonia.Desktop | 12.2.2 | MIT |
+| Avalonia.FreeDesktop | 12.2.2 | MIT |
+| Avalonia.FreeDesktop.AtSpi | 12.2.2 | MIT |
+| Avalonia.HarfBuzz | 12.2.2 | MIT |
+| Avalonia.Native | 12.2.2 | MIT |
+| Avalonia.Remote.Protocol | 12.2.2 | MIT |
+| Avalonia.Skia | 12.2.2 | MIT |
+| Avalonia.Themes.Fluent | 12.2.2 | MIT |
+| Avalonia.Win32 | 12.2.2 | MIT |
+| Avalonia.X11 | 12.2.2 | MIT |
+| AvaloniaEdit.TextMate | 12.0.0 | MIT |
+| CommunityToolkit.Mvvm | 8.4.0 | MIT |
+| Fido2 | 4.3.3 | MIT |
+| Fido2.Models | 4.3.3 | MIT |
+| Google.Api.Gax | 4.13.1 | BSD-3-Clause |
+| Google.Api.Gax.Rest | 4.13.1 | BSD-3-Clause |
+| Google.Apis | 1.76.0 | Apache-2.0 |
+| Google.Apis.Auth | 1.76.0 | Apache-2.0 |
+| Google.Apis.Core | 1.76.0 | Apache-2.0 |
+| Google.Apis.Storage.v1 | 1.76.0.4250 | Apache-2.0 |
+| Google.Cloud.Storage.V1 | 5.1.0 | Apache-2.0 |
+| HarfBuzzSharp | 8.3.1.3 | MIT |
+| HarfBuzzSharp.NativeAssets.Linux | 8.3.1.3 | MIT |
+| HarfBuzzSharp.NativeAssets.macOS | 8.3.1.3 | MIT |
+| HarfBuzzSharp.NativeAssets.WebAssembly | 8.3.1.3 | MIT |
+| HarfBuzzSharp.NativeAssets.Win32 | 8.3.1.3 | MIT |
+| libsodium | 1.0.20.1 | ISC |
+| MailKit | 5.1.1 | MIT |
+| MicroCom.Runtime | 0.11.7 | MIT |
+| Microsoft.AspNetCore.Authentication.OpenIdConnect | 10.0.16 | MIT |
+| Microsoft.Bcl.Cryptography | 10.0.16 | MIT |
+| Microsoft.Bcl.Memory | 9.0.14 | MIT |
+| Microsoft.Bcl.TimeProvider | 8.0.1 | MIT |
+| Microsoft.Extensions.Configuration | 9.0.0 | MIT |
+| Microsoft.Extensions.Configuration.Binder | 9.0.0 | MIT |
+| Microsoft.Extensions.Diagnostics | 9.0.0 | MIT |
+| Microsoft.Extensions.Http | 9.0.0 | MIT |
+| Microsoft.Extensions.Options.ConfigurationExtensions | 9.0.0 | MIT |
+| Microsoft.Win32.SystemEvents | 6.0.0 | MIT |
+| MimeKit.Core | 5.1.1 | MIT |
+| NSec.Cryptography | 25.4.0 | MIT |
+| Onigwrap | 1.0.10 | MIT |
+| PdfPig | 0.1.16 | Apache-2.0 |
+| QRCoder | 1.9.0 | MIT |
+| SkiaSharp | 3.119.4 | MIT |
+| SkiaSharp.NativeAssets.Linux | 3.119.4 | MIT |
+| SkiaSharp.NativeAssets.macOS | 3.119.4 | MIT |
+| SkiaSharp.NativeAssets.WebAssembly | 3.119.4 | MIT |
+| SkiaSharp.NativeAssets.Win32 | 3.119.4 | MIT |
+| System.Drawing.Common | 6.0.0 | MIT |
+| System.Formats.Cbor | 9.0.24 | MIT |
+| System.Management | 7.0.2 | MIT |
+| TextMateSharp | 2.0.3 | MIT |
+| TextMateSharp.Grammars | 2.0.3 | MIT |
+| ThreeNet | 0.13.1 | MIT |
+| ThreeNet.Avalonia | 0.13.1 | MIT |
+| ThreeNet.Native | 0.13.1 | MIT |
+| Tmds.DBus.Protocol | 0.94.1 | MIT |
+
+## Tools used to build or check, not shipped
+
+| Tool | Licence |
+| --- | --- |
+| docfx | MIT |
+| Aspire hosting packages (development app host) | MIT |
+| axe-core (accessibility check, run from outside the repository) | MPL-2.0 |

@@ -8,7 +8,7 @@ ERP modular sumber terbuka untuk .NET 10 dan Blazor, lengkap dengan akuntansi da
 
 ![Dasbor eksekutif](docs/images/dashboard-id.png)
 
-> Versi 0.8 masih muda dan belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
+> Versi 1.0 menuntaskan rencana, tetapi belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
 
 ## Coba sekarang
 
@@ -44,9 +44,10 @@ Perusahaan demonya menjual furnitur kantor dan memiliki transaksi saling terkait
 - **Impor dan ekspor.** Semua data master bisa diekspor ke dan diimpor dari Excel maupun CSV. Dasbor bisa diekspor ke PDF dan Excel.
 - **Bisa disesuaikan tanpa kode.** Kolom tambahan, jenis catatan buatan sendiri beserta rumusnya, aturan persetujuan, perancang laporan, perancang dasbor, terjemahan, tema.
 - **Bisa disesuaikan dengan kode.** [Plugin](docs/id/plugins.md) menambah catatan, aturan, layar, dan endpoint tanpa menyentuh inti.
-- **Terbuka.** REST, gRPC, SignalR, webhook bertanda tangan, CLI, dan klien untuk [.NET, JavaScript/TypeScript, Python, Go, dan Java](docs/id/api-and-sdks.md).
-- **Fitur opsional.** Asisten AI, prakiraan permintaan, pemeriksaan transaksi tidak wajar, telemetri IoT lewat MQTT, gudang 3D.
-- **Infrastruktur bebas dipilih.** PostgreSQL, SQL Server, atau SQLite (khusus demo). Cache opsional dengan HybridCache atau FusionCache, dengan atau tanpa Redis. Berkas di disk, S3, atau Azure Blob.
+- **Terbuka.** REST, gRPC, SignalR, webhook bertanda tangan, feed OData untuk alat BI, CLI, dan klien untuk [.NET, JavaScript/TypeScript, Python, Go, dan Java](docs/id/api-and-sdks.md).
+- **Fitur opsional.** Asisten AI, tanya dokumen, faktur pemasok dibaca menjadi draf, prakiraan permintaan, pemeriksaan transaksi tidak wajar, telemetri IoT lewat MQTT, gudang 3D dengan VR, dan aplikasi desktop.
+- **Cara masuk pilihan.** Kata sandi dengan faktor kedua, passkey, atau single sign-on.
+- **Infrastruktur bebas dipilih.** PostgreSQL, SQL Server, atau SQLite (khusus demo). Cache opsional dengan HybridCache atau FusionCache, dengan atau tanpa Redis. Berkas di disk, S3, Azure Blob, atau Google Cloud Storage.
 
 | | |
 | --- | --- |
