@@ -45,6 +45,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 defaultValue: 0);
 
             migrationBuilder.AddColumn<byte[]>(
+                name: "ContractId",
+                table: "sales_orders",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<byte[]>(
                 name: "CostCenterId",
                 table: "sales_orders",
                 type: "binary(16)",
@@ -760,6 +766,51 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "sales_contracts",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    SalesPersonId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    ValidUntil = table.Column<DateOnly>(type: "date", nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    DocNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "date", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    BranchId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedByUserId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PostedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SourceType = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    SourceId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    PartnerId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    DueDate = table.Column<DateOnly>(type: "date", nullable: true),
+                    PaymentTermId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Currency = table.Column<string>(type: "nvarchar(3)", maxLength: 3, nullable: false),
+                    ExchangeRate = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    WarehouseId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Reference = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    CostCenterId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    CouponCode = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
+                    Subtotal = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    TaxTotal = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    Total = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_contracts", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "sales_targets",
                 columns: table => new
                 {
@@ -902,6 +953,42 @@ namespace BagusErp.Data.SqlServer.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "sales_contracts_lines",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    ItemId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Qty = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    DiscountPct = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    TaxCode = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
+                    BatchNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    Serials = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    DeferMonths = table.Column<int>(type: "int", nullable: false),
+                    LineTotal = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    TaxAmount = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    TaxBase = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    LuxuryTax = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    FulfilledQty = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    InvoicedQty = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    ReturnedQty = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    SourceLineId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    DocumentId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    LineNo = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_contracts_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_sales_contracts_lines_sales_contracts_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "sales_contracts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_bank_guarantees_TenantId_Code",
                 table: "bank_guarantees",
@@ -1034,6 +1121,27 @@ namespace BagusErp.Data.SqlServer.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_sales_contracts_SourceId",
+                table: "sales_contracts",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_contracts_TenantId_CompanyId_DocNo",
+                table: "sales_contracts",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_contracts_TenantId_CompanyId_Status_Date",
+                table: "sales_contracts",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_sales_contracts_lines_DocumentId",
+                table: "sales_contracts_lines",
+                column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_sales_targets_TenantId_Code",
                 table: "sales_targets",
                 columns: new[] { "TenantId", "Code" },
@@ -1089,6 +1197,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "recurring_documents");
 
             migrationBuilder.DropTable(
+                name: "sales_contracts_lines");
+
+            migrationBuilder.DropTable(
                 name: "sales_targets");
 
             migrationBuilder.DropTable(
@@ -1105,6 +1216,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.DropTable(
                 name: "payment_terms");
+
+            migrationBuilder.DropTable(
+                name: "sales_contracts");
 
             migrationBuilder.DropColumn(
                 name: "DeferMonths",
@@ -1125,6 +1239,10 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.DropColumn(
                 name: "DeferMonths",
                 table: "sales_orders_lines");
+
+            migrationBuilder.DropColumn(
+                name: "ContractId",
+                table: "sales_orders");
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",

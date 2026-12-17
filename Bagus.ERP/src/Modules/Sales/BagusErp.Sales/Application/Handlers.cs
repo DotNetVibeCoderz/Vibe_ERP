@@ -72,6 +72,19 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
     }
 }
 
+public sealed class SalesContractHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax) : SalesHandler<SalesContract>(db, items, tax)
+{
+    protected override async Task ValidateAsync(SalesContract doc, CancellationToken ct)
+    {
+        await base.ValidateAsync(doc, ct);
+        if (doc.ValidUntil < doc.Date) throw new ValidationException("The contract must end after it starts.");
+        if (doc.Lines.Exists(l => l.ItemId is null || l.Qty <= 0)) throw new ValidationException("Each line of a contract needs an item and a quantity.");
+    }
+
+    protected override Task CancelAsync(SalesContract doc, CancellationToken ct) =>
+        doc.Lines.Exists(l => l.FulfilledQty != 0) ? throw new BusinessRuleException($"Orders use {doc.DocNo}. Cancel them first.") : Task.CompletedTask;
+}
+
 public sealed class QuotationHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax) : SalesHandler<Quotation>(db, items, tax);
 
 public sealed class SalesOrderHandler(ErpDbContext db, IItemCatalog items, ITaxCalculator tax, ISubledger subledger) : SalesHandler<SalesOrder>(db, items, tax)
@@ -85,14 +98,34 @@ public sealed class SalesOrderHandler(ErpDbContext db, IItemCatalog items, ITaxC
         if (exposure + doc.Total * doc.ExchangeRate > limit) throw new BusinessRuleException($"Credit limit exceeded: {exposure:N0} is open and the limit is {limit:N0}.");
     }
 
+    private async Task<SalesContract?> ContractAsync(SalesOrder doc, CancellationToken ct)
+    {
+        if (doc.ContractId is not { } id) return null;
+        var c = await Db.Set<SalesContract>().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new ValidationException("The contract was not found.");
+        if (c.Status != DocumentStatus.Posted || c.PartnerId != doc.PartnerId) throw new BusinessRuleException($"{c.DocNo} is not a posted contract of this customer.");
+        if (doc.Date < c.Date || doc.Date > c.ValidUntil) throw new BusinessRuleException($"{c.DocNo} is valid from {c.Date:dd MMM yyyy} to {c.ValidUntil:dd MMM yyyy}.");
+        return c;
+    }
+
+    protected override async Task BeforeSaveAsync(SalesOrder doc, CancellationToken ct)
+    {
+        // Lines of the contract keep its price; other lines are priced as usual.
+        if (doc.ContractId is not null && await ContractAsync(doc, ct) is { } c)
+            foreach (var l in doc.Lines)
+                if (c.Lines.Find(x => x.Id == l.SourceLineId) is { } agreed) (l.UnitPrice, l.DiscountPct, l.TaxCode) = (agreed.UnitPrice, agreed.DiscountPct, agreed.TaxCode);
+        await base.BeforeSaveAsync(doc, ct);
+    }
+
     protected override async Task PostAsync(SalesOrder doc, CancellationToken ct)
     {
+        if (await ContractAsync(doc, ct) is { } contract) TradeSupport.Advance(contract, doc, 1, LineProgress.Fulfilled);
         if (doc.SourceType == "quotations" && await Db.Set<Quotation>().FirstOrDefaultAsync(q => q.Id == doc.SourceId, ct) is { } q) TradeSupport.Advance(q, doc, 1, LineProgress.Fulfilled);
     }
 
     protected override async Task CancelAsync(SalesOrder doc, CancellationToken ct)
     {
         if (doc.Lines.Any(l => l.FulfilledQty != 0 || l.InvoicedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} is partly processed. Cancel its deliveries and invoices first.");
+        if (doc.ContractId is { } id && await Db.Set<SalesContract>().FirstOrDefaultAsync(c => c.Id == id, ct) is { } contract) TradeSupport.Advance(contract, doc, -1, LineProgress.Fulfilled);
         if (doc.SourceType == "quotations" && await Db.Set<Quotation>().FirstOrDefaultAsync(q => q.Id == doc.SourceId, ct) is { } q) TradeSupport.Advance(q, doc, -1, LineProgress.Fulfilled);
     }
 }

@@ -33,3 +33,32 @@ public class PromotionTests(ErpFixture erp) : IClassFixture<ErpFixture>
         await erp.ActAsync("sales-invoices", second, DocumentAction.Post); // the cancelled invoice gave its use back
     }
 }
+
+/// <summary>Sales contracts.</summary>
+public class ContractTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task Orders_from_a_contract_keep_its_price_and_cannot_exceed_its_quantity()
+    {
+        var chair = await erp.MasterAsync("items", new { code = "SC-CHAIR", name = "Kursi", salesPrice = 1_500_000, type = "Service" });
+        var contract = await erp.PostAsync("sales-contracts", await erp.DraftAsync("sales-contracts", new { partnerId = erp.Customer, validUntil = ErpFixture.Today.AddMonths(6), lines = new[] { new { itemId = chair, qty = 100, unitPrice = 1_200_000 } } }));
+        var first = await erp.ConvertAsync("sales-contracts", contract, "sales-orders");
+        var d = await erp.GetAsync("sales-orders", first);
+        Assert.Equal(1_200_000m, (decimal)d["lines"]![0]!["unitPrice"]!);
+        d["lines"]![0]!["qty"] = 60;
+        d["lines"]![0]!["unitPrice"] = 1_500_000; // the contract price wins
+        await erp.Run<BagusErp.Kernel.Documents.DocumentService, System.Text.Json.Nodes.JsonObject>(s => s.UpdateAsync("sales-orders", first, d, (int)d["version"]!));
+        await erp.PostAsync("sales-orders", first);
+        Assert.Equal(1_200_000m, (decimal)(await erp.GetAsync("sales-orders", first))["lines"]![0]!["unitPrice"]!);
+
+        var second = await erp.ConvertAsync("sales-contracts", contract, "sales-orders");
+        Assert.Equal(40m, (decimal)(await erp.GetAsync("sales-orders", second))["lines"]![0]!["qty"]!);
+        var e = await erp.GetAsync("sales-orders", second);
+        e["lines"]![0]!["qty"] = 41;
+        await erp.Run<BagusErp.Kernel.Documents.DocumentService, System.Text.Json.Nodes.JsonObject>(s => s.UpdateAsync("sales-orders", second, e, (int)e["version"]!));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => erp.PostAsync("sales-orders", second));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => erp.ActAsync("sales-contracts", contract, DocumentAction.Cancel, "salah"));
+        await erp.ActAsync("sales-orders", first, DocumentAction.Cancel, "salah");
+        await erp.ActAsync("sales-orders", second, DocumentAction.Post); // 41 fits again
+    }
+}

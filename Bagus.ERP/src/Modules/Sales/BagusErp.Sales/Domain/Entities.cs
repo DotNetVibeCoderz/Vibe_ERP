@@ -95,9 +95,20 @@ public sealed class Quotation : TradeDocument, ISold
     [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
 }
 
+/// <summary>
+/// A blanket order: quantities and prices agreed for a period. Orders made from it take its prices and use up its quantities.
+/// </summary>
+[ErpType("sales-contracts", "Sales contracts", Prefix = "SC", Icon = "Handshake")]
+public sealed class SalesContract : TradeDocument, ISold
+{
+    [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+    [Field("Valid until", Order = 10, List = true, Required = true)] public DateOnly ValidUntil { get; set; } = ErpClock.DefaultToday.AddYears(1);
+}
+
 [ErpType("sales-orders", "Sales orders", Prefix = "SO", Icon = "ShoppingCart")]
 public sealed class SalesOrder : TradeDocument, ISold
 {
+    [Field("Contract", Order = 0, List = true, Ref = "sales-contracts")] public Guid? ContractId { get; set; }
     [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
 }
 
