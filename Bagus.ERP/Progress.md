@@ -66,9 +66,9 @@ Templates, extension points, the developer CLI, Bagus App Generator and the work
 | Templates in five languages, for independent solutions and for modules (web part, function, page, workflow) | ✅ Created, built and run against a demo host by `tests/templates.py` |
 | Extension points for widgets, page zones, functions and workflow steps | ✅ Covered by `ExtendingTests` |
 | Custom Development Gallery, web (Blazor) and desktop (Avalonia) | ✅ 26 samples taken from templates, sample projects and ready-made workflows; search, categories, code, zip, trying on a site. Tests for the catalogue (every call to try runs on a site), the web pages and the desktop window, with screenshots in both languages and themes |
-| Bagus App Generator (BagusAppGen) with *Jack - The Code Bender* | 🔶 Runs on Windows; 28 tests, live runs with Claude, Azure OpenAI and DeepSeek. Not yet: packages per OS in the release, a check on macOS and Linux |
+| Bagus App Generator (BagusAppGen) with *Jack - The Code Bender* | 🔶 Runs on Windows; 28 tests, live runs with Claude, Azure OpenAI and DeepSeek. Packages for Windows, Linux and macOS in the release; the windows are also tested on Linux in CI. Not yet: started on a real macOS or Linux desktop; the macOS package is not signed |
 | Visual workflow designer (like Nintex, K2, n8n) for web, VS Code and Visual Studio | 🔶 Web canvas, graph engine (branches, parallel, loops, waiting, sub-workflows), tasks for people with reminders and escalation, connections, incoming webhooks, AI step, try with sample results, run view, six ready-made workflows, `bagus workflow design`, Bagus App Generator. Tasks for a user's manager, runs per record on record pages. 26 tests, among them 300 runs that wait for the same moment and continue in 2.9 s on SQLite, and a browser check of the purchase approval from start to the second task. Not yet: the canvas inside Visual Studio itself |
-| VS Code extension | 🔶 Sites, data browser with editable records, functions, workflow designer (the canvas of the web app), events with retry, plugins, project commands, debugging a plugin, snippets, suggestions, schemas and rule warnings. 12 tests in a real VS Code against the demo; screenshots checked. Not yet: published on the Marketplace, a check of debugging with the C# extension |
+| VS Code extension | 🔶 Sites, data browser with editable records, functions, workflow designer (the canvas of the web app), events with retry, plugins, project commands, debugging a plugin, snippets, suggestions, schemas and rule warnings. 13 tests in a real VS Code against the demo; screenshots checked. [On the Marketplace](https://marketplace.visualstudio.com/items?itemName=GravicodeStudios.bagus-erp). Not yet: a check of debugging with the C# extension |
 | Visual Studio extension | 🔶 Tool window with the site, data, functions, workflows, events and plugins; commands for the workflow designer, sending workflows and records, F5 debugging through a launch profile (`Plugins:Dev`), deployment and new projects. 6 tests against a demo ERP. Not yet: tried inside Visual Studio (the silent installer refuses VisualStudio.Extensibility packages for the experimental instance), published on the Marketplace |
 
 ### Compared with Odoo and ERPNext · Dibanding Odoo dan ERPNext (0.5 - 0.8)
@@ -87,7 +87,7 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 
 ## Published · Sudah diterbitkan
 
-NuGet packages on nuget.org through GitHub Actions, and the Go module through its tag. Not on npm, PyPI, Maven Central or a container registry.
+NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.3.0). Not on npm, PyPI, Maven Central or a container registry.
 
 ## Log
 
