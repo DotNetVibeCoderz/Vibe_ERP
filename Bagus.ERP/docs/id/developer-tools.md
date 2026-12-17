@@ -60,6 +60,13 @@ public sealed class Fixture : IAsyncLifetime
 
 `Plugins:Dev` hanya dibaca di lingkungan Development.
 
+## Galeri Pengembangan Kustom
+
+Contoh yang berjalan beserta kodenya: aplikasi web dan job dalam lima bahasa, penerima webhook, bagian plugin (tipe data, fungsi, handler dokumen, web part, halaman), plugin Loyalty, dan enam alur kerja siap pakai. Setiap contoh berasal dari templat, proyek contoh, atau alur kerja siap pakai yang di-build dan diuji di setiap versi, sehingga galeri tidak bisa menampilkan kode yang sudah tidak berjalan. Contoh bisa disalin, diunduh sebagai zip, dan dicoba di situs.
+
+- **Web:** `dotnet run --project tools/BagusErp.Gallery.Web`. Uji coba memanggil situs dari server galeri, jadi hanya alamat di `Gallery:TrySites` yang diizinkan (di Development juga `http://localhost:5080`); `Gallery:AnySite` = `true` mengizinkan alamat apa pun, untuk galeri di komputer sendiri.
+- **Desktop** (Windows, macOS, Linux): `dotnet run --project tools/BagusErp.Gallery.Desktop`. Uji coba bisa ke alamat apa pun yang Anda isi.
+
 ## Bagus App Generator
 
 Editor kode desktop dengan asisten *Jack - The Code Bender*. Jack membuat dan mengubah proyek dari templat, melakukan build dan uji, membaca tipe data dan fungsi ERP yang tersambung, dan mencari di web bila diminta. Perintah yang ingin dijalankannya ditampilkan dulu. Model: Azure OpenAI, OpenAI, Claude, Gemini, Ollama, dan DeepSeek; pengaturan ada di `app.config` dan bisa diubah di aplikasi. **Rancang alur kerja** membuka berkas `.workflow.json` di kanvas.

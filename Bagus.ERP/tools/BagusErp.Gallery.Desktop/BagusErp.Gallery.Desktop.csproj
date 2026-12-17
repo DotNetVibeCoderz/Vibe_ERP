@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyTitle>Bagus ERP Gallery</AssemblyTitle>
+    <Description>The Custom Development Gallery on the desktop, for Windows, macOS and Linux. Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.</Description>
+    <ApplicationIcon>Assets/gallery.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="../BagusAppGen/Assets/*.ttf" Link="Assets/%(Filename)%(Extension)" />
+    <AvaloniaResource Include="Assets/**" />
+    <ProjectReference Include="../BagusErp.Gallery/BagusErp.Gallery.csproj" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" />
+    <PackageReference Include="AvaloniaEdit.TextMate" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <InternalsVisibleTo Include="BagusErp.Gallery.Desktop.Tests" />
+  </ItemGroup>
+</Project>

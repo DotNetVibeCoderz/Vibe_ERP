@@ -31,5 +31,10 @@
   "Apps": "Aplikasi",
   "Integration": "Integrasi",
   "Plugins": "Plugin",
-  "Workflows": "Alur kerja"
+  "Workflows": "Alur kerja",
+  "Save all files…": "Simpan semua berkas…",
+  "Choose a sample on the left.": "Pilih contoh di sebelah kiri.",
+  "Copied {0}.": "{0} tersalin.",
+  "Saved {0} files.": "{0} berkas disimpan.",
+  "{0} {1} answered.": "{0} {1} menjawab."
 }

@@ -60,6 +60,13 @@ public sealed class Fixture : IAsyncLifetime
 
 `Plugins:Dev` is read only in the Development environment.
 
+## Custom Development Gallery
+
+Working samples with their code: web apps and jobs in five languages, webhook receivers, plugin parts (record type, function, document handler, web part, page), the Loyalty plugin and the six ready-made workflows. Every sample comes from a template, a sample project or a ready-made workflow that is built and tested with each version, so the gallery cannot show code that no longer works. Samples can be copied, downloaded as a zip, and tried on a site.
+
+- **Web:** `dotnet run --project tools/BagusErp.Gallery.Web`. Trying calls the site from the gallery's server, so only the addresses in `Gallery:TrySites` are allowed (in Development also `http://localhost:5080`); `Gallery:AnySite` = `true` allows any address, for a gallery on your own computer.
+- **Desktop** (Windows, macOS, Linux): `dotnet run --project tools/BagusErp.Gallery.Desktop`. It tries samples on any address you enter.
+
 ## Bagus App Generator
 
 A desktop code editor with the assistant *Jack - The Code Bender*. Jack creates and changes projects from the templates, builds and tests them, reads the record types and functions of a connected ERP, and searches the web when asked. Commands it wants to run are shown first. Models: Azure OpenAI, OpenAI, Claude, Gemini, Ollama and DeepSeek; settings are in `app.config` and can be changed in the app. **Design workflow** opens a `.workflow.json` file on the canvas.
