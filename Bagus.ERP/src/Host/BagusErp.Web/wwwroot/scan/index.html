@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:">
+<title>Bagus ERP</title>
+<link rel="icon" href="../favicon.png"><link rel="stylesheet" href="../till/till.css"><link rel="stylesheet" href="scan.css">
+</head>
+<body>
+<header class="bar"><b id="title">Bagus ERP</b><span class="grow"></span><a id="back" href="/"></a></header>
+<div class="parang"></div>
+<p id="notice" role="alert" hidden></p>
+<main id="app" class="scan" hidden>
+  <div class="pick"><input id="code" autocomplete="off" autofocus inputmode="text"><label><span id="wh-label"></span><select id="warehouse"></select></label></div>
+  <p class="row-actions"><button id="camera" type="button" hidden></button><button id="clear" type="button"></button></p>
+  <video id="video" playsinline muted hidden></video>
+  <p id="last" role="status"></p>
+  <ul id="list"></ul>
+  <button id="save" class="main" type="button"></button>
+</main>
+<footer>Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil</footer>
+<script src="scan.js"></script>
+</body>
+</html>

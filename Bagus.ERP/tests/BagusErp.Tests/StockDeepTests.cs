@@ -251,3 +251,23 @@ public class ReservationTests(ErpFixture erp) : IClassFixture<ErpFixture>
         await erp.Run<ParameterService>(p => p.SetAsync(BagusErp.Sales.Application.SalesOrderHandler.Reserve, "false"));
     }
 }
+
+public class ScannerTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task The_barcode_screen_knows_item_and_pack_barcodes_and_says_everything_in_both_languages()
+    {
+        var soap = await erp.MasterAsync("items", new { code = "SC-SOAP", name = "Sabun", barcode = "8991111", purchasePrice = 1 });
+        await erp.MasterAsync("item-units", new { code = "SC-SOAP-BOX", name = "Dus", itemId = soap, unit = "BOX", factor = 24, barcode = "8992222" });
+        var c = await erp.Run<BagusErp.Inventory.Application.ScannerService, BagusErp.Inventory.Application.ScanCatalog>(s => s.CatalogAsync());
+        Assert.Equal(1m, c.Codes.Single(x => x.Code == "8991111").Factor);
+        Assert.Equal((soap, 24m), (c.Codes.Single(x => x.Code == "8992222").ItemId, c.Codes.Single(x => x.Code == "8992222").Factor));
+        Assert.Contains(c.Codes, x => x.Code == "SC-SOAP");
+        var root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "Bagus.ERP.slnx"))) root = Path.GetDirectoryName(root)!;
+        var script = File.ReadAllText(Path.Combine(root, "src/Host/BagusErp.Web/wwwroot/scan/scan.js"));
+        var used = System.Text.RegularExpressions.Regex.Matches(script, "(?<![\\w.])t\\(\"([^\"]+)\"\\)").Select(m => m.Groups[1].Value).Distinct();
+        Assert.DoesNotContain(used, u => !BagusErp.Inventory.Application.ScannerService.Texts.Contains(u));
+        Assert.Equal(BagusErp.Inventory.Application.ScannerService.Texts.Length, c.Texts.Count);
+    }
+}

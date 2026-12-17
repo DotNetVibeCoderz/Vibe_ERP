@@ -198,6 +198,14 @@ with sync_playwright() as pw:
         till.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / "bagus-till.png"))
         shop.set_offline(False); expect(till.locator("#queue-open")).to_contain_text("0", timeout=40000); assert count() == before + 3, (before, count()); shop.close()
 
+    @step("the barcode screen counts scanned items into a draft stock count")
+    def _():
+        phone = browser.new_context(viewport={"width": 1280, "height": 844}); g = phone.new_page(); login(g, "admin"); g.set_viewport_size({"width": 390, "height": 844})
+        g.goto(f"{BASE}/scan"); g.wait_for_url("**/scan/index.html"); g.locator("#code").wait_for()
+        for code in ("TG-001", "TG-001", "TIDAK-ADA", "TG-002"): g.fill("#code", code); g.press("#code", "Enter")
+        expect(g.locator("#last")).to_contain_text("TG-002"); assert g.locator("#list li").count() == 2
+        g.locator("#save").click(); expect(g.locator("#last")).to_contain_text("OPN-"); phone.close()
+
     @step("a second factor is set up, asked for and removed")
     def _():
         page.set_viewport_size({"width": 1440, "height": 900}); login(page, "gudang"); page.goto(f"{BASE}/settings")

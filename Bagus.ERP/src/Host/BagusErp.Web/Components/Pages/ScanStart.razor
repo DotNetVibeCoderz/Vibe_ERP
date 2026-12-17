@@ -1,0 +1,6 @@
+@page "/scan"
+@inject NavigationManager Nav
+@code {
+    // The barcode screen is a page of its own that works on a phone without the live connection of the app.
+    protected override void OnInitialized() => Nav.NavigateTo("/scan/index.html", forceLoad: true);
+}
