@@ -36,7 +36,7 @@ public sealed class SceneService(ErpContext ctx, EntityService entities, IStockQ
 
 public sealed class Visual3DModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("visual3d", "3D warehouse", "0.5.0", "inventory") { Icon = "ViewInAr", Order = 110 };
+    public ModuleManifest Manifest { get; } = new("visual3d", "3D warehouse", "0.6.0", "inventory") { Icon = "ViewInAr", Order = 110 };
     public void ConfigureServices(IServiceCollection s, IConfiguration config) => s.AddScoped<SceneService>();
     public void MapEndpoints(IEndpointRouteBuilder r) => r.MapGet("/visual3d/warehouses/{id:guid}", (SceneService s, Guid id, CancellationToken ct) => s.BuildAsync(id, ct)).WithTags("3D").WithSummary("Rack positions with stock");
     public void ContributeUi(IUiRegistry ui) => ui.AddMenu(new("inventory", "3D warehouse", "/warehouse-3d", "ViewInAr", "inventory.bins.read", 6));

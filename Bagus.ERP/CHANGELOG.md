@@ -2,6 +2,23 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com), versions follow [Semantic Versioning](https://semver.org).
 
+## [0.6.0] - 2026-12-17
+
+### Added
+- Batches with expiry dates, issued first expired first out; expired batches are not sold.
+- Several units per item, item variants made from attribute lists.
+- Stock reservations for sales orders (parameter `sales.reserve-stock`), stock free to promise, pick and put-away lists along the storage bins, carriers and tracking numbers.
+- Quotation comparison; returns and price variance in the vendor evaluation.
+- By-products and disassembly on work orders.
+- Equipment maintenance with drafted preventive orders, and non-conformances opened by failed inspections.
+
+### Fixed
+- The desktop gallery test could hang on CI runners while the headless renderer captured a frame.
+
+### Upgrade
+- Migrations run at start. The parameter `sales.reserve-stock` is off; turn it on to reserve stock.
+- `IStockLedger` has `ReserveAsync` and `ReleaseAsync`, and `IStockQueries` has `BinsAsync`; `StockRequest`, `ItemInfo` and `TradeLine` have new optional members.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

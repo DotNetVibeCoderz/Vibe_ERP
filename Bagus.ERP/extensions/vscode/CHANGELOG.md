@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- No changes of its own; the version follows Bagus ERP.
+
 ## 0.5.0
 
 - No changes of its own; the version follows Bagus ERP.

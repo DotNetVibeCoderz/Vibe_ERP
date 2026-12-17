@@ -78,6 +78,8 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](../../solution-des
 | Dokumen berulang menyalin kolom yang bisa diketik pengguna, dan berjalan dengan hak terkini pembuat jadwal | Salinan tidak pernah melebihi yang bisa dibuat orang itu secara manual; bila gagal, jadwal berhenti, bukan melewatkan satu bulan |
 | Faktur bercicilan punya satu tagihan terbuka per cicilan | Laporan umur dan pengingat melihat setiap jatuh tempo; kredit melunasi cicilan terakhir lebih dulu |
 | Konfirmasi pembayaran ditandatangani dengan rahasia bersama; penyedia datang sebagai plugin | Tanpa akun tidak ada penyedia yang bisa diuji; tanda tangan menjaga endpoint publik |
+| Reservasi stok dinyalakan per perusahaan | Menyalakannya di semua tempat akan menolak pengiriman yang sebelumnya berhasil |
+| Varian adalah barang biasa yang menyebut barang aslinya | Semua laporan, daftar harga, dan dokumen bekerja dengan varian tanpa perubahan |
 | Tanpa Rust | Tidak ada hasil ukur yang membutuhkannya. Sebagian besar waktu ada di EF Core dan basis data |
 
 ## Tes

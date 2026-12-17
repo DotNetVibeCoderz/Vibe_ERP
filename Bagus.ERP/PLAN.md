@@ -97,12 +97,12 @@ Yang ada di Odoo atau ERPNext dan belum ada di sini, dari [perbandingan](docs/id
 
 ### 0.6 Supply chain · Rantai pasok
 
-- ⬜ Variants, several units per item, expiry dates · Varian, beberapa satuan, tanggal kedaluwarsa
-- ⬜ Reservation, picking, packing, putaway, barcode screen, carriers · Reservasi, picking, packing, putaway, layar barcode, kurir
-- ⬜ Dropshipping, consignment, subcontracting, by-products, disassembly · Dropship, konsinyasi, subkontrak, produk samping, pembongkaran
-- ⬜ Comparison of supplier quotations, supplier scorecard · Perbandingan penawaran dan penilaian pemasok
-- ⬜ Job cards, shop floor screen, downtime, master production schedule, engineering changes · Kartu kerja, layar produksi, waktu henti, jadwal induk, perubahan rekayasa
-- ⬜ Equipment maintenance, repairs, non-conformance and corrective action · Pemeliharaan, perbaikan, ketidaksesuaian dan tindakan korektif
+- ✅ Variants, several units per item, expiry dates · Varian, beberapa satuan, tanggal kedaluwarsa
+- 🔶 Reservation, picking, putaway, carriers (done); packing, barcode screen · Reservasi, picking, packing, putaway, layar barcode, kurir
+- 🔶 By-products, disassembly (done); dropshipping, consignment, subcontracting · Dropship, konsinyasi, subkontrak, produk samping, pembongkaran
+- ✅ Comparison of supplier quotations, supplier scorecard · Perbandingan penawaran dan penilaian pemasok
+- 🔶 Downtime of equipment (done); job cards, shop floor screen, master production schedule, engineering changes · Kartu kerja, layar produksi, waktu henti, jadwal induk, perubahan rekayasa
+- ✅ Equipment maintenance, repairs, non-conformance and corrective action · Pemeliharaan, perbaikan, ketidaksesuaian dan tindakan korektif
 
 ### 0.7 People and services · Karyawan dan jasa
 

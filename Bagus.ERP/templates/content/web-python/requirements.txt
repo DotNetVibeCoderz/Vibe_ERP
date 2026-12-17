@@ -1,1 +1,1 @@
-bagus-erp @ https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/download/bagus-erp-v0.5.0/bagus_erp-0.5.0-py3-none-any.whl
+bagus-erp @ https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/download/bagus-erp-v0.6.0/bagus_erp-0.6.0-py3-none-any.whl

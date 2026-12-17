@@ -78,6 +78,8 @@ Where the build differs from [solution-design.md](../../solution-design.md), thi
 | Recurring documents copy the fields a user could type, and run with today's rights of the person who set them up | A copy is never more than that person could make by hand; when it fails, the schedule stops instead of skipping a month |
 | An invoice with instalments has one open item per instalment | Agings and reminders see each due date; a credit settles the last instalment first |
 | Payment confirmations are signed with a shared secret; providers come as plugins | No provider could be tested without an account; the signature keeps the public endpoint safe |
+| Stock reservations are switched on per company | Turning them on everywhere would refuse deliveries that worked before |
+| A variant is an ordinary item that names its original | Every report, price list and document works with variants without change |
 | No Rust | Nothing measured needed it. EF Core and the database take most of the time |
 
 ## Tests

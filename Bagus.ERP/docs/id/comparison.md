@@ -43,23 +43,23 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Permintaan, RFQ, pesanan, penerimaan, pencocokan tiga arah | ✅ | ✅ | ✅ |  |
 | Titik pesan ulang dan saran | ✅ | ✅ | ✅ |  |
 | Nomor seri, biaya perolehan | ✅ | ✅ | ✅ | |
-| Varian, beberapa satuan per barang, tanggal kedaluwarsa | ✅ | ✅ | ⬜ | 0.6 |
-| Reservasi, picking, packing, putaway, kurir | ✅ | ✅ | ⬜ | 0.6 |
+| Varian, beberapa satuan per barang, tanggal kedaluwarsa | ✅ | ✅ | ✅ | |
+| Reservasi, picking, packing, putaway, kurir | ✅ | ✅ | 🔶 | Reservasi, daftar ambil dan simpan, kurir; belum ada tahap packing |
 | Layar barcode untuk petugas gudang | ✅ | 🔶 | ⬜ | Barcode tersimpan dan dipakai di kasir; 0.6 |
-| Dropship, konsinyasi | ✅ | ✅ | ⬜ | 0.6 |
-| Perbandingan penawaran pemasok, penilaian pemasok | 🔶 | ✅ | 🔶 | RFQ tanpa perbandingan dan penilaian; 0.6 |
+| Dropship, konsinyasi | ✅ | ✅ | ⬜ | Nanti |
+| Perbandingan penawaran pemasok, penilaian pemasok | 🔶 | ✅ | ✅ | |
 ## Produksi dan aset
 
 | Fitur | Odoo | ERPNext | Bagus ERP | Rencana atau catatan |
 | --- | :-: | :-: | :-: | --- |
 | BOM, routing, perintah kerja, MRP, inspeksi | ✅ | ✅ | ✅ |  |
 | Penjadwalan kapasitas terbatas | ✅ | ✅ | ✅ | |
-| Kartu kerja dan layar lantai produksi, waktu henti | ✅ | ✅ | ⬜ | 0.6 |
-| Subkontrak, produk samping, pembongkaran | ✅ | ✅ | ⬜ | 0.6 |
+| Kartu kerja dan layar lantai produksi, waktu henti | ✅ | ✅ | 🔶 | Waktu henti pada perintah pemeliharaan; belum ada kartu kerja |
+| Subkontrak, produk samping, pembongkaran | ✅ | ✅ | 🔶 | Produk samping dan pembongkaran; belum ada subkontrak |
 | Prakiraan dan jadwal induk produksi | ✅ | ✅ | 🔶 | Baru prakiraan permintaan; 0.6 |
 | Perubahan rekayasa (PLM) | ✅ | 🔶 | ⬜ | 0.6 |
-| Pemeliharaan alat, perbaikan | ✅ | ✅ | ⬜ | Alarm IoT membuka tiket; 0.6 |
-| Ketidaksesuaian, tindakan korektif, prosedur | 🔶 | ✅ | ⬜ | 0.6 |
+| Pemeliharaan alat, perbaikan | ✅ | ✅ | ✅ | Perintah pencegahan dibuat saat jatuh tempo |
+| Ketidaksesuaian, tindakan korektif, prosedur | 🔶 | ✅ | 🔶 | Ketidaksesuaian dengan penyebab dan pencegahan; belum ada prosedur |
 | Armada | ✅ | ✅ | ⬜ | 0.7 |
 ## Karyawan
 

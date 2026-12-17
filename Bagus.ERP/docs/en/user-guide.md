@@ -98,6 +98,22 @@ A cashier opens a shift with the cash in the drawer. Sales at the point of sale 
 
 A **cash advance** gives an employee money for costs to come. An **expense claim** lists what was spent, with the receipts as files; it uses the advance first, and the rest is paid from the account you choose or owed to the employee (2350). The costs count for the cost center of the employee unless a line names another one.
 
+## Stock and warehouse
+
+- **Batches** with an expiry date: enter it on the goods receipt. A delivery without a batch takes the batches that expire first, and never an expired one. **Inventory > Batches** lists them.
+- **Units**: under *Units of items*, give an item more units, such as a box of 24 pieces. Documents can then use the unit; prices and quantities on the line are in that unit and stock counts in the base unit.
+- **Variants**: on an item, **Make variants** with one attribute per line, such as `Size: S, M, L`. Every combination that does not exist yet becomes an item with the prices of the original.
+- **Reservations**: with the parameter `sales.reserve-stock` set to `true`, a posted sales order sets its stock aside. Other deliveries cannot take it; the order's own deliveries use it. *Stock free to promise* shows what is left.
+- The *Pick list* lists what to take for deliveries that are not posted yet, and the *Put-away list* where received goods go, both in the order of a walk past the storage bins.
+- Deliveries have a **carrier**, a tracking number, packages and weight.
+
+## Production and maintenance
+
+- A bill of materials line can be a **by-product**, such as sawdust, which comes out of production and takes a share of the cost. **Disassemble** on a work order takes finished items apart into their materials.
+- **Equipment** with an interval gets a draft preventive maintenance order three days before it is due. Posting an order issues the spare parts and moves the next date. The hours down are kept on the order.
+- A failed quality inspection opens a **non-conformance**. It closes only when its cause and what prevents it are written down.
+- *Quotation comparison* puts the quotations of one requisition side by side and marks the lowest; the vendor evaluation shows returns and prices above the order.
+
 ## Dashboards and reports
 
 - Dashboards can be exported to **PDF** or **Excel** for the period shown. The small table icon on a chart shows its figures.

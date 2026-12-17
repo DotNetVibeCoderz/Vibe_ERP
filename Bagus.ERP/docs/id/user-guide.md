@@ -98,6 +98,22 @@ Kasir membuka sif dengan uang di laci. Penjualan di kasir dihitung untuk sif ter
 
 **Uang muka karyawan** memberi uang untuk biaya yang akan datang. **Klaim biaya** memuat apa yang dibelanjakan, dengan bukti sebagai berkas; klaim memakai uang muka lebih dulu, dan sisanya dibayar dari akun yang Anda pilih atau dicatat sebagai utang kepada karyawan (2350). Biayanya masuk ke pusat biaya karyawan, kecuali baris menyebut pusat biaya lain.
 
+## Stok dan gudang
+
+- **Batch** dengan tanggal kedaluwarsa: isi di penerimaan barang. Pengiriman tanpa batch mengambil batch yang paling cepat kedaluwarsa, dan tidak pernah batch yang sudah kedaluwarsa. **Persediaan > Batch** menampilkannya.
+- **Satuan**: di *Satuan barang*, beri barang satuan lain, misalnya dus isi 24. Dokumen lalu bisa memakai satuan itu; harga dan jumlah di baris dalam satuan tersebut, sedangkan stok dihitung dalam satuan dasar.
+- **Varian**: pada barang, **Buat varian** dengan satu atribut per baris, misalnya `Ukuran: S, M, L`. Setiap kombinasi yang belum ada menjadi barang dengan harga barang aslinya.
+- **Reservasi**: bila parameter `sales.reserve-stock` bernilai `true`, pesanan penjualan yang diposting menyisihkan stoknya. Pengiriman lain tidak bisa mengambilnya; pengiriman pesanan itu sendiri memakainya. *Stok bebas untuk dijanjikan* menampilkan sisanya.
+- *Daftar ambil* memuat apa yang diambil untuk pengiriman yang belum diposting, dan *Daftar penyimpanan* ke mana barang yang diterima disimpan, keduanya menurut urutan jalan melewati rak.
+- Pengiriman punya **kurir**, nomor resi, jumlah koli, dan berat.
+
+## Produksi dan pemeliharaan
+
+- Baris daftar bahan bisa berupa **produk samping**, misalnya serbuk kayu, yang keluar dari produksi dan mendapat bagian biaya. **Bongkar** pada perintah kerja mengurai barang jadi menjadi bahannya.
+- **Peralatan** dengan interval mendapat draf perintah pemeliharaan pencegahan tiga hari sebelum jatuh tempo. Memposting perintah mengeluarkan suku cadang dan memajukan tanggal berikutnya. Jam berhenti dicatat di perintah itu.
+- Inspeksi mutu yang gagal membuka **ketidaksesuaian**. Ketidaksesuaian hanya bisa ditutup bila penyebab dan pencegahannya sudah ditulis.
+- *Perbandingan penawaran* menjajarkan penawaran dari satu permintaan pembelian dan menandai yang termurah; evaluasi pemasok menampilkan retur dan harga di atas pesanan.
+
 ## Dasbor dan laporan
 
 - Dasbor bisa diekspor ke **PDF** atau **Excel** untuk periode yang sedang tampil. Ikon tabel kecil pada grafik menampilkan angkanya.

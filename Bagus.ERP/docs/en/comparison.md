@@ -43,23 +43,23 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Requisition, RFQ, order, receipt, three-way match | ✅ | ✅ | ✅ |  |
 | Reorder points and suggestions | ✅ | ✅ | ✅ |  |
 | Serial numbers, landed cost | ✅ | ✅ | ✅ | |
-| Variants, several units of measure per item, expiry dates | ✅ | ✅ | ⬜ | 0.6 |
-| Reservation, picking, packing, putaway, shipping carriers | ✅ | ✅ | ⬜ | 0.6 |
+| Variants, several units of measure per item, expiry dates | ✅ | ✅ | ✅ | |
+| Reservation, picking, packing, putaway, shipping carriers | ✅ | ✅ | 🔶 | Reservation, pick and put-away lists, carriers; no packing step |
 | Barcode screen for warehouse staff | ✅ | 🔶 | ⬜ | Barcodes are stored and used at the till; 0.6 |
-| Dropshipping, consignment | ✅ | ✅ | ⬜ | 0.6 |
-| Supplier quotations compared, supplier scorecard | 🔶 | ✅ | 🔶 | RFQ without comparison or scorecard; 0.6 |
+| Dropshipping, consignment | ✅ | ✅ | ⬜ | Later |
+| Supplier quotations compared, supplier scorecard | 🔶 | ✅ | ✅ | |
 ## Manufacturing and assets
 
 | Feature | Odoo | ERPNext | Bagus ERP | Plan or note |
 | --- | :-: | :-: | :-: | --- |
 | BOM, routing, work orders, MRP, inspections | ✅ | ✅ | ✅ |  |
 | Finite-capacity scheduling | ✅ | ✅ | ✅ | |
-| Job cards and shop floor screen, downtime | ✅ | ✅ | ⬜ | 0.6 |
-| Subcontracting, by-products, disassembly | ✅ | ✅ | ⬜ | 0.6 |
+| Job cards and shop floor screen, downtime | ✅ | ✅ | 🔶 | Downtime on maintenance orders; no job cards yet |
+| Subcontracting, by-products, disassembly | ✅ | ✅ | 🔶 | By-products and disassembly; no subcontracting yet |
 | Forecast and master production schedule | ✅ | ✅ | 🔶 | Demand forecast only; 0.6 |
 | Engineering changes (PLM) | ✅ | 🔶 | ⬜ | 0.6 |
-| Maintenance of equipment, repairs | ✅ | ✅ | ⬜ | IoT alarms open a ticket; 0.6 |
-| Non-conformance, corrective action, procedures | 🔶 | ✅ | ⬜ | 0.6 |
+| Maintenance of equipment, repairs | ✅ | ✅ | ✅ | Preventive orders are drafted when due |
+| Non-conformance, corrective action, procedures | 🔶 | ✅ | 🔶 | Non-conformances with cause and prevention; no procedures |
 | Fleet | ✅ | ✅ | ⬜ | 0.7 |
 ## People
 
