@@ -96,7 +96,7 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
         var goods = doc.Lines.Where(l => l.ItemId is { } id && found[id].IsStock).ToList();
         await stock.PrepareAsync(goods.Select(l => (l.ItemId!.Value, doc.WarehouseId!.Value)), ct);
         foreach (var l in goods)
-            cost += await stock.IssueAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo), ct);
+            cost += await stock.IssueAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo, l.Serials), ct);
         await ledger.PostAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, $"Delivery {doc.DocNo}", [new(AccountKeys.Cogs, cost), new(AccountKeys.Inventory, -cost)]), ct);
     }
 

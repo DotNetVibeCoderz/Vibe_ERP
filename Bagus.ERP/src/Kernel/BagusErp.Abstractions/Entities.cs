@@ -78,6 +78,8 @@ public class TradeLine : DocumentLine
     [Field("Disc %", Order = 5), Precision(9, 4)] public decimal DiscountPct { get; set; }
     [Field("Tax", Order = 6, Ref = "tax-rules", RefByCode = true), MaxLength(32)] public string? TaxCode { get; set; }
     [Field("Batch", Order = 7), MaxLength(64)] public string? BatchNo { get; set; }
+    /// <summary>Separated by commas or new lines. A range is written as SN001..SN020.</summary>
+    [Field("Serial numbers", Order = 7)] public string? Serials { get; set; }
     [Field("Amount", Order = 8, ReadOnly = true)] public decimal LineTotal { get; set; }
     [Field("Tax amount", Order = 9, ReadOnly = true)] public decimal TaxAmount { get; set; }
     public decimal TaxBase { get; set; }

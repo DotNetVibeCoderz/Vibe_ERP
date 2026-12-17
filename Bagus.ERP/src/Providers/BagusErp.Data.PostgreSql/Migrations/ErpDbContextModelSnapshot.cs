@@ -2045,6 +2045,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<bool>("TrackBatch")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("TrackSerial")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -2072,6 +2075,89 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .IsUnique();
 
                     b.ToTable("items", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Inventory.Domain.SerialNumber", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LastNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly>("LastOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ReceivedNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Serial")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ItemId", "Serial");
+
+                    b.ToTable("serial_numbers", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Inventory.Domain.StockBalance", b =>
@@ -2250,6 +2336,13 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("AdjustedQty")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<Guid?>("AdjustsMoveId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("BatchNo")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -2269,6 +2362,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
 
                     b.Property<Guid?>("ReversalOfId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Serials")
+                        .HasColumnType("text");
 
                     b.Property<Guid>("SourceId")
                         .HasColumnType("uuid");
@@ -4730,6 +4826,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("numeric(19,4)");
 
+                    b.Property<DateOnly?>("NeededBy")
+                        .HasColumnType("date");
+
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
@@ -4751,6 +4850,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasColumnType("numeric(19,4)");
 
                     b.Property<string>("Reference")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Serials")
                         .HasColumnType("text");
 
                     b.Property<Guid?>("SourceId")
@@ -5045,6 +5147,109 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.HasIndex("TenantId", "CompanyId", "Status", "Date");
 
                     b.ToTable("goods_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Purchasing.Domain.LandedCost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DocNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PostedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ShareBy")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("ToStock")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
+
+                    b.HasIndex("TenantId", "CompanyId", "DocNo")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "CompanyId", "Status", "Date");
+
+                    b.ToTable("landed_costs", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Purchasing.Domain.PurchaseInvoice", b =>
@@ -6873,6 +7078,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<int>("LineNo")
                                 .HasColumnType("integer");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
+
                             b1.Property<decimal>("SystemQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
@@ -6913,6 +7121,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
 
                             b1.HasKey("Id");
 
@@ -7028,6 +7239,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
+
                             b1.HasKey("Id");
 
                             b1.HasIndex("DocumentId");
@@ -7091,6 +7305,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
 
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
@@ -7175,6 +7392,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
 
@@ -7199,6 +7419,43 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.HasIndex("DocumentId");
 
                             b1.ToTable("goods_receipts_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("BagusErp.Purchasing.Domain.LandedCost", b =>
+                {
+                    b.OwnsMany("BagusErp.Purchasing.Domain.LandedCostLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid?>("AccountId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("landed_costs_lines", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("DocumentId");
@@ -7257,6 +7514,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
 
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
@@ -7340,6 +7600,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
 
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
@@ -7461,6 +7724,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
 
@@ -7543,6 +7809,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
 
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
@@ -7627,6 +7896,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
 
@@ -7709,6 +7981,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
 
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
@@ -7830,6 +8105,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
 
@@ -7912,6 +8190,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
 
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
@@ -7996,6 +8277,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");
 
@@ -8078,6 +8362,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("numeric(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("text");
 
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("uuid");

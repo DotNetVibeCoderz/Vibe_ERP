@@ -31,6 +31,7 @@ public sealed class InventoryModule : IErpModule
     public void ConfigureModel(ModelBuilder m)
     {
         m.Entity<StockMove>(b => { b.ToTable("stock_moves"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId, x.BatchNo }); b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Date }); b.HasIndex(x => x.SourceId); });
+        m.Entity<SerialNumber>().HasIndex(x => new { x.TenantId, x.ItemId, x.Serial });
         m.Entity<StockBalance>(b => { b.ToTable("stock_balances"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId }).IsUnique(); });
         m.Entity<StockLayer>(b => { b.ToTable("stock_layers"); b.HasIndex(x => new { x.TenantId, x.ItemId, x.WarehouseId, x.Remaining }); b.HasIndex(x => x.MoveId); });
     }

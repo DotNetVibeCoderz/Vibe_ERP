@@ -42,9 +42,9 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
             throw new BusinessRuleException($"{w.DocNo} needs a passed quality inspection first.");
         var material = 0m;
         await stock.PrepareAsync(w.Lines.Select(l => (l.ItemId, w.WarehouseId)).Append((w.ItemId, w.WarehouseId)), ct);
-        foreach (var l in w.Lines) material += await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, w.WarehouseId, l.Qty, l.BatchNo), ct);
+        foreach (var l in w.Lines) material += await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, w.WarehouseId, l.Qty, l.BatchNo, l.Serials), ct);
         var total = material + w.ConversionCost;
-        await stock.ReceiveAsync(new("work-orders", w.Id, w.DocNo, w.Date, w.ItemId, w.WarehouseId, w.Qty, w.DocNo), total, ct);
+        await stock.ReceiveAsync(new("work-orders", w.Id, w.DocNo, w.Date, w.ItemId, w.WarehouseId, w.Qty, w.DocNo, w.Serials), total, ct);
         (w.MaterialCost, w.UnitCost) = (material, Money.Round(total / w.Qty));
         await ledger.PostAsync(new("work-orders", w.Id, w.DocNo, w.Date, $"Work order {w.DocNo}",
             [new(AccountKeys.Wip, total, "Cost of production"), new(AccountKeys.Inventory, -material, "Material"), new(AccountKeys.OverheadAbsorbed, -w.ConversionCost, "Conversion cost"),
@@ -159,7 +159,7 @@ public sealed class MrpService(ErpDbContext db, ErpContext ctx, IItemCatalog ite
         {
             var today = ctx.Today;
             foreach (var p in plan.Where(p => p.BomId is not null))
-                await documents.InsertAsync(new WorkOrder { Date = today, BomId = p.BomId!.Value, Qty = p.Quantity, WarehouseId = warehouseId, PlannedStart = today, PlannedEnd = today.AddDays(p.LeadTimeDays), Reference = "MRP" }, ct);
+                await documents.InsertAsync(new WorkOrder { Date = today, BomId = p.BomId!.Value, Qty = p.Quantity, WarehouseId = warehouseId, NeededBy = today.AddDays(p.LeadTimeDays), PlannedStart = today, PlannedEnd = today.AddDays(p.LeadTimeDays), Reference = "MRP" }, ct);
             var buy = plan.Where(p => p.BomId is null).ToArray();
             if (buy.Length > 0)
                 await documents.CreateStepAsync("purchase-requisitions", new JsonObject

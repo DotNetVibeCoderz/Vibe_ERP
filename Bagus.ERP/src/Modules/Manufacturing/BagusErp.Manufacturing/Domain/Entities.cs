@@ -48,9 +48,12 @@ public sealed class WorkOrder : Document
     [Field("Item", Order = 2, List = true, ReadOnly = true, Ref = "items")] public Guid ItemId { get; set; }
     [Field("Qty", Order = 3, List = true, Required = true)] public decimal Qty { get; set; } = 1;
     [Field("Warehouse", Order = 4, Required = true, Ref = "warehouses")] public Guid WarehouseId { get; set; }
+    /// <summary>The day the customer or the next order needs it. The schedule puts the most urgent orders first.</summary>
+    [Field("Needed by", Order = 4, List = true)] public DateOnly? NeededBy { get; set; }
     [Field("Planned start", Order = 5, List = true)] public DateOnly? PlannedStart { get; set; }
     [Field("Planned end", Order = 6, List = true)] public DateOnly? PlannedEnd { get; set; }
     [Field("Reference", Order = 7)] public string? Reference { get; set; }
+    [Field("Serial numbers of the output", Order = 8)] public string? Serials { get; set; }
     [Field("Material cost", Order = 100, ReadOnly = true)] public decimal MaterialCost { get; set; }
     [Field("Conversion cost", Order = 101, ReadOnly = true)] public decimal ConversionCost { get; set; }
     [Field("Unit cost", Order = 102, ReadOnly = true)] public decimal UnitCost { get; set; }
@@ -62,6 +65,7 @@ public sealed class WorkOrderLine : DocumentLine
     [Field("Material", Order = 1, Required = true, Ref = "items")] public Guid ItemId { get; set; }
     [Field("Qty", Order = 2, Required = true)] public decimal Qty { get; set; }
     [Field("Batch", Order = 3)] public string? BatchNo { get; set; }
+    [Field("Serial numbers", Order = 4)] public string? Serials { get; set; }
 }
 
 public enum InspectionResult { Pass, Fail }

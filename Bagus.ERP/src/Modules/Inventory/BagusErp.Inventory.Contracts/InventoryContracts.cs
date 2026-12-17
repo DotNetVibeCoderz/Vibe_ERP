@@ -9,7 +9,7 @@ public interface IItemCatalog
     Task<IReadOnlyList<ItemInfo>> SearchAsync(string? text, int take, CancellationToken ct = default);
 }
 
-public sealed record StockRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, Guid ItemId, Guid WarehouseId, decimal Qty, string? BatchNo = null);
+public sealed record StockRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, Guid ItemId, Guid WarehouseId, decimal Qty, string? BatchNo = null, string? Serials = null);
 
 /// <summary>Stock ledger. Each call locks the item/warehouse balance, so it must run inside the document's transaction.</summary>
 public interface IStockLedger
@@ -20,6 +20,11 @@ public interface IStockLedger
     Task ReceiveAsync(StockRequest request, decimal value, CancellationToken ct = default);
     /// <summary>Removes stock and returns its cost (moving average or FIFO). Never lets stock go negative.</summary>
     Task<decimal> IssueAsync(StockRequest request, CancellationToken ct = default);
+    /// <summary>
+    /// Adds cost to goods that a source received earlier, such as freight and duty. Returns the part that went to goods still in stock; the rest
+    /// belongs to goods that have been sold or used.
+    /// </summary>
+    Task<decimal> AddCostAsync(StockRequest request, string receiptType, Guid receiptId, decimal value, CancellationToken ct = default);
     /// <summary>Net quantity and value a source moved for one item. Both are negative for a delivery.</summary>
     Task<(decimal Qty, decimal Value)> MovedAsync(string sourceType, Guid sourceId, Guid itemId, CancellationToken ct = default);
     /// <summary>Writes opposite movements for everything the source moved.</summary>

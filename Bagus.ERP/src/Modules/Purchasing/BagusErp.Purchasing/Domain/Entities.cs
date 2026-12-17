@@ -47,3 +47,30 @@ public sealed class DebitNote : TradeDocument
     [Field("Invoice", Order = 0, List = true, Required = true, Ref = "purchase-invoices")] public Guid InvoiceId { get; set; }
     [Field("Settled against invoice", Order = 103, ReadOnly = true)] public decimal Applied { get; set; }
 }
+
+public enum CostShare { Value, Quantity }
+
+/// <summary>
+/// Freight, duty, insurance and handling that belong to the goods of one receipt. They are added to the value of the stock, and to the cost of
+/// sales for what has been sold already. The bills themselves are booked as normal purchase invoices; this document takes the amount out of the
+/// expense account they went to.
+/// </summary>
+[ErpType("landed-costs", "Landed costs", Prefix = "LC", Icon = "DirectionsBoat")]
+public sealed class LandedCost : Document
+{
+    [Field("Goods receipt", Order = 1, List = true, Required = true, Ref = "goods-receipts")] public Guid ReceiptId { get; set; }
+    [Field("Share by", Order = 2, List = true)] public CostShare ShareBy { get; set; }
+    [Field("Total", Order = 100, List = true, ReadOnly = true)] public decimal Total { get; set; }
+    [Field("Added to stock", Order = 101, ReadOnly = true)] public decimal ToStock { get; set; }
+    public List<LandedCostLine> Lines { get; set; } = [];
+    public override decimal ApprovalAmount => Total;
+}
+
+public sealed class LandedCostLine : DocumentLine
+{
+    [Field("Description", Order = 1, Required = true)] public string Description { get; set; } = "";
+    /// <summary>In the base currency, without VAT.</summary>
+    [Field("Amount", Order = 2, Required = true)] public decimal Amount { get; set; }
+    /// <summary>Empty: the general expense account, where purchase invoices without goods are booked.</summary>
+    [Field("Taken from account", Order = 3, Ref = "accounts")] public Guid? AccountId { get; set; }
+}

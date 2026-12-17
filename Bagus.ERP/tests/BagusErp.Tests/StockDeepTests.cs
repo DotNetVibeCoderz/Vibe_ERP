@@ -1,0 +1,151 @@
+using System.Text.Json.Nodes;
+using BagusErp.Abstractions;
+using BagusErp.Inventory.Application;
+using BagusErp.Inventory.Domain;
+using BagusErp.Kernel.Data;
+using BagusErp.Kernel.Documents;
+using BagusErp.Manufacturing.Application;
+using Microsoft.EntityFrameworkCore;
+
+namespace BagusErp.Tests;
+
+/// <summary>Serial numbers, landed cost and the production schedule.</summary>
+public class StockDeepTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    private static DateOnly Today => ErpFixture.Today;
+
+    private async Task<Guid> ReceiveAsync(Guid item, decimal qty, decimal price, string? serials = null)
+    {
+        var po = await erp.PostAsync("purchase-orders", await erp.DraftAsync("purchase-orders", new { partnerId = erp.Vendor, warehouseId = erp.Warehouse, lines = new[] { new { itemId = item, qty, unitPrice = price } } }));
+        var gr = await erp.ConvertAsync("purchase-orders", po, "goods-receipts");
+        if (serials is not null) await EditAsync("goods-receipts", gr, d => d["lines"]![0]!["serials"] = serials);
+        return await erp.PostAsync("goods-receipts", gr);
+    }
+
+    private async Task EditAsync(string type, Guid id, Action<JsonObject> change)
+    {
+        var d = await erp.GetAsync(type, id);
+        change(d);
+        await erp.Run<DocumentService, JsonObject>(s => s.UpdateAsync(type, id, d, (int)d["version"]!));
+    }
+
+    private Task<List<string>> InStockAsync(Guid item) => erp.As(erp.Admin, sp => sp.GetRequiredService<ErpDbContext>().Set<SerialNumber>().Where(s => s.ItemId == item && s.WarehouseId != null).OrderBy(s => s.Serial).Select(s => s.Serial).ToListAsync());
+    private async Task<Guid> DeliveryAsync(Guid item, decimal qty, string? serials) => await erp.DraftAsync("deliveries", new { partnerId = erp.Customer, warehouseId = erp.Warehouse, lines = new[] { new { itemId = item, qty, serials } } });
+
+    [Fact]
+    public async Task Serial_numbers_follow_each_unit_in_and_out()
+    {
+        var item = await erp.MasterAsync("items", new { code = "LAPTOP", name = "Laptop", purchasePrice = 5_000_000, trackSerial = true });
+        await Assert.ThrowsAsync<ValidationException>(() => ReceiveAsync(item, 3, 5_000_000, "SN1, SN2")); // one is missing
+        var receipt = await ReceiveAsync(item, 3, 5_000_000, "SN001..SN003");
+        Assert.Equal(["SN001", "SN002", "SN003"], await InStockAsync(item));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => ReceiveAsync(item, 1, 5_000_000, "sn002")); // already here
+
+        await Assert.ThrowsAsync<BusinessRuleException>(async () => await erp.PostAsync("deliveries", await DeliveryAsync(item, 1, "SN009")));
+        var delivery = await erp.PostAsync("deliveries", await DeliveryAsync(item, 2, "SN001\nSN003"));
+        Assert.Equal(["SN002"], await InStockAsync(item));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => erp.ActAsync("goods-receipts", receipt, DocumentAction.Cancel, "salah"));
+
+        // The return knows which units left.
+        var back = await erp.ConvertAsync("deliveries", delivery, "sales-returns");
+        Assert.Equal("SN001\nSN003", (await erp.GetAsync("sales-returns", back))["lines"]![0]!["serials"]!.ToString());
+        await EditAsync("sales-returns", back, d => { d["lines"]![0]!["qty"] = 1; d["lines"]![0]!["serials"] = "SN003"; });
+        await erp.PostAsync("sales-returns", back);
+        Assert.Equal(["SN002", "SN003"], await InStockAsync(item));
+
+        var other = await erp.MasterAsync("warehouses", new { code = "W-SN", name = "Cabang" });
+        var transfer = await erp.PostAsync("stock-transfers", await erp.DraftAsync("stock-transfers", new { fromWarehouseId = erp.Warehouse, toWarehouseId = other, lines = new[] { new { itemId = item, qty = 1, serials = "SN002" } } }));
+        await Assert.ThrowsAsync<BusinessRuleException>(async () => await erp.PostAsync("deliveries", await DeliveryAsync(item, 1, "SN002"))); // it is in the branch now
+        await erp.ActAsync("stock-transfers", transfer, DocumentAction.Cancel, "salah");
+        await erp.PostAsync("deliveries", await DeliveryAsync(item, 1, "SN002"));
+        Assert.Equal(["SN003"], await InStockAsync(item));
+        await Assert.ThrowsAsync<BusinessRuleException>(async () => { var i = await erp.GetAsync("items", item); i["trackSerial"] = false; await erp.Run<EntityService, JsonObject>(s => s.SaveAsync("items", item, i)); });
+    }
+
+    [Theory]
+    [InlineData("A1, A2; A3\nA4", 4)]
+    [InlineData("AB-098..AB-101", 4)]
+    [InlineData("", 0)]
+    [InlineData("A1, a1", -1)]
+    [InlineData("A5..A1", -1)]
+    [InlineData("A1..B2", -1)]
+    [InlineData("A1..A99999", -1)]
+    public void Serial_numbers_can_be_typed_as_lists_and_ranges(string text, int count)
+    {
+        if (count < 0) { Assert.Throws<ValidationException>(() => SerialText.Parse(text)); return; }
+        var all = SerialText.Parse(text);
+        Assert.Equal(count, all.Count);
+        if (text.StartsWith("AB", StringComparison.Ordinal)) Assert.Equal(["AB-098", "AB-099", "AB-100", "AB-101"], all);
+    }
+
+    [Theory]
+    [InlineData("Average")]
+    [InlineData("Fifo")]
+    public async Task Landed_cost_goes_to_the_stock_that_is_left_and_to_the_cost_of_what_was_sold(string costing)
+    {
+        var item = await erp.MasterAsync("items", new { code = "IMP-" + costing, name = "Barang impor", purchasePrice = 1_000, costing });
+        var receipt = await ReceiveAsync(item, 10, 1_000);
+        await erp.PostAsync("deliveries", await DeliveryAsync(item, 4, null));
+        decimal cogs = await erp.BalanceAsync("cogs"), expense = await erp.BalanceAsync("expense"), inventory = await erp.BalanceAsync("inventory");
+        var draft = await erp.ConvertAsync("goods-receipts", receipt, "landed-costs");
+        await EditAsync("landed-costs", draft, d => d["lines"] = new JsonArray(new JsonObject { ["description"] = "Bea masuk", ["amount"] = 1_500 }, new JsonObject { ["description"] = "Ongkos kapal", ["amount"] = 501 }));
+        var id = await erp.PostAsync("landed-costs", draft);
+        Assert.Equal((6m, 7_201m), await erp.StockAsync(item)); // 6 of 10 units carry 6/10 of 2,001
+        Assert.Equal((800m, -2_001m, 1_201m), (await erp.BalanceAsync("cogs") - cogs, await erp.BalanceAsync("expense") - expense, await erp.BalanceAsync("inventory") - inventory));
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => erp.ActAsync("goods-receipts", receipt, DocumentAction.Cancel, "salah"));
+        Assert.Contains("LC", ex.Message);
+
+        await erp.ActAsync("landed-costs", id, DocumentAction.Cancel, "salah");
+        Assert.Equal((6m, 6_000m), await erp.StockAsync(item));
+        Assert.Equal((cogs, expense, inventory), (await erp.BalanceAsync("cogs"), await erp.BalanceAsync("expense"), await erp.BalanceAsync("inventory")));
+        await erp.PostAsync("deliveries", await DeliveryAsync(item, 6, null)); // the layers still agree with the balance
+        Assert.Equal((0m, 0m), await erp.StockAsync(item));
+        Assert.Equal(0, await erp.OutOfBalanceAsync());
+    }
+
+    [Fact]
+    public async Task Landed_cost_is_shared_by_value_or_quantity_over_the_items_of_the_receipt()
+    {
+        Guid a = await erp.MasterAsync("items", new { code = "LC-A", name = "Mahal" }), b = await erp.MasterAsync("items", new { code = "LC-B", name = "Murah" });
+        var po = await erp.PostAsync("purchase-orders", await erp.DraftAsync("purchase-orders", new { partnerId = erp.Vendor, warehouseId = erp.Warehouse, lines = new[] { new { itemId = a, qty = 1, unitPrice = 9_000 }, new { itemId = b, qty = 3, unitPrice = 1_000 } } }));
+        var receipt = await erp.PostAsync("goods-receipts", await erp.ConvertAsync("purchase-orders", po, "goods-receipts"));
+        Task<Guid> Cost(string by) => erp.DraftAsync("landed-costs", new { receiptId = receipt, shareBy = by, lines = new[] { new { description = "Asuransi", amount = 1_200 } } });
+        await erp.PostAsync("landed-costs", await Cost("Value"));
+        Assert.Equal((9_900m, 3_300m), ((await erp.StockAsync(a)).Value, (await erp.StockAsync(b)).Value));
+        await erp.PostAsync("landed-costs", await Cost("Quantity"));
+        Assert.Equal((10_200m, 4_200m), ((await erp.StockAsync(a)).Value, (await erp.StockAsync(b)).Value));
+    }
+
+    [Fact]
+    public void The_schedule_fills_days_in_order_of_urgency_and_never_overbooks()
+    {
+        Guid saw = Guid.NewGuid(), paint = Guid.NewGuid(), urgent = Guid.NewGuid(), later = Guid.NewGuid();
+        var friday = new DateOnly(2026, 1, 2);
+        Scheduler.Job Make(Guid id, DateOnly due, decimal sawing) => new(id, friday, due, [new(saw, "Potong", sawing), new(paint, "Cat", 4)]);
+        var plan = Scheduler.Plan([Make(later, new(2026, 2, 1), 10), Make(urgent, new(2026, 1, 5), 12)], new Dictionary<Guid, decimal> { [saw] = 8, [paint] = 8 }, friday);
+        Scheduler.Slot Of(Guid job, int step) => plan.Single(s => s.JobId == job && s.Step == step);
+        Assert.Equal((friday, new DateOnly(2026, 1, 5)), (Of(urgent, 1).Start, Of(urgent, 1).End)); // 8 hours on Friday, 4 on Monday
+        Assert.Equal(new DateOnly(2026, 1, 5), Of(urgent, 2).Start);
+        Assert.Equal((new DateOnly(2026, 1, 5), new DateOnly(2026, 1, 6)), (Of(later, 1).Start, Of(later, 1).End)); // what is left of Monday, then Tuesday
+        Assert.Equal(new DateOnly(2026, 1, 6), Of(later, 2).End);
+        Assert.Throws<BusinessRuleException>(() => Scheduler.Plan([Make(urgent, friday, 1)], new Dictionary<Guid, decimal> { [saw] = 8 }, friday));
+    }
+
+    [Fact]
+    public async Task Saving_the_schedule_moves_the_dates_and_keeps_the_day_it_is_needed()
+    {
+        var center = await erp.MasterAsync("work-centers", new { code = "WC-S", name = "Mesin", hoursPerDay = 5 });
+        var routing = await erp.MasterAsync("routings", new { code = "RT-S", name = "Rute", lines = new[] { new { operation = "Rakit", workCenterId = center, hoursPerUnit = 1 } } });
+        var made = await erp.MasterAsync("items", new { code = "JADI-S", name = "Barang jadi", isManufactured = true });
+        var bom = await erp.MasterAsync("boms", new { code = "BOM-S", name = "Resep", itemId = made, routingId = routing, lines = new[] { new { itemId = erp.Item, qty = 1 } } });
+        Guid first = await erp.DraftAsync("work-orders", new { bomId = bom, qty = 5, warehouseId = erp.Warehouse, neededBy = Today.AddDays(30) }), second = await erp.DraftAsync("work-orders", new { bomId = bom, qty = 10, warehouseId = erp.Warehouse, neededBy = Today.AddDays(1) });
+        var plan = await erp.Run<ScheduleService, List<ScheduledOrder>>(s => s.PlanAsync());
+        Assert.True(plan.Single(p => p.Id == second).End < plan.Single(p => p.Id == first).Start);
+        Assert.True(plan.Single(p => p.Id == second).DaysLate > 0 || Today.DayOfWeek is DayOfWeek.Monday or DayOfWeek.Tuesday or DayOfWeek.Wednesday or DayOfWeek.Thursday);
+        Assert.True(await erp.Run<ScheduleService, int>(s => s.ApplyAsync()) >= 1);
+        var saved = await erp.GetAsync("work-orders", first);
+        Assert.Equal((plan.Single(p => p.Id == first).Start.ToString("yyyy-MM-dd"), Today.AddDays(30).ToString("yyyy-MM-dd")), (saved["plannedStart"]!.ToString(), saved["neededBy"]!.ToString()));
+        Assert.Equal(0, await erp.Run<ScheduleService, int>(s => s.ApplyAsync()));
+        await Assert.ThrowsAsync<ForbiddenException>(() => erp.As(erp.User("tamu", 0, [], ScheduleService.Read), sp => sp.GetRequiredService<ScheduleService>().ApplyAsync()));
+    }
+}

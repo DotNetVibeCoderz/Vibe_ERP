@@ -11,6 +11,24 @@ namespace BagusErp.Data.SqlServer.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "work_orders_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateOnly>(
+                name: "NeededBy",
+                table: "work_orders",
+                type: "date",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "work_orders",
+                type: "nvarchar(max)",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryRate",
                 table: "tax_rules_lines",
@@ -40,6 +58,39 @@ namespace BagusErp.Data.SqlServer.Migrations
                 oldMaxLength: 8,
                 oldNullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "stock_transfers_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "AdjustedQty",
+                table: "stock_moves",
+                type: "decimal(19,4)",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<byte[]>(
+                name: "AdjustsMoveId",
+                table: "stock_moves",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "stock_moves",
+                type: "nvarchar(max)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "stock_counts_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "sales_returns_lines",
@@ -48,6 +99,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 scale: 4,
                 nullable: false,
                 defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "sales_returns_lines",
+                type: "nvarchar(max)",
+                nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
@@ -58,6 +115,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "sales_orders_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "sales_invoices_lines",
@@ -66,6 +129,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 scale: 4,
                 nullable: false,
                 defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "sales_invoices_lines",
+                type: "nvarchar(max)",
+                nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
@@ -76,6 +145,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "rfqs_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "quotations_lines",
@@ -84,6 +159,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 scale: 4,
                 nullable: false,
                 defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "quotations_lines",
+                type: "nvarchar(max)",
+                nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
@@ -94,6 +175,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "purchase_returns_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "purchase_orders_lines",
@@ -103,6 +190,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "purchase_orders_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "purchase_invoices_lines",
@@ -111,6 +204,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 scale: 4,
                 nullable: false,
                 defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "purchase_invoices_lines",
+                type: "nvarchar(max)",
+                nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
                 name: "WithholdingBase",
@@ -140,6 +239,13 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "date",
                 nullable: true);
 
+            migrationBuilder.AddColumn<bool>(
+                name: "TrackSerial",
+                table: "items",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "goods_receipts_lines",
@@ -148,6 +254,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 scale: 4,
                 nullable: false,
                 defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "goods_receipts_lines",
+                type: "nvarchar(max)",
+                nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "TaxId",
@@ -165,6 +277,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "deliveries_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "debit_notes_lines",
@@ -174,6 +292,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 nullable: false,
                 defaultValue: 0m);
 
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "debit_notes_lines",
+                type: "nvarchar(max)",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "credit_notes_lines",
@@ -182,6 +306,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 scale: 4,
                 nullable: false,
                 defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Serials",
+                table: "credit_notes_lines",
+                type: "nvarchar(max)",
+                nullable: true);
 
             migrationBuilder.CreateTable(
                 name: "fx_revaluations",
@@ -213,6 +343,70 @@ namespace BagusErp.Data.SqlServer.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_fx_revaluations", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "landed_costs",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    ReceiptId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    ShareBy = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    Total = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    ToStock = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    DocNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "date", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    BranchId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedByUserId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PostedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SourceType = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    SourceId = table.Column<byte[]>(type: "binary(16)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_landed_costs", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "serial_numbers",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Serial = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    ItemId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    WarehouseId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    ReceivedNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    ReceivedOn = table.Column<DateOnly>(type: "date", nullable: false),
+                    LastNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    LastOn = table.Column<DateOnly>(type: "date", nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_serial_numbers", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -275,6 +469,28 @@ namespace BagusErp.Data.SqlServer.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "landed_costs_lines",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Amount = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    AccountId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    DocumentId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    LineNo = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_landed_costs_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_landed_costs_lines_landed_costs_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "landed_costs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_fx_revaluations_SourceId",
                 table: "fx_revaluations",
@@ -297,6 +513,38 @@ namespace BagusErp.Data.SqlServer.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_landed_costs_SourceId",
+                table: "landed_costs",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_landed_costs_TenantId_CompanyId_DocNo",
+                table: "landed_costs",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_landed_costs_TenantId_CompanyId_Status_Date",
+                table: "landed_costs",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_landed_costs_lines_DocumentId",
+                table: "landed_costs_lines",
+                column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_serial_numbers_TenantId_CompanyId_Code",
+                table: "serial_numbers",
+                columns: new[] { "TenantId", "CompanyId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_serial_numbers_TenantId_ItemId_Serial",
+                table: "serial_numbers",
+                columns: new[] { "TenantId", "ItemId", "Serial" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_withholding_slips_PaymentId",
                 table: "withholding_slips",
                 column: "PaymentId");
@@ -315,10 +563,31 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "fx_revaluations_lines");
 
             migrationBuilder.DropTable(
+                name: "landed_costs_lines");
+
+            migrationBuilder.DropTable(
+                name: "serial_numbers");
+
+            migrationBuilder.DropTable(
                 name: "withholding_slips");
 
             migrationBuilder.DropTable(
                 name: "fx_revaluations");
+
+            migrationBuilder.DropTable(
+                name: "landed_costs");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "work_orders_lines");
+
+            migrationBuilder.DropColumn(
+                name: "NeededBy",
+                table: "work_orders");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "work_orders");
 
             migrationBuilder.DropColumn(
                 name: "LuxuryRate",
@@ -329,7 +598,31 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "tax_rules_lines");
 
             migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "stock_transfers_lines");
+
+            migrationBuilder.DropColumn(
+                name: "AdjustedQty",
+                table: "stock_moves");
+
+            migrationBuilder.DropColumn(
+                name: "AdjustsMoveId",
+                table: "stock_moves");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "stock_moves");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "stock_counts_lines");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
+                table: "sales_returns_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
                 table: "sales_returns_lines");
 
             migrationBuilder.DropColumn(
@@ -337,7 +630,15 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "sales_orders_lines");
 
             migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "sales_orders_lines");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
+                table: "sales_invoices_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
                 table: "sales_invoices_lines");
 
             migrationBuilder.DropColumn(
@@ -345,7 +646,15 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "rfqs_lines");
 
             migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "rfqs_lines");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
+                table: "quotations_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
                 table: "quotations_lines");
 
             migrationBuilder.DropColumn(
@@ -353,11 +662,23 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "purchase_returns_lines");
 
             migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "purchase_returns_lines");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
                 table: "purchase_orders_lines");
 
             migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "purchase_orders_lines");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
+                table: "purchase_invoices_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
                 table: "purchase_invoices_lines");
 
             migrationBuilder.DropColumn(
@@ -377,7 +698,15 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "journals");
 
             migrationBuilder.DropColumn(
+                name: "TrackSerial",
+                table: "items");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
+                table: "goods_receipts_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
                 table: "goods_receipts_lines");
 
             migrationBuilder.DropColumn(
@@ -389,11 +718,23 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "deliveries_lines");
 
             migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "deliveries_lines");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
                 table: "debit_notes_lines");
 
             migrationBuilder.DropColumn(
+                name: "Serials",
+                table: "debit_notes_lines");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
+                table: "credit_notes_lines");
+
+            migrationBuilder.DropColumn(
+                name: "Serials",
                 table: "credit_notes_lines");
 
             migrationBuilder.AlterColumn<string>(

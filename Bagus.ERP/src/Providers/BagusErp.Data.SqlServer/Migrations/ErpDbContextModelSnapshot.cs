@@ -2108,6 +2108,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<bool>("TrackBatch")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("TrackSerial")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -2135,6 +2138,92 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("items", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Inventory.Domain.SerialNumber", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("LastNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateOnly>("LastOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ReceivedNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Serial")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("WarehouseId")
+                        .HasColumnType("binary(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ItemId", "Serial");
+
+                    b.ToTable("serial_numbers", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Inventory.Domain.StockBalance", b =>
@@ -2326,6 +2415,13 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<byte[]>("Id")
                         .HasColumnType("binary(16)");
 
+                    b.Property<decimal>("AdjustedQty")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<byte[]>("AdjustsMoveId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<string>("BatchNo")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -2347,6 +2443,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("ReversalOfId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<string>("Serials")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<byte[]>("SourceId")
                         .IsRequired()
@@ -4894,6 +4993,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
 
+                    b.Property<DateOnly?>("NeededBy")
+                        .HasColumnType("date");
+
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
@@ -4915,6 +5017,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasColumnType("decimal(19,4)");
 
                     b.Property<string>("Reference")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Serials")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<byte[]>("SourceId")
@@ -5220,6 +5325,113 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.HasIndex("TenantId", "CompanyId", "Status", "Date");
 
                     b.ToTable("goods_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Purchasing.Domain.LandedCost", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("BranchId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DocNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PostedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("ReceiptId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("ShareBy")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("SourceId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<decimal>("ToStock")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
+
+                    b.HasIndex("TenantId", "CompanyId", "DocNo")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "CompanyId", "Status", "Date");
+
+                    b.ToTable("landed_costs", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Purchasing.Domain.PurchaseInvoice", b =>
@@ -7110,6 +7322,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<int>("LineNo")
                                 .HasColumnType("int");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
+
                             b1.Property<decimal>("SystemQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -7152,6 +7367,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.HasKey("Id");
 
@@ -7273,6 +7491,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
+
                             b1.HasKey("Id");
 
                             b1.HasIndex("DocumentId");
@@ -7337,6 +7558,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
@@ -7422,6 +7646,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
+
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
 
@@ -7446,6 +7673,44 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.HasIndex("DocumentId");
 
                             b1.ToTable("goods_receipts_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("BagusErp.Purchasing.Domain.LandedCost", b =>
+                {
+                    b.OwnsMany("BagusErp.Purchasing.Domain.LandedCostLine", "Lines", b1 =>
+                        {
+                            b1.Property<byte[]>("Id")
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<byte[]>("AccountId")
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<byte[]>("DocumentId")
+                                .IsRequired()
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("int");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("landed_costs_lines", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("DocumentId");
@@ -7505,6 +7770,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
@@ -7589,6 +7857,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
@@ -7713,6 +7984,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
+
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
 
@@ -7796,6 +8070,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
@@ -7881,6 +8158,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
+
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
 
@@ -7964,6 +8244,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
@@ -8088,6 +8371,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
+
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
 
@@ -8171,6 +8457,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
@@ -8256,6 +8545,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
+
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");
 
@@ -8339,6 +8631,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Serials")
+                                .HasColumnType("nvarchar(max)");
 
                             b1.Property<byte[]>("SourceLineId")
                                 .HasColumnType("binary(16)");

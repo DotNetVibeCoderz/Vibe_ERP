@@ -44,7 +44,7 @@ public static class TradeSupport
             target.Lines.Add(new TradeLine
             {
                 ItemId = l.ItemId, Description = l.Description, Qty = qty, UnitPrice = l.UnitPrice, DiscountPct = l.DiscountPct,
-                TaxCode = l.TaxCode, BatchNo = l.BatchNo, SourceLineId = l.Id
+                TaxCode = l.TaxCode, BatchNo = l.BatchNo, Serials = qty == l.Qty ? l.Serials : null, SourceLineId = l.Id
             });
         }
         return target.Lines.Count > 0 ? target : throw new BusinessRuleException($"{source.DocNo} has nothing left to process.");

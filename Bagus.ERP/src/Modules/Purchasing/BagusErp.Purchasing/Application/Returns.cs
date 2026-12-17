@@ -51,7 +51,7 @@ public sealed class PurchaseReturnHandler(ErpDbContext db, IItemCatalog items, I
             lines.Add(new(AccountKeys.GoodsReceivedNotInvoiced, received));
             if (l.ItemId is not { } id || !found[id].IsStock) { lines.Add(new(AccountKeys.Expense, -received)); continue; }
             // The stock leaves at its current cost, which may differ from what this receipt cost.
-            var cost = await stock.IssueAsync(new("purchase-returns", doc.Id, doc.DocNo, doc.Date, id, doc.WarehouseId!.Value, l.Qty, l.BatchNo), ct);
+            var cost = await stock.IssueAsync(new("purchase-returns", doc.Id, doc.DocNo, doc.Date, id, doc.WarehouseId!.Value, l.Qty, l.BatchNo, l.Serials), ct);
             lines.Add(new(AccountKeys.Inventory, -cost));
             lines.Add(new(AccountKeys.PriceVariance, cost - received));
         }

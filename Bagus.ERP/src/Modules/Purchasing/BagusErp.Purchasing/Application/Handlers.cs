@@ -85,7 +85,7 @@ public sealed class GoodsReceiptHandler(ErpDbContext db, IItemCatalog items, ITa
         {
             var value = Money.Round(l.Cost * doc.ExchangeRate, 0);
             var isStock = l.ItemId is { } id && found[id].IsStock;
-            if (isStock) await stock.ReceiveAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo), value, ct);
+            if (isStock) await stock.ReceiveAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo, l.Serials), value, ct);
             lines.Add(new(isStock ? AccountKeys.Inventory : AccountKeys.Expense, value));
             lines.Add(new(AccountKeys.GoodsReceivedNotInvoiced, -value));
         }
@@ -96,6 +96,8 @@ public sealed class GoodsReceiptHandler(ErpDbContext db, IItemCatalog items, ITa
     {
         if (doc.Lines.Any(l => l.InvoicedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} is already invoiced. Cancel the invoice first.");
         if (doc.Lines.Any(l => l.ReturnedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} has returns. Cancel them first.");
+        var id = doc.Id;
+        if (await Db.Set<LandedCost>().AsNoTracking().FirstOrDefaultAsync(c => c.ReceiptId == id && c.Status == DocumentStatus.Posted, ct) is { } cost) throw new BusinessRuleException($"{doc.DocNo} has landed costs. Cancel {cost.DocNo} first.");
         if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, -1, LineProgress.Fulfilled);
         await stock.ReverseAsync("goods-receipts", doc.Id, Today, ct);
         await ledger.ReverseAsync("goods-receipts", doc.Id, Today, ct);

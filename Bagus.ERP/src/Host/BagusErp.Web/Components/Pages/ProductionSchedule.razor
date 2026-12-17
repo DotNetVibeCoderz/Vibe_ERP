@@ -1,0 +1,31 @@
+@page "/production-schedule"
+@using BagusErp.Manufacturing.Application
+@inherits ErpPage
+<PageTitle>@T("Production schedule") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Production schedule")</h1><span class="grow"></span>@if (_orders.Count > 0 && Ui.Ctx.Can(ScheduleService.Update)) { <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ApplyAsync">@T("Save these dates")</MudButton> }</div>
+<p class="lead">@T("Open work orders, the most urgent first, over the hours each work center really has. Weekends are free.")</p>
+@if (_loaded && _orders.Count == 0) { <div class="empty"><p>@T("There are no open work orders with a routing.")</p></div> }
+else if (_orders.Count > 0)
+{
+    <section class="card gantt" style="--days:@_days">
+        <div class="gantt-row gantt-head"><span></span><div>@for (var d = _start; d <= _end; d = d.AddDays(_days > 70 ? 14 : 7)) { <i style="--at:@(d.DayNumber - _start.DayNumber)">@d.ToString("dd MMM")</i> }</div></div>
+        @foreach (var o in _orders)
+        {
+            <div class="gantt-row group"><a href="/d/work-orders/@o.Id">@o.DocNo · @o.Item</a><div>@if (o.DaysLate > 0) { <span class="late">@T("{0} days late", o.DaysLate)</span> }</div></div>
+            @foreach (var s in o.Steps) { <div class="gantt-row"><span>@s.Operation</span><div><b class="bar @(o.DaysLate > 0 ? "doing" : "done")" style="--at:@(s.Start.DayNumber - _start.DayNumber);--len:@(s.End.DayNumber - s.Start.DayNumber + 1)" title="@s.WorkCenter: @s.Start.ToString("dd MMM") – @s.End.ToString("dd MMM"), @T("{0} hours", s.Hours.ToString("0.##"))">@s.WorkCenter</b></div></div> }
+        }
+        <div class="today" style="--at:@(Today.DayNumber - _start.DayNumber)"><span>@T("Today")</span></div>
+    </section>
+}
+@code {
+    private List<ScheduledOrder> _orders = []; private DateOnly _start, _end; private int _days; private bool _loaded;
+    protected override async Task OnInitializedAsync() { await Ui.Try(LoadAsync); _loaded = true; }
+    private async Task LoadAsync(IServiceProvider sp)
+    {
+        _orders = await sp.GetRequiredService<ScheduleService>().PlanAsync();
+        if (_orders.Count == 0) return;
+        (_start, _end) = (Today.AddDays(-1), _orders.Max(o => o.End).AddDays(3));
+        _days = _end.DayNumber - _start.DayNumber + 1;
+    }
+    private Task ApplyAsync() => Ui.Try(async sp => { var n = await sp.GetRequiredService<ScheduleService>().ApplyAsync(); await LoadAsync(sp); Ui.Notify(T("{0} work orders were rescheduled.", n)); });
+}

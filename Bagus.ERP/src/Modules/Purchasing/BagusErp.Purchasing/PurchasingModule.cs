@@ -67,13 +67,14 @@ public sealed class PurchasingModule : IErpModule
     {
         s.AddDocumentHandler<PurchaseRequisition, RequisitionHandler>().AddDocumentHandler<Rfq, RfqHandler>().AddDocumentHandler<PurchaseOrder, PurchaseOrderHandler>()
             .AddDocumentHandler<GoodsReceipt, GoodsReceiptHandler>().AddDocumentHandler<PurchaseInvoice, PurchaseInvoiceHandler>()
-            .AddDocumentHandler<PurchaseReturn, PurchaseReturnHandler>().AddDocumentHandler<DebitNote, DebitNoteHandler>();
+            .AddDocumentHandler<PurchaseReturn, PurchaseReturnHandler>().AddDocumentHandler<DebitNote, DebitNoteHandler>().AddDocumentHandler<LandedCost, LandedCostHandler>();
         s.AddSingleton(FromRequisition<Rfq>("rfqs", "Create request for quotation")).AddSingleton(FromRequisition<PurchaseOrder>("purchase-orders", "Create purchase order"));
         s.AddConversion<Rfq, PurchaseOrder>("rfqs", "purchase-orders", "Create purchase order", l => l.Qty);
         s.AddConversion<PurchaseOrder, GoodsReceipt>("purchase-orders", "goods-receipts", "Receive goods", l => l.Qty - l.FulfilledQty);
         s.AddConversion<GoodsReceipt, PurchaseInvoice>("goods-receipts", "purchase-invoices", "Create invoice", l => l.Qty - l.ReturnedQty - l.InvoicedQty);
         s.AddConversion<GoodsReceipt, PurchaseReturn>("goods-receipts", "purchase-returns", "Return goods", l => l.Qty - l.ReturnedQty, (g, r) => r.ReceiptId = g.Id);
         s.AddConversion<PurchaseInvoice, DebitNote>("purchase-invoices", "debit-notes", "Create debit note", l => l.Qty - l.ReturnedQty, (i, d) => d.InvoiceId = i.Id);
+        s.AddSingleton(new DocumentConversion("goods-receipts", "landed-costs", "Add landed cost", (_, doc, _) => Task.FromResult<Document>(new LandedCost { ReceiptId = doc.Id, BranchId = doc.BranchId })));
         s.AddScoped<PurchasingQueries>().AddScoped<IPurchasingQueries>(sp => sp.GetRequiredService<PurchasingQueries>());
         s.AddReport<PurchasingQueries>("vendor-evaluation", "Vendor evaluation", "purchasing.reports.read", (r, f, t, c) => r.VendorsAsync(f, t, c));
         s.AddDashboard<PurchasingQueries>("purchasing", "Purchasing", "purchasing.reports.read", 35, (r, f, t, c) => r.DashboardAsync(f, t, c));

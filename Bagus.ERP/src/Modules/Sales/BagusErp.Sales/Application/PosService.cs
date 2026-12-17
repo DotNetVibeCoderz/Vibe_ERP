@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BagusErp.Sales.Application;
 
-public sealed record PosLine(Guid ItemId, decimal Qty, decimal DiscountPct = 0);
+public sealed record PosLine(Guid ItemId, decimal Qty, decimal DiscountPct = 0, string? Serials = null);
 public sealed record PosSale(Guid WarehouseId, Guid CashAccountId, PosLine[] Lines, decimal Received, Guid? PartnerId = null);
 public sealed record PosReceipt(Guid InvoiceId, string InvoiceNo, decimal Subtotal, decimal Tax, decimal Total, decimal Change);
 
@@ -26,7 +26,7 @@ public sealed class PosService(ErpDbContext db, ErpContext ctx, DocumentService 
         {
             var partner = sale.PartnerId ?? await db.Set<Partner>().Where(p => p.Code == WalkInCode).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
                 ?? throw new BusinessRuleException($"Create a customer with code {WalkInCode} for point of sale.");
-            List<TradeLine> Lines() => [.. sale.Lines.Select(l => new TradeLine { ItemId = l.ItemId, Qty = l.Qty > 0 ? l.Qty : throw new ValidationException("Quantity must be greater than zero."), DiscountPct = l.DiscountPct })];
+            List<TradeLine> Lines() => [.. sale.Lines.Select(l => new TradeLine { ItemId = l.ItemId, Qty = l.Qty > 0 ? l.Qty : throw new ValidationException("Quantity must be greater than zero."), DiscountPct = l.DiscountPct, Serials = l.Serials })];
             var invoice = new SalesInvoice { Date = ctx.Today, PartnerId = partner, WarehouseId = sale.WarehouseId, Reference = "POS", Lines = Lines() };
             await documents.InsertAsync(invoice, ct);
             if (sale.Received < invoice.Total) throw new ValidationException($"The cash received is less than {invoice.Total:N0}.");

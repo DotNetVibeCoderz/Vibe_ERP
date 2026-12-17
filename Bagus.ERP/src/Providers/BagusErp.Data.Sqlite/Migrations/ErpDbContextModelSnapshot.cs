@@ -2039,6 +2039,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<bool>("TrackBatch")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("TrackSerial")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -2066,6 +2069,89 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .IsUnique();
 
                     b.ToTable("items", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Inventory.Domain.SerialNumber", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("LastOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReceivedNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Serial")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ItemId", "Serial");
+
+                    b.ToTable("serial_numbers", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Inventory.Domain.StockBalance", b =>
@@ -2244,6 +2330,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("AdjustedQty")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("AdjustsMoveId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("BatchNo")
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
@@ -2262,6 +2355,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("ReversalOfId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Serials")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("SourceId")
@@ -4724,6 +4820,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("NeededBy")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Notes")
                         .HasColumnType("TEXT");
 
@@ -4745,6 +4844,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Reference")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Serials")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("SourceId")
@@ -5039,6 +5141,109 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.HasIndex("TenantId", "CompanyId", "Status", "Date");
 
                     b.ToTable("goods_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Purchasing.Domain.LandedCost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DocNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PostedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShareBy")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ToStock")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
+
+                    b.HasIndex("TenantId", "CompanyId", "DocNo")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "CompanyId", "Status", "Date");
+
+                    b.ToTable("landed_costs", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Purchasing.Domain.PurchaseInvoice", b =>
@@ -6867,6 +7072,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.Property<int>("LineNo")
                                 .HasColumnType("INTEGER");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("TEXT");
+
                             b1.Property<decimal>("SystemQty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
@@ -6906,6 +7114,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Serials")
                                 .HasColumnType("TEXT");
 
                             b1.HasKey("Id");
@@ -7022,6 +7233,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("TEXT");
+
                             b1.HasKey("Id");
 
                             b1.HasIndex("DocumentId");
@@ -7084,6 +7298,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Serials")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid?>("SourceLineId")
@@ -7169,6 +7386,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("TEXT");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("TEXT");
 
@@ -7193,6 +7413,43 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.HasIndex("DocumentId");
 
                             b1.ToTable("goods_receipts_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("BagusErp.Purchasing.Domain.LandedCost", b =>
+                {
+                    b.OwnsMany("BagusErp.Purchasing.Domain.LandedCostLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("AccountId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("landed_costs_lines", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("DocumentId");
@@ -7250,6 +7507,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Serials")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid?>("SourceLineId")
@@ -7333,6 +7593,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Serials")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid?>("SourceLineId")
@@ -7455,6 +7718,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("TEXT");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("TEXT");
 
@@ -7536,6 +7802,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Serials")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid?>("SourceLineId")
@@ -7621,6 +7890,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("TEXT");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("TEXT");
 
@@ -7702,6 +7974,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Serials")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid?>("SourceLineId")
@@ -7824,6 +8099,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("TEXT");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("TEXT");
 
@@ -7905,6 +8183,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Serials")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid?>("SourceLineId")
@@ -7990,6 +8271,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<string>("Serials")
+                                .HasColumnType("TEXT");
+
                             b1.Property<Guid?>("SourceLineId")
                                 .HasColumnType("TEXT");
 
@@ -8071,6 +8355,9 @@ namespace BagusErp.Data.Sqlite.Migrations
 
                             b1.Property<decimal>("ReturnedQty")
                                 .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Serials")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid?>("SourceLineId")

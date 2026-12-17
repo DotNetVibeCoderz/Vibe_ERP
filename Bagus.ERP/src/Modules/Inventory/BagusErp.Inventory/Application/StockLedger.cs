@@ -110,6 +110,7 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         value = Money.RoundFor(value, _currency!);
         var move = Add(r, r.Qty, value, null);
         Receive(item, balance, move, r.Qty, value);
+        if (item.TrackSerial) await MoveSerialsAsync(item, move, r.Serials, ct);
     }
 
     private void Receive(Item item, StockBalance b, StockMove move, decimal qty, decimal value)
@@ -134,8 +135,73 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         if (item.Costing == CostingMethod.Fifo) value = await ConsumeLayersAsync(r, ct);
         balance.Qty -= r.Qty;
         balance.Value -= value;
-        Add(r, -r.Qty, -value, null);
+        var move = Add(r, -r.Qty, -value, null);
+        if (item.TrackSerial) await MoveSerialsAsync(item, move, r.Serials, ct);
         return value;
+    }
+
+    /// <summary>Puts the units in the warehouse of the movement, or takes them out of it.</summary>
+    private async Task MoveSerialsAsync(Item item, StockMove move, string? text, CancellationToken ct)
+    {
+        var serials = SerialText.Parse(text);
+        if (serials.Count != Math.Abs(move.Qty)) throw new ValidationException($"{item.Code} needs {Math.Abs(move.Qty):0.####} serial numbers, {serials.Count} were entered.");
+        var known = await db.Set<SerialNumber>().Where(s => s.ItemId == item.Id && serials.Contains(s.Serial)).ToDictionaryAsync(s => s.Serial, ct);
+        foreach (var serial in serials)
+        {
+            var s = known.GetValueOrDefault(serial);
+            if (move.Qty > 0)
+            {
+                if (s?.WarehouseId is not null) throw new BusinessRuleException($"{item.Code} {serial} is already in stock.");
+                if (s is null)
+                {
+                    var code = $"{item.Code}/{serial}";
+                    if (code.Length > 64) throw new ValidationException($"The serial number {serial} is too long.");
+                    db.Add(s = new SerialNumber { CompanyId = move.CompanyId, Code = code, Name = item.Name, Serial = serial, ItemId = item.Id, ReceivedNo = move.SourceNo, ReceivedOn = move.Date });
+                }
+                s.WarehouseId = move.WarehouseId;
+            }
+            else
+            {
+                if (s?.WarehouseId != move.WarehouseId) throw new BusinessRuleException($"{item.Code} {serial} is not in this warehouse.");
+                s.WarehouseId = null;
+            }
+            (s.LastNo, s.LastOn) = (move.SourceNo, move.Date);
+        }
+        move.Serials = string.Join('\n', serials);
+        await db.SaveChangesAsync(ct); // the next line may name the same unit
+    }
+
+    public async Task<decimal> AddCostAsync(StockRequest r, string receiptType, Guid receiptId, decimal value, CancellationToken ct = default)
+    {
+        if (value <= 0) throw new ValidationException("The amount is not valid.");
+        var (item, b) = await LockAsync(r.ItemId, r.WarehouseId, ct);
+        await FlushAsync(item.Id, ct);
+        var all = await db.Set<StockMove>().AsNoTracking().Where(m => m.SourceType == receiptType && m.SourceId == receiptId && m.ItemId == r.ItemId && m.WarehouseId == r.WarehouseId && m.Qty != 0).ToListAsync(ct);
+        var reversed = all.Where(m => m.ReversalOfId is not null).Select(m => m.ReversalOfId).ToHashSet();
+        var receipts = all.Where(m => m.Qty > 0 && m.ReversalOfId is null && !reversed.Contains(m.Id)).OrderBy(m => m.Id).ToList();
+        var total = receipts.Sum(m => m.Qty);
+        if (total == 0) throw new BusinessRuleException($"{item.Code} was not received with this document.");
+        decimal given = 0, kept = 0, before = 0;
+        var left = b.Qty;
+        foreach (var m in receipts)
+        {
+            // Running totals, so the parts add up to exactly the whole.
+            var share = Money.RoundFor(value * (before + m.Qty) / total, _currency!) - given;
+            before += m.Qty;
+            given += share;
+            var layer = item.Costing == CostingMethod.Fifo ? await db.Set<StockLayer>().FirstAsync(l => l.MoveId == m.Id, ct) : null;
+            // With a moving average nobody knows which units are left; as many as there are in stock can be of this receipt.
+            var present = layer?.Remaining ?? Math.Min(left, m.Qty);
+            left -= layer is null ? present : 0;
+            var part = Money.RoundFor(share * present / m.Qty, _currency!);
+            if (part == 0) continue;
+            b.Value += part;
+            if (layer is not null) layer.RemainingValue += part;
+            var move = Add(r with { Qty = 0 }, 0, part, null);
+            (move.AdjustsMoveId, move.AdjustedQty) = (m.Id, present);
+            kept += part;
+        }
+        return kept;
     }
 
     private async Task<decimal> ConsumeLayersAsync(StockRequest r, CancellationToken ct)
@@ -167,24 +233,30 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         var moves = await db.Set<StockMove>().AsNoTracking().Where(m => m.SourceType == sourceType && m.SourceId == sourceId).ToListAsync(ct);
         var done = moves.Where(m => m.ReversalOfId is not null).Select(m => m.ReversalOfId).ToHashSet();
         await PrepareAsync(moves.Select(m => (m.ItemId, m.WarehouseId)), ct);
+        var units = new List<(Item Item, StockMove Move, string Serials)>();
         // Put issued stock back before removing received stock, so a cancelled transfer or work order does not run short.
         foreach (var m in moves.Where(m => m.ReversalOfId is null && !done.Contains(m.Id)).OrderBy(m => m.Qty))
         {
             var (item, b) = await LockAsync(m.ItemId, m.WarehouseId, ct);
             var r = new StockRequest(m.SourceType, m.SourceId, m.SourceNo, date < m.Date ? m.Date : date, m.ItemId, m.WarehouseId, Math.Abs(m.Qty), m.BatchNo);
             var reversal = Add(r, -m.Qty, -m.Value, m.Id);
+            if (m.Serials is not null) units.Add((item, reversal, m.Serials));
             if (m.Qty < 0) Receive(item, b, reversal, -m.Qty, -m.Value);
             else
             {
                 // The journal is reversed at the original value, so the stock must still be able to give up exactly that value.
                 b.Qty -= m.Qty;
                 b.Value -= m.Value;
-                var layer = item.Costing == CostingMethod.Fifo ? await db.Set<StockLayer>().FirstOrDefaultAsync(l => l.MoveId == m.Id, ct) : null;
-                if (b.Qty < 0 || b.Value < 0 || (b.Qty == 0 && b.Value != 0) || (layer is not null && layer.Remaining != layer.Qty))
+                var origin = m.AdjustsMoveId ?? m.Id;
+                var layer = item.Costing == CostingMethod.Fifo ? await db.Set<StockLayer>().FirstOrDefaultAsync(l => l.MoveId == origin, ct) : null;
+                if (b.Qty < 0 || b.Value < 0 || (b.Qty == 0 && b.Value != 0) || (layer is not null && layer.Remaining != (m.AdjustsMoveId is null ? layer.Qty : m.AdjustedQty)))
                     throw new BusinessRuleException($"{item.Code} from {m.SourceNo} has already been used. Adjust the stock instead of cancelling.");
-                if (layer is not null) layer.Remaining = layer.RemainingValue = 0;
+                if (layer is null) continue;
+                if (m.AdjustsMoveId is null) layer.Remaining = layer.RemainingValue = 0; else layer.RemainingValue -= m.Value;
             }
         }
+        // For single units it is the other way round: a unit has to leave one warehouse before it can be in the other.
+        foreach (var (item, move, serials) in units.OrderBy(u => u.Move.Qty)) await MoveSerialsAsync(item, move, serials, ct);
         await db.SaveChangesAsync(ct);
         _unsaved.Clear();
     }

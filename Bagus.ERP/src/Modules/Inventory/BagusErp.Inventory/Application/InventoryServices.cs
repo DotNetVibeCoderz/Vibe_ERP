@@ -21,7 +21,7 @@ public sealed class StockTransferHandler(ErpContext ctx, IStockLedger stock) : D
         await stock.PrepareAsync(t.Lines.SelectMany(l => new[] { (l.ItemId, t.FromWarehouseId), (l.ItemId, t.ToWarehouseId) }), ct);
         foreach (var l in t.Lines)
         {
-            var r = new StockRequest("stock-transfers", t.Id, t.DocNo, t.Date, l.ItemId, t.FromWarehouseId, l.Qty, l.BatchNo);
+            var r = new StockRequest("stock-transfers", t.Id, t.DocNo, t.Date, l.ItemId, t.FromWarehouseId, l.Qty, l.BatchNo, l.Serials);
             await stock.ReceiveAsync(r with { WarehouseId = t.ToWarehouseId }, await stock.IssueAsync(r, ct), ct);
         }
     }
@@ -66,7 +66,7 @@ public sealed class StockCountHandler(ErpDbContext db, IStockLedger stock, ILedg
         var total = 0m;
         foreach (var l in c.Lines.Where(l => l.Difference != 0))
         {
-            var r = new StockRequest("stock-counts", c.Id, c.DocNo, c.Date, l.ItemId, c.WarehouseId, Math.Abs(l.Difference), l.BatchNo);
+            var r = new StockRequest("stock-counts", c.Id, c.DocNo, c.Date, l.ItemId, c.WarehouseId, Math.Abs(l.Difference), l.BatchNo, l.Serials);
             if (l.Difference < 0) { total -= await stock.IssueAsync(r, ct); continue; }
             var warehouse = c.WarehouseId;
             var b = await db.Set<StockBalance>().AsNoTracking().FirstOrDefaultAsync(x => x.ItemId == l.ItemId && x.WarehouseId == warehouse, ct);
@@ -93,12 +93,13 @@ public sealed class ItemRule(ErpDbContext db) : IRecordRule
     {
         var i = (Item)record;
         if (i.SalesPrice < 0 || i.PurchasePrice < 0 || i.ReorderPoint < 0 || i.ReorderQty < 0 || i.LeadTimeDays < 0) throw new ValidationException("Prices and quantities cannot be negative.");
+        if (i.TrackSerial && i.Type != ItemType.Stock) throw new ValidationException("Only stock items can have serial numbers.");
         if (i.Version == 0) return;
         var entry = db.Entry(i);
-        if (!Equals(entry.Property(x => x.Costing).OriginalValue, i.Costing) || !Equals(entry.Property(x => x.Type).OriginalValue, i.Type))
+        if (!Equals(entry.Property(x => x.TrackSerial).OriginalValue, i.TrackSerial) || !Equals(entry.Property(x => x.Costing).OriginalValue, i.Costing) || !Equals(entry.Property(x => x.Type).OriginalValue, i.Type))
         {
             var id = i.Id;
-            if (await db.Set<StockMove>().IgnoreQueryFilters([ErpDbContext.CompanyFilter]).AnyAsync(m => m.ItemId == id, ct)) throw new BusinessRuleException($"{i.Code} already has stock movements, so its type and costing method cannot change.");
+            if (await db.Set<StockMove>().IgnoreQueryFilters([ErpDbContext.CompanyFilter]).AnyAsync(m => m.ItemId == id, ct)) throw new BusinessRuleException($"{i.Code} already has stock movements, so its type, costing method and serial numbers cannot change.");
         }
     }
 }
@@ -156,8 +157,8 @@ public sealed class InventoryQueries(ErpDbContext db, ErpContext ctx) : IItemCat
         var items = await db.Set<Item>().AsNoTracking().ToDictionaryAsync(i => i.Id, i => i.Code + " " + i.Name, ct);
         var warehouses = await db.Set<Warehouse>().AsNoTracking().ToDictionaryAsync(w => w.Id, w => w.Name, ct);
         var moves = await db.Set<StockMove>().AsNoTracking().Where(m => m.Date >= from && m.Date <= to).OrderBy(m => m.Id).Take(20_000).ToListAsync(ct);
-        return new("", [T("Date"), T("Item"), T("Warehouse"), T("Batch"), T("Source"), N("In"), N("Out"), N("Value")],
-            [.. moves.OrderBy(m => items[m.ItemId]).ThenBy(m => m.Date).Select(m => new object?[] { m.Date, items[m.ItemId], warehouses.GetValueOrDefault(m.WarehouseId), m.BatchNo, m.SourceNo, Math.Max(m.Qty, 0), Math.Max(-m.Qty, 0), m.Value })]);
+        return new("", [T("Date"), T("Item"), T("Warehouse"), T("Batch"), T("Serial numbers"), T("Source"), N("In"), N("Out"), N("Value")],
+            [.. moves.OrderBy(m => items[m.ItemId]).ThenBy(m => m.Date).Select(m => new object?[] { m.Date, items[m.ItemId], warehouses.GetValueOrDefault(m.WarehouseId), m.BatchNo, m.Serials?.Replace("\n", ", "), m.SourceNo, Math.Max(m.Qty, 0), Math.Max(-m.Qty, 0), m.Value })]);
     }
 
     public async Task<TableModel> ReorderAsync(CancellationToken ct)

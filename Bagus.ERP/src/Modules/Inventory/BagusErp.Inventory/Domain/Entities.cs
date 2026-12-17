@@ -19,6 +19,8 @@ public sealed class Item : MasterEntity
     [Field("Tax", Order = 7, Ref = "tax-rules", RefByCode = true), MaxLength(32)] public string? TaxCode { get; set; }
     [Field("Costing method", Order = 8)] public CostingMethod Costing { get; set; }
     [Field("Track batches", Order = 9)] public bool TrackBatch { get; set; }
+    /// <summary>Every unit has its own number, which is entered on each document that moves it.</summary>
+    [Field("Track serial numbers", Order = 9)] public bool TrackSerial { get; set; }
     [Field("Manufactured", Order = 10)] public bool IsManufactured { get; set; }
     [Field("Reorder point", Order = 11)] public decimal ReorderPoint { get; set; }
     [Field("Reorder quantity", Order = 12)] public decimal ReorderQty { get; set; }
@@ -61,6 +63,26 @@ public sealed class StockMove : TenantEntity, ICompanyOwned
     public Guid SourceId { get; set; }
     [MaxLength(64)] public string SourceNo { get; set; } = "";
     public Guid? ReversalOfId { get; set; }
+    /// <summary>Serial numbers that moved, one per line.</summary>
+    public string? Serials { get; set; }
+    /// <summary>For cost added later: the movement that brought the goods in, and how much of it was still there.</summary>
+    public Guid? AdjustsMoveId { get; set; }
+    public decimal AdjustedQty { get; set; }
+}
+
+/// <summary>One unit of an item. The code is the item code and the serial number, because two items may share a number.</summary>
+[ErpType("serial-numbers", "Serial numbers", ReadOnly = true, Icon = "QrCode2")]
+public sealed class SerialNumber : MasterEntity, ICompanyOwned
+{
+    public Guid CompanyId { get; set; }
+    [Field("Serial number", Order = 1, List = true), MaxLength(64)] public string Serial { get; set; } = "";
+    [Field("Item", Order = 2, List = true, Ref = "items")] public Guid ItemId { get; set; }
+    /// <summary>Empty when the unit is not in stock.</summary>
+    [Field("Warehouse", Order = 3, List = true, Ref = "warehouses")] public Guid? WarehouseId { get; set; }
+    [Field("Received with", Order = 4, List = true), MaxLength(64)] public string ReceivedNo { get; set; } = "";
+    [Field("Received on", Order = 5)] public DateOnly ReceivedOn { get; set; }
+    [Field("Last document", Order = 6, List = true), MaxLength(64)] public string LastNo { get; set; } = "";
+    [Field("Last moved on", Order = 7, List = true)] public DateOnly LastOn { get; set; }
 }
 
 public sealed class StockBalance : TenantEntity, ICompanyOwned
@@ -98,6 +120,7 @@ public sealed class StockTransferLine : DocumentLine
     [Field("Item", Order = 1, Required = true, Ref = "items")] public Guid ItemId { get; set; }
     [Field("Qty", Order = 2, Required = true)] public decimal Qty { get; set; } = 1;
     [Field("Batch", Order = 3), MaxLength(64)] public string? BatchNo { get; set; }
+    [Field("Serial numbers", Order = 4)] public string? Serials { get; set; }
 }
 
 [ErpType("stock-counts", "Stock counts", Prefix = "OPN", Icon = "FactCheck")]
@@ -116,4 +139,6 @@ public sealed class StockCountLine : DocumentLine
     [Field("In system", Order = 3, ReadOnly = true)] public decimal SystemQty { get; set; }
     [Field("Difference", Order = 4, ReadOnly = true)] public decimal Difference { get; set; }
     [Field("Batch", Order = 5), MaxLength(64)] public string? BatchNo { get; set; }
+    /// <summary>The units that are missing, or the ones that were found.</summary>
+    [Field("Serial numbers of the difference", Order = 6)] public string? Serials { get; set; }
 }
