@@ -24,7 +24,7 @@ public sealed class UiFixture : IDisposable
 
 public class GalleryWindowTests(UiFixture f) : IClassFixture<UiFixture>
 {
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public Task The_window_finds_samples_and_shows_their_code_in_both_languages() => f.Session.Dispatch(() =>
     {
         var model = new GalleryModel();
@@ -55,7 +55,7 @@ public class GalleryWindowTests(UiFixture f) : IClassFixture<UiFixture>
         return Task.CompletedTask;
     }, CancellationToken.None);
 
-    [Fact]
+    [Fact(Timeout = 60_000)]
     public async Task Trying_a_sample_on_a_site_that_is_not_there_says_why_and_forgets_the_password()
     {
         var model = new GalleryModel { Site = "http://127.0.0.1:9", Password = "secret" };

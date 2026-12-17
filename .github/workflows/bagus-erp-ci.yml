@@ -100,7 +100,9 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: Bagus.ERP/global.json }
       - run: dotnet run --project tests/BagusAppGen.Tests
-      - run: dotnet run --project tests/BagusErp.Gallery.Desktop.Tests
+        timeout-minutes: 15
+      - run: dotnet run --project tests/BagusErp.Gallery.Desktop.Tests -- -reporter verbose
+        timeout-minutes: 15
 
   # Every template, from the packages and files of this version.
   templates:
