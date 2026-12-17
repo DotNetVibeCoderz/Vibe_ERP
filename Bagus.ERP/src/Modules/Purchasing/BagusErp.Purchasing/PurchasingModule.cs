@@ -27,12 +27,44 @@ public sealed class PurchasingQueries(ErpDbContext db, ErpContext ctx) : IPurcha
         var orderIds = receipts.Select(r => r.SourceId).OfType<Guid>().Distinct().ToArray();
         var due = await db.Set<PurchaseOrder>().AsNoTracking().Where(o => orderIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.DueDate, ct);
         var names = await db.Set<Partner>().AsNoTracking().Where(p => p.IsVendor).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
+        // Returned value against received value, and what invoices charged above or below the order.
+        var returned = (await db.Set<PurchaseReturn>().AsNoTracking().Where(r => r.Status == DocumentStatus.Posted && r.Date >= from && r.Date <= to).Select(r => new { r.PartnerId, Value = r.Subtotal * r.ExchangeRate }).ToListAsync(ct))
+            .GroupBy(r => r.PartnerId).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
+        var invoices = await db.Set<PurchaseInvoice>().AsNoTracking().Where(i => i.Status == DocumentStatus.Posted && i.Date >= from && i.Date <= to).ToListAsync(ct);
+        var orderLines = (await db.Set<PurchaseOrder>().AsNoTracking().Where(o => o.Status == DocumentStatus.Posted).SelectMany(o => o.Lines).Select(l => new { l.Id, l.UnitPrice }).ToListAsync(ct)).ToDictionary(l => l.Id, l => l.UnitPrice);
+        var receiptLines = (await db.Set<GoodsReceipt>().AsNoTracking().Where(r => r.Status == DocumentStatus.Posted).SelectMany(r => r.Lines).Select(l => new { l.Id, l.SourceLineId }).ToListAsync(ct)).ToDictionary(l => l.Id, l => l.SourceLineId);
+        decimal? Variance(Guid vendor)
+        {
+            var pairs = invoices.Where(i => i.PartnerId == vendor).SelectMany(i => i.Lines).Where(l => l.SourceLineId is { } r && receiptLines.GetValueOrDefault(r) is { } o && orderLines.ContainsKey(o))
+                .Select(l => (Paid: l.UnitPrice * l.Qty, Agreed: orderLines[receiptLines[l.SourceLineId!.Value]!.Value] * l.Qty)).ToList();
+            var agreed = pairs.Sum(p => p.Agreed);
+            return agreed == 0 ? null : Money.Round(100m * (pairs.Sum(p => p.Paid) - agreed) / agreed, 1);
+        }
         var rows = receipts.GroupBy(r => r.PartnerId).Select(g =>
         {
             var dated = g.Where(r => r.SourceId is { } id && due.GetValueOrDefault(id) is not null).ToArray();
-            return new object?[] { names.GetValueOrDefault(g.Key, "?"), g.Count(), g.Sum(r => r.Subtotal * r.ExchangeRate), dated.Length == 0 ? null : Money.Round(100m * dated.Count(r => r.Date <= due[r.SourceId!.Value]) / dated.Length, 1) };
+            var value = g.Sum(r => r.Subtotal * r.ExchangeRate);
+            return new object?[] { names.GetValueOrDefault(g.Key, "?"), g.Count(), value, dated.Length == 0 ? null : Money.Round(100m * dated.Count(r => r.Date <= due[r.SourceId!.Value]) / dated.Length, 1),
+                value == 0 ? null : Money.Round(100m * returned.GetValueOrDefault(g.Key) / value, 1), Variance(g.Key) };
         }).OrderByDescending(r => (decimal)r[2]!).ToList();
-        return new("", [new("Vendor", "Vendor"), new("Receipts", "Receipts", true), new("Value", "Value", true), new("OnTime", "On time %", true)], rows);
+        return new("", [new("Vendor", "Vendor"), new("Receipts", "Receipts", true), new("Value", "Value", true), new("OnTime", "On time %", true), new("Returned", "Returned %", true), new("Price", "Price above order %", true)], rows);
+    }
+
+    /// <summary>The quotations that started from the same requisition, side by side per item; the lowest price is marked.</summary>
+    public async Task<TableModel> QuotationsAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var rfqs = await db.Set<Rfq>().AsNoTracking().Where(r => r.Status != DocumentStatus.Cancelled && r.Date >= from && r.Date <= to).ToListAsync(ct);
+        var sources = rfqs.Select(r => r.SourceId ?? r.Id).Distinct().ToArray();
+        var requisitions = await db.Set<PurchaseRequisition>().AsNoTracking().Where(p => sources.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.DocNo, ct);
+        var names = await db.Set<Partner>().AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name, ct);
+        var lines = rfqs.SelectMany(r => r.Lines.Select(l => (Group: r.SourceId ?? r.Id, r.DocNo, r.PartnerId, Item: l.ItemId?.ToString() ?? l.Description ?? "", l.Description, Price: l.UnitPrice * r.ExchangeRate * (1 - l.DiscountPct / 100) / l.UnitFactor, l.Qty))).ToList();
+        var rows = new List<object?[]>();
+        foreach (var g in lines.GroupBy(l => (l.Group, l.Item)).OrderBy(g => requisitions.GetValueOrDefault(g.Key.Group)).ThenBy(g => g.First().Description))
+        {
+            var best = g.Min(l => l.Price);
+            foreach (var l in g.OrderBy(l => l.Price)) rows.Add([requisitions.GetValueOrDefault(g.Key.Group, l.DocNo), l.Description, names.GetValueOrDefault(l.PartnerId), l.DocNo, l.Qty, Money.Round(l.Price, 2), l.Price == best ? "✓" : ""]);
+        }
+        return new("", [new("Requisition", "Requisition"), new("Item", "Item"), new("Vendor", "Vendor"), new("Quotation", "Quotation"), new("Qty", "Qty", true), new("Unit price", "Unit price", true), new("Lowest", "Lowest")], rows);
     }
 
     public async Task<DashboardModel> DashboardAsync(DateOnly from, DateOnly to, CancellationToken ct)
@@ -76,6 +108,7 @@ public sealed class PurchasingModule : IErpModule
         s.AddConversion<PurchaseInvoice, DebitNote>("purchase-invoices", "debit-notes", "Create debit note", l => l.Qty - l.ReturnedQty, (i, d) => d.InvoiceId = i.Id);
         s.AddSingleton(new DocumentConversion("goods-receipts", "landed-costs", "Add landed cost", (_, doc, _) => Task.FromResult<Document>(new LandedCost { ReceiptId = doc.Id, BranchId = doc.BranchId })));
         s.AddScoped<PurchasingQueries>().AddScoped<IPurchasingQueries>(sp => sp.GetRequiredService<PurchasingQueries>());
+        s.AddReport<PurchasingQueries>("quotation-comparison", "Quotation comparison", "purchasing.reports.read", (r, f, t, c) => r.QuotationsAsync(f, t, c));
         s.AddReport<PurchasingQueries>("vendor-evaluation", "Vendor evaluation", "purchasing.reports.read", (r, f, t, c) => r.VendorsAsync(f, t, c));
         s.AddDashboard<PurchasingQueries>("purchasing", "Purchasing", "purchasing.reports.read", 35, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }
