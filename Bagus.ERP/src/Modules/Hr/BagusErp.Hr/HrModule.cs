@@ -1,3 +1,4 @@
+using BagusErp.Kernel.Platform;
 using BagusErp.Abstractions;
 using BagusErp.Finance.Contracts;
 using BagusErp.Hr.Contracts;
@@ -37,7 +38,23 @@ public sealed class EmployeeRule : IRecordRule
     }
 }
 
-public sealed class LeaveHandler(ErpDbContext db) : DocumentHandler<LeaveRequest>
+/// <summary>Annual leave of a year: the days of the employee, plus what is left of last year up to the parameter hr.leave-carry-over-days.</summary>
+public static class LeaveBalance
+{
+    public const string CarryOver = "hr.leave-carry-over-days";
+
+    public static async Task<(int Allowed, int Used)> OfAsync(ErpDbContext db, ParameterService parameters, Guid employee, int year, Guid except, CancellationToken ct)
+    {
+        var days = await db.Set<Employee>().Where(e => e.Id == employee).Select(e => e.LeaveDays).FirstAsync(ct);
+        var taken = db.Set<LeaveRequest>().AsNoTracking().Where(x => x.Id != except && x.EmployeeId == employee && x.Type == LeaveType.Annual && x.Status != DocumentStatus.Cancelled && x.Status != DocumentStatus.Draft);
+        Task<int> Used(int y) { DateOnly a = new(y, 1, 1), b = new(y, 12, 31); return taken.Where(x => x.From >= a && x.From <= b).SumAsync(x => x.Days, ct); }
+        var carry = (int)await parameters.GetDecimalAsync(CarryOver, 0, new DateOnly(year, 1, 1), ct);
+        var left = carry > 0 ? Math.Clamp(days - await Used(year - 1), 0, carry) : 0;
+        return (days + left, await Used(year));
+    }
+}
+
+public sealed class LeaveHandler(ErpDbContext db, ParameterService parameters) : DocumentHandler<LeaveRequest>
 {
     protected override Task BeforeSaveAsync(LeaveRequest r, CancellationToken ct)
     {
@@ -50,18 +67,19 @@ public sealed class LeaveHandler(ErpDbContext db) : DocumentHandler<LeaveRequest
     {
         if (r.Days == 0) throw new ValidationException("The period has no working days.");
         Guid id = r.Id, employee = r.EmployeeId;
-        DateOnly from = r.From, to = r.To, start = new(from.Year, 1, 1), end = new(from.Year, 12, 31);
+        DateOnly from = r.From, to = r.To;
         var others = db.Set<LeaveRequest>().AsNoTracking().Where(x => x.Id != id && x.EmployeeId == employee && x.Status != DocumentStatus.Cancelled && x.Status != DocumentStatus.Draft);
         if (await others.AnyAsync(x => x.From <= to && x.To >= from, ct)) throw new BusinessRuleException("The employee already has leave in this period.");
         if (r.Type != LeaveType.Annual) return;
-        var used = await others.Where(x => x.Type == LeaveType.Annual && x.From >= start && x.From <= end).SumAsync(x => x.Days, ct);
-        var allowed = await db.Set<Employee>().Where(e => e.Id == employee).Select(e => e.LeaveDays).FirstAsync(ct);
+        var (allowed, used) = await LeaveBalance.OfAsync(db, parameters, employee, from.Year, id, ct);
         if (used + r.Days > allowed) throw new BusinessRuleException($"Only {allowed - used} days of annual leave are left.");
     }
 }
 
-public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalculator calculator) : DocumentHandler<PayrollRun>
+public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalculator calculator, ParameterService parameters) : DocumentHandler<PayrollRun>
 {
+    public const string OvertimeApproval = "hr.overtime-needs-approval";
+
     protected override async Task BeforeSaveAsync(PayrollRun run, CancellationToken ct)
     {
         if (run.Month is < 1 or > 12) throw new ValidationException("The month is not valid.");
@@ -69,7 +87,15 @@ public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalc
         if (await db.Set<PayrollRun>().AnyAsync(p => p.Id != self && p.Year == year && p.Month == month && p.Status != DocumentStatus.Cancelled, ct)) throw new BusinessRuleException($"There is already a payroll for {year}-{month:00}.");
         DateOnly from = new(year, month, 1), to = from.AddMonths(1).AddDays(-1), januari = new(year, 1, 1);
         var employees = await db.Set<Employee>().AsNoTracking().Where(e => e.Active && e.JoinedOn <= to && (e.LeftOn == null || e.LeftOn >= from)).OrderBy(e => e.Code).ToListAsync(ct);
-        var overtime = (await db.Set<AttendanceSheet>().AsNoTracking().Where(a => a.Status == DocumentStatus.Posted && a.Date >= from && a.Date <= to).SelectMany(a => a.Lines).Where(l => l.Overtime > 0).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
+        var worked = await db.Set<AttendanceSheet>().AsNoTracking().Where(a => a.Status == DocumentStatus.Posted && a.Date >= from && a.Date <= to).SelectMany(a => a.Lines, (a, l) => new { a.Date, l.EmployeeId, l.Overtime }).Where(l => l.Overtime > 0).ToListAsync(ct);
+        // With approval required, each day pays no more overtime than was approved for it.
+        if (await parameters.GetBoolAsync(OvertimeApproval, false, ct))
+        {
+            var approved = (await db.Set<OvertimeRequest>().AsNoTracking().Where(o => o.Status == DocumentStatus.Posted && o.Date >= from && o.Date <= to).Select(o => new { o.EmployeeId, o.Date, o.Hours }).ToListAsync(ct))
+                .GroupBy(o => (o.EmployeeId, o.Date)).ToDictionary(g => g.Key, g => g.Sum(x => x.Hours));
+            worked = [.. worked.Select(w => w with { Overtime = Math.Min(w.Overtime, approved.GetValueOrDefault((w.EmployeeId, w.Date))) })];
+        }
+        var overtime = worked.Where(w => w.Overtime > 0).ToLookup(w => w.EmployeeId);
         var unpaid = (await db.Set<LeaveRequest>().AsNoTracking().Where(l => l.Status == DocumentStatus.Posted && l.Type == LeaveType.Unpaid && l.From <= to && l.To >= from).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
         var history = (await db.Set<PayrollRun>().AsNoTracking().Where(p => p.Year == year && p.Month < month && p.Status == DocumentStatus.Posted).SelectMany(p => p.Lines).ToListAsync(ct)).ToLookup(l => l.EmployeeId);
         var workDays = WorkCalendar.WorkingDays(from, to);
@@ -190,7 +216,7 @@ public sealed class HrModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
-        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddDocumentHandler<EmployeeLoan, Application.EmployeeLoanHandler>().AddDocumentHandler<CashAdvance, Application.CashAdvanceHandler>().AddDocumentHandler<ExpenseClaim, Application.ExpenseClaimHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
+        s.AddDocumentHandler<LeaveRequest, LeaveHandler>().AddDocumentHandler<PayrollRun, PayrollHandler>().AddDocumentHandler<EmployeeLoan, Application.EmployeeLoanHandler>().AddDocumentHandler<OvertimeRequest, Application.OvertimeHandler>().AddDocumentHandler<CashAdvance, Application.CashAdvanceHandler>().AddDocumentHandler<ExpenseClaim, Application.ExpenseClaimHandler>().AddRecordRule<Employee, EmployeeRule>().AddScoped<HrQueries>();
         s.AddDashboard<HrQueries>("hr", "Human resources", "hr.reports.read", 60, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }
 }

@@ -37,3 +37,27 @@ public class PayTests(ErpFixture erp) : IClassFixture<ErpFixture>
         Assert.Equal(0m, (decimal)(await erp.GetAsync("employee-loans", loan))["repaid"]!);
     }
 }
+
+public class OvertimeTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task Only_approved_overtime_is_paid_and_unused_leave_carries_over()
+    {
+        var month = new DateOnly(ErpFixture.Today.Year, ErpFixture.Today.Month, 1).AddMonths(-2);
+        var day = month.AddDays(3);
+        var e = await erp.MasterAsync("employees", new { code = "OT-1", name = "Lembur", joinedOn = month.AddYears(-2), baseSalary = 5_200_000, taxStatus = "TK/0", taxId = "9", leaveDays = 12 });
+        await erp.Run<BagusErp.Kernel.Platform.ParameterService>(p => p.SetAsync(BagusErp.Hr.PayrollHandler.OvertimeApproval, "true"));
+        await erp.PostAsync("attendance", await erp.DraftAsync("attendance", new { date = day, lines = new[] { new { employeeId = e, attendance = "Present", hours = 8, overtime = 4 } } }));
+        await erp.PostAsync("overtime-requests", await erp.DraftAsync("overtime-requests", new { date = day, employeeId = e, hours = 2, reason = "Stok opname" }));
+        var run = await erp.PostAsync("payrolls", await erp.DraftAsync("payrolls", new { year = month.Year, month = month.Month }));
+        var line = (await erp.GetAsync("payrolls", run))["lines"]!.AsArray().Single(l => l!["employeeId"]!.ToString() == e.ToString())!;
+        Assert.Equal(Math.Round(5_200_000m / 173m * 3.5m, 0, MidpointRounding.AwayFromZero), (decimal)line["overtime"]!); // two approved hours of the four
+        await erp.Run<BagusErp.Kernel.Platform.ParameterService>(p => p.SetAsync(BagusErp.Hr.PayrollHandler.OvertimeApproval, "false"));
+
+        await erp.Run<BagusErp.Kernel.Platform.ParameterService>(p => p.SetAsync(BagusErp.Hr.LeaveBalance.CarryOver, "5"));
+        var lastYear = new DateOnly(ErpFixture.Today.Year - 1, 3, 2);
+        await erp.PostAsync("leave-requests", await erp.DraftAsync("leave-requests", new { employeeId = e, type = "Annual", from = lastYear, to = lastYear.AddDays(3) }));
+        var (allowed, _) = await erp.As(erp.Admin, sp => BagusErp.Hr.LeaveBalance.OfAsync(sp.GetRequiredService<BagusErp.Kernel.Data.ErpDbContext>(), sp.GetRequiredService<BagusErp.Kernel.Platform.ParameterService>(), e, ErpFixture.Today.Year, Guid.Empty, default));
+        Assert.Equal(17, allowed); // twelve, and five of the eight left last year
+    }
+}

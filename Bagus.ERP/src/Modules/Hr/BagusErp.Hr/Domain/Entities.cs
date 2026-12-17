@@ -57,6 +57,33 @@ public sealed class LeaveRequest : Document
     [Field("Working days", Order = 5, List = true, ReadOnly = true)] public int Days { get; set; }
 }
 
+/// <summary>Working hours of a shift. Assign it to employees for periods.</summary>
+[ErpType("shifts", "Shifts", Icon = "AccessTime")]
+public sealed class Shift : MasterEntity
+{
+    [Field("Starts", Order = 1, List = true), MaxLength(5)] public string Starts { get; set; } = "08:00";
+    [Field("Ends", Order = 2, List = true), MaxLength(5)] public string Ends { get; set; } = "17:00";
+    [Field("Break (minutes)", Order = 3)] public int BreakMinutes { get; set; } = 60;
+}
+
+[ErpType("shift-assignments", "Shift assignments", Icon = "EventAvailable")]
+public sealed class ShiftAssignment : MasterEntity
+{
+    [Field("Employee", Order = 1, List = true, Required = true, Ref = "employees")] public Guid EmployeeId { get; set; }
+    [Field("Shift", Order = 2, List = true, Required = true, Ref = "shifts")] public Guid ShiftId { get; set; }
+    [Field("From", Order = 3, List = true, Required = true)] public DateOnly From { get; set; } = ErpClock.DefaultToday;
+    [Field("To", Order = 4, List = true)] public DateOnly? To { get; set; }
+}
+
+/// <summary>Overtime asked for before it is worked. With approval required, payroll pays only approved hours.</summary>
+[ErpType("overtime-requests", "Overtime requests", Prefix = "OT", Icon = "MoreTime")]
+public sealed class OvertimeRequest : Document
+{
+    [Field("Employee", Order = 1, List = true, Required = true, Ref = "employees")] public Guid EmployeeId { get; set; }
+    [Field("Hours", Order = 2, List = true, Required = true)] public decimal Hours { get; set; }
+    [Field("Reason", Order = 3, Required = true, Multiline = true)] public string Reason { get; set; } = "";
+}
+
 public enum PayKind { Earning, Deduction }
 
 /// <summary>A kind of pay beyond the salary: a transport allowance, a cooperative deduction.</summary>
