@@ -24,6 +24,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "binary(16)",
                 nullable: true);
 
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
+                table: "sales_returns",
+                type: "binary(16)",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "DeferMonths",
                 table: "sales_orders_lines",
@@ -33,6 +39,12 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.AddColumn<byte[]>(
                 name: "CostCenterId",
+                table: "sales_orders",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
                 table: "sales_orders",
                 type: "binary(16)",
                 nullable: true);
@@ -50,6 +62,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "binary(16)",
                 nullable: true);
 
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
+                table: "sales_invoices",
+                type: "binary(16)",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "DeferMonths",
                 table: "rfqs_lines",
@@ -59,6 +77,12 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.AddColumn<byte[]>(
                 name: "CostCenterId",
+                table: "rfqs",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
                 table: "rfqs",
                 type: "binary(16)",
                 nullable: true);
@@ -76,6 +100,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "binary(16)",
                 nullable: true);
 
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
+                table: "quotations",
+                type: "binary(16)",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "DeferMonths",
                 table: "purchase_returns_lines",
@@ -89,6 +119,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "binary(16)",
                 nullable: true);
 
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
+                table: "purchase_returns",
+                type: "binary(16)",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "DeferMonths",
                 table: "purchase_orders_lines",
@@ -98,6 +134,12 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.AddColumn<byte[]>(
                 name: "CostCenterId",
+                table: "purchase_orders",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
                 table: "purchase_orders",
                 type: "binary(16)",
                 nullable: true);
@@ -116,6 +158,38 @@ namespace BagusErp.Data.SqlServer.Migrations
                 nullable: true);
 
             migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
+                table: "purchase_invoices",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
+                table: "partners",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "SendReminders",
+                table: "partners",
+                type: "bit",
+                nullable: false,
+                defaultValue: true);
+
+            migrationBuilder.AddColumn<DateOnly>(
+                name: "RemindedOn",
+                table: "open_items",
+                type: "date",
+                nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "ReminderLevel",
+                table: "open_items",
+                type: "int",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.AddColumn<byte[]>(
                 name: "CostCenterId",
                 table: "journals_lines",
                 type: "binary(16)",
@@ -130,6 +204,12 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.AddColumn<byte[]>(
                 name: "CostCenterId",
+                table: "goods_receipts",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
                 table: "goods_receipts",
                 type: "binary(16)",
                 nullable: true);
@@ -153,6 +233,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "binary(16)",
                 nullable: true);
 
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
+                table: "deliveries",
+                type: "binary(16)",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "DeferMonths",
                 table: "debit_notes_lines",
@@ -166,6 +252,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "binary(16)",
                 nullable: true);
 
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
+                table: "debit_notes",
+                type: "binary(16)",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "DeferMonths",
                 table: "credit_notes_lines",
@@ -175,6 +267,12 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.AddColumn<byte[]>(
                 name: "CostCenterId",
+                table: "credit_notes",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<byte[]>(
+                name: "PaymentTermId",
                 table: "credit_notes",
                 type: "binary(16)",
                 nullable: true);
@@ -215,6 +313,27 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "payment_terms",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_payment_terms", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "recurring_documents",
                 columns: table => new
                 {
@@ -246,11 +365,43 @@ namespace BagusErp.Data.SqlServer.Migrations
                     table.PrimaryKey("PK_recurring_documents", x => x.Id);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "payment_terms_lines",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Percent = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    Days = table.Column<int>(type: "int", nullable: false),
+                    DocumentId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    LineNo = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_payment_terms_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_payment_terms_lines_payment_terms_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "payment_terms",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_cost_centers_TenantId_Code",
                 table: "cost_centers",
                 columns: new[] { "TenantId", "Code" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_payment_terms_TenantId_Code",
+                table: "payment_terms",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_payment_terms_lines_DocumentId",
+                table: "payment_terms_lines",
+                column: "DocumentId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_recurring_documents_TenantId_CompanyId_Code",
@@ -266,7 +417,13 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "cost_centers");
 
             migrationBuilder.DropTable(
+                name: "payment_terms_lines");
+
+            migrationBuilder.DropTable(
                 name: "recurring_documents");
+
+            migrationBuilder.DropTable(
+                name: "payment_terms");
 
             migrationBuilder.DropColumn(
                 name: "DeferMonths",
@@ -274,6 +431,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "sales_returns");
+
+            migrationBuilder.DropColumn(
+                name: "PaymentTermId",
                 table: "sales_returns");
 
             migrationBuilder.DropColumn(
@@ -285,11 +446,19 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "sales_orders");
 
             migrationBuilder.DropColumn(
+                name: "PaymentTermId",
+                table: "sales_orders");
+
+            migrationBuilder.DropColumn(
                 name: "DeferMonths",
                 table: "sales_invoices_lines");
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "sales_invoices");
+
+            migrationBuilder.DropColumn(
+                name: "PaymentTermId",
                 table: "sales_invoices");
 
             migrationBuilder.DropColumn(
@@ -301,11 +470,19 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "rfqs");
 
             migrationBuilder.DropColumn(
+                name: "PaymentTermId",
+                table: "rfqs");
+
+            migrationBuilder.DropColumn(
                 name: "DeferMonths",
                 table: "quotations_lines");
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "quotations");
+
+            migrationBuilder.DropColumn(
+                name: "PaymentTermId",
                 table: "quotations");
 
             migrationBuilder.DropColumn(
@@ -317,11 +494,19 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "purchase_returns");
 
             migrationBuilder.DropColumn(
+                name: "PaymentTermId",
+                table: "purchase_returns");
+
+            migrationBuilder.DropColumn(
                 name: "DeferMonths",
                 table: "purchase_orders_lines");
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "purchase_orders");
+
+            migrationBuilder.DropColumn(
+                name: "PaymentTermId",
                 table: "purchase_orders");
 
             migrationBuilder.DropColumn(
@@ -333,6 +518,26 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "purchase_invoices");
 
             migrationBuilder.DropColumn(
+                name: "PaymentTermId",
+                table: "purchase_invoices");
+
+            migrationBuilder.DropColumn(
+                name: "PaymentTermId",
+                table: "partners");
+
+            migrationBuilder.DropColumn(
+                name: "SendReminders",
+                table: "partners");
+
+            migrationBuilder.DropColumn(
+                name: "RemindedOn",
+                table: "open_items");
+
+            migrationBuilder.DropColumn(
+                name: "ReminderLevel",
+                table: "open_items");
+
+            migrationBuilder.DropColumn(
                 name: "CostCenterId",
                 table: "journals_lines");
 
@@ -342,6 +547,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "goods_receipts");
+
+            migrationBuilder.DropColumn(
+                name: "PaymentTermId",
                 table: "goods_receipts");
 
             migrationBuilder.DropColumn(
@@ -357,6 +566,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "deliveries");
 
             migrationBuilder.DropColumn(
+                name: "PaymentTermId",
+                table: "deliveries");
+
+            migrationBuilder.DropColumn(
                 name: "DeferMonths",
                 table: "debit_notes_lines");
 
@@ -365,11 +578,19 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "debit_notes");
 
             migrationBuilder.DropColumn(
+                name: "PaymentTermId",
+                table: "debit_notes");
+
+            migrationBuilder.DropColumn(
                 name: "DeferMonths",
                 table: "credit_notes_lines");
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "credit_notes");
+
+            migrationBuilder.DropColumn(
+                name: "PaymentTermId",
                 table: "credit_notes");
 
             migrationBuilder.DropColumn(

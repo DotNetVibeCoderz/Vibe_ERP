@@ -1,3 +1,4 @@
+using BagusErp.Kernel.Email;
 using BagusErp.Abstractions;
 using BagusErp.Finance.Application;
 using BagusErp.Finance.Contracts;
@@ -18,6 +19,7 @@ public sealed class FinanceModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
+        s.AddScoped<ReminderService>().AddSingleton<IScheduledJob, ReminderJob>();
         s.AddScoped<Ledger>().AddScoped<ILedger>(sp => sp.GetRequiredService<Ledger>()).AddScoped<ISubledger, Subledger>().AddScoped<PeriodService>().AddScoped<DepreciationService>();
         s.AddScoped<TaxService>().AddScoped<ITaxCalculator>(sp => sp.GetRequiredService<TaxService>()).AddScoped<ITaxTables>(sp => sp.GetRequiredService<TaxService>());
         s.AddScoped<FinanceReports>().AddScoped<IFinanceQueries>(sp => sp.GetRequiredService<FinanceReports>()).AddScoped<IWithholdingQueries>(sp => sp.GetRequiredService<FinanceReports>()).AddScoped<ConsolidationService>();

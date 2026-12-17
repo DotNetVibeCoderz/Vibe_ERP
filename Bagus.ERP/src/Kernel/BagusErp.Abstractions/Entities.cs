@@ -100,6 +100,8 @@ public abstract class TradeDocument : Document
 {
     [Field("Partner", Order = 1, List = true, Required = true, Ref = "partners")] public Guid PartnerId { get; set; }
     [Field("Due date", Order = 2)] public DateOnly? DueDate { get; set; }
+    /// <summary>Splits an invoice into instalments. The default comes from the partner.</summary>
+    [Field("Payment term", Order = 2, Ref = "payment-terms")] public Guid? PaymentTermId { get; set; }
     [Field("Currency", Order = 3), MaxLength(3)] public string Currency { get; set; } = "IDR";
     [Field("Exchange rate", Order = 4), Precision(19, 8)] public decimal ExchangeRate { get; set; } = 1;
     [Field("Warehouse", Order = 5, Ref = "warehouses")] public Guid? WarehouseId { get; set; }

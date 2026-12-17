@@ -33,7 +33,9 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
             l.TaxCode ??= item.TaxCode;
             if (l.UnitPrice == 0) l.UnitPrice = Money.Round((Best(prices, l) ?? item.SalesPrice) / doc.ExchangeRate);
         }
-        if (doc.DueDate is null && doc.PartnerId != Guid.Empty)
+        var term = await PaymentTerms.OfAsync(db, doc, ct);
+        if (term is not null) doc.DueDate = doc.Date.AddDays(term.Lines.Max(l => l.Days));
+        else if (doc.DueDate is null && doc.PartnerId != Guid.Empty)
             doc.DueDate = doc.Date.AddDays(await db.Set<Partner>().Where(p => p.Id == doc.PartnerId).Select(p => p.PaymentTermDays).FirstOrDefaultAsync(ct));
         await TradeSupport.CalculateAsync(doc, tax, ct, await TaxDateAsync(doc, ct));
     }
@@ -144,7 +146,8 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
         await ledger.PostAsync(new("sales-invoices", doc.Id, doc.DocNo, doc.Date, $"Sales invoice {doc.DocNo}", lines, doc.CostCenterId), ct);
         // Revenue paid for in advance, such as a year of a subscription, counts month by month.
         await Deferrals.PostAsync(ledger, "sales-invoices", doc.Id, doc.DocNo, doc.Date, doc.Lines.Where(l => l.DeferMonths > 0).Select(l => (Revenue(l), -l.LineTotal * rate, l.DeferMonths)), AccountKeys.DeferredRevenue, doc.CostCenterId, ct);
-        await subledger.OpenAsync(new(OpenItemKind.Receivable, doc.PartnerId, "sales-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total), ct);
+        var term = await PaymentTerms.OfAsync(Db, doc, ct);
+        await subledger.OpenAsync(new(OpenItemKind.Receivable, doc.PartnerId, "sales-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total, term?.Split(doc.Date, doc.Total, Money.Decimals(doc.Currency))), ct);
     }
 
     protected override async Task CancelAsync(SalesInvoice doc, CancellationToken ct)

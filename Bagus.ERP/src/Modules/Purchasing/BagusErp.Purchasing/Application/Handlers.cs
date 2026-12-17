@@ -34,7 +34,12 @@ public abstract class PurchaseHandler<T>(ErpDbContext db, IItemCatalog items, IT
             l.TaxCode ??= item.TaxCode;
             if (l.UnitPrice == 0) l.UnitPrice = Money.Round(item.PurchasePrice / doc.ExchangeRate);
         }
-        if (doc is PurchaseInvoice && doc.DueDate is null) doc.DueDate = doc.Date.AddDays(await db.Set<Partner>().Where(p => p.Id == doc.PartnerId).Select(p => p.PaymentTermDays).FirstOrDefaultAsync(ct));
+        if (doc is PurchaseInvoice)
+        {
+            var term = await PaymentTerms.OfAsync(db, doc, ct);
+            if (term is not null) doc.DueDate = doc.Date.AddDays(term.Lines.Max(l => l.Days));
+            else if (doc.DueDate is null) doc.DueDate = doc.Date.AddDays(await db.Set<Partner>().Where(p => p.Id == doc.PartnerId).Select(p => p.PaymentTermDays).FirstOrDefaultAsync(ct));
+        }
         await TradeSupport.CalculateAsync(doc, tax, ct, await TaxDateAsync(doc, ct));
     }
 
@@ -158,7 +163,8 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
         await ledger.PostAsync(new("purchase-invoices", doc.Id, doc.DocNo, doc.Date, $"Purchase invoice {doc.DocNo}", lines, doc.CostCenterId), ct);
         // Rent or insurance paid for in advance counts as cost month by month.
         await Deferrals.PostAsync(ledger, "purchase-invoices", doc.Id, doc.DocNo, doc.Date, doc.Lines.Where(l => l.DeferMonths > 0).Select(l => (AccountKeys.Expense, l.Cost * rate, l.DeferMonths)), AccountKeys.PrepaidExpense, doc.CostCenterId, ct);
-        await subledger.OpenAsync(new(OpenItemKind.Payable, doc.PartnerId, "purchase-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total), ct);
+        var term = await PaymentTerms.OfAsync(Db, doc, ct);
+        await subledger.OpenAsync(new(OpenItemKind.Payable, doc.PartnerId, "purchase-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total, term?.Split(doc.Date, doc.Total, Money.Decimals(doc.Currency))), ct);
     }
 
     protected override async Task CancelAsync(PurchaseInvoice doc, CancellationToken ct)

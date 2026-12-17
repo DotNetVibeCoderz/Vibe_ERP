@@ -1153,6 +1153,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("RemindedOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ReminderLevel")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
@@ -4289,8 +4295,14 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<int>("PaymentTermDays")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Phone")
                         .HasColumnType("text");
+
+                    b.Property<bool>("SendReminders")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("TaxId")
                         .HasMaxLength(32)
@@ -4316,6 +4328,57 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .IsUnique();
 
                     b.ToTable("partners", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Kernel.Platform.PaymentTerm", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("payment_terms", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Kernel.Platform.ReportDefinition", b =>
@@ -5222,6 +5285,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -5344,6 +5410,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasColumnType("text");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("PostedAt")
@@ -5577,6 +5646,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -5699,6 +5771,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasColumnType("text");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("PostedAt")
@@ -5918,6 +5993,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -6043,6 +6121,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasColumnType("text");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("PostedAt")
@@ -6276,6 +6357,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -6401,6 +6485,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasColumnType("text");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("PostedAt")
@@ -6590,6 +6677,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -6724,6 +6814,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -6849,6 +6942,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasColumnType("text");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("PostedAt")
@@ -7046,6 +7142,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasColumnType("text");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("PostedAt")
@@ -7609,6 +7708,39 @@ namespace BagusErp.Data.PostgreSql.Migrations
                             b1.HasIndex("DocumentId");
 
                             b1.ToTable("stock_transfers_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("BagusErp.Kernel.Platform.PaymentTerm", b =>
+                {
+                    b.OwnsMany("BagusErp.Kernel.Platform.PaymentTermLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Days")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("integer");
+
+                            b1.Property<decimal>("Percent")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("numeric(19,4)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("payment_terms_lines", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("DocumentId");

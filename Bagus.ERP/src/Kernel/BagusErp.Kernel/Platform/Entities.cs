@@ -52,6 +52,10 @@ public sealed class Partner : MasterEntity
     [Field("Phone", Order = 6)] public string? Phone { get; set; }
     [Field("Email", Order = 7, List = true)] public string? Email { get; set; }
     [Field("Payment terms (days)", Order = 8)] public int PaymentTermDays { get; set; } = 30;
+    /// <summary>Instalments; when set, it replaces the number of days.</summary>
+    [Field("Payment term", Order = 8, Ref = "payment-terms")] public Guid? PaymentTermId { get; set; }
+    /// <summary>E-mails this customer about late invoices, when reminders are switched on.</summary>
+    [Field("Send payment reminders", Order = 9)] public bool SendReminders { get; set; } = true;
     /// <summary>Zero means no limit.</summary>
     [Field("Credit limit", Order = 9)] public decimal CreditLimit { get; set; }
     /// <summary>Set when this partner is another company of the group. Consolidation uses it to find what must be eliminated.</summary>

@@ -1147,6 +1147,12 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("RemindedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ReminderLevel")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("TEXT");
 
@@ -4283,8 +4289,14 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<int>("PaymentTermDays")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Phone")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("SendReminders")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("TaxId")
                         .HasMaxLength(32)
@@ -4310,6 +4322,57 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .IsUnique();
 
                     b.ToTable("partners", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Kernel.Platform.PaymentTerm", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("payment_terms", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Kernel.Platform.ReportDefinition", b =>
@@ -5216,6 +5279,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("TEXT");
 
@@ -5338,6 +5404,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("PostedAt")
@@ -5571,6 +5640,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("TEXT");
 
@@ -5693,6 +5765,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("PostedAt")
@@ -5912,6 +5987,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("TEXT");
 
@@ -6037,6 +6115,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("PostedAt")
@@ -6270,6 +6351,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("TEXT");
 
@@ -6395,6 +6479,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("PostedAt")
@@ -6584,6 +6671,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("TEXT");
 
@@ -6718,6 +6808,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<Guid>("PartnerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("TEXT");
 
@@ -6843,6 +6936,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("PostedAt")
@@ -7040,6 +7136,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("PartnerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PaymentTermId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("PostedAt")
@@ -7603,6 +7702,39 @@ namespace BagusErp.Data.Sqlite.Migrations
                             b1.HasIndex("DocumentId");
 
                             b1.ToTable("stock_transfers_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("BagusErp.Kernel.Platform.PaymentTerm", b =>
+                {
+                    b.OwnsMany("BagusErp.Kernel.Platform.PaymentTermLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Days")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<decimal>("Percent")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("payment_terms_lines", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("DocumentId");

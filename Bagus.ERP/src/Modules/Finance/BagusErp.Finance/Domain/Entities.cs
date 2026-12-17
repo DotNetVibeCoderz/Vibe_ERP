@@ -119,6 +119,9 @@ public sealed class OpenItem : MasterEntity, ICompanyOwned
     [Field("Paid", Order = 7, List = true)] public decimal Paid { get; set; }
     [MaxLength(64)] public string DocType { get; set; } = "";
     public Guid DocId { get; set; }
+    /// <summary>How many payment reminders went out for it.</summary>
+    [Field("Reminders sent", Order = 8, ReadOnly = true)] public int ReminderLevel { get; set; }
+    [Field("Last reminder", Order = 9, ReadOnly = true)] public DateOnly? RemindedOn { get; set; }
 }
 
 public enum PaymentDirection { Receive, Pay }

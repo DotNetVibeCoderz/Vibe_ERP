@@ -156,41 +156,55 @@ public sealed class Subledger(ErpDbContext db) : ISubledger
     public async Task<Guid> OpenAsync(OpenItemRequest r, CancellationToken ct = default)
     {
         var partner = await db.Set<Partner>().Where(p => p.Id == r.PartnerId).Select(p => p.Name).FirstAsync(ct);
-        var item = new OpenItem
+        var parts = r.Instalments is { Count: > 1 } list ? list : [(r.DueDate, r.Amount)];
+        if (parts.Sum(p => p.Amount) != r.Amount) throw new InvalidOperationException("The instalments do not add up to the amount.");
+        var items = parts.Select((p, i) => new OpenItem
         {
-            Code = r.DocNo, Name = $"{partner} · {r.Currency} {r.Amount:N0}", Kind = r.Kind, PartnerId = r.PartnerId, Date = r.Date, DueDate = r.DueDate,
-            Currency = r.Currency, ExchangeRate = r.ExchangeRate, Amount = r.Amount, DocType = r.DocType, DocId = r.DocId, Active = r.Amount != 0
-        };
-        db.Add(item);
+            Code = parts.Count > 1 ? $"{r.DocNo}/{i + 1}" : r.DocNo, Name = $"{partner} · {r.Currency} {p.Amount:N0}", Kind = r.Kind, PartnerId = r.PartnerId, Date = r.Date, DueDate = p.Due,
+            Currency = r.Currency, ExchangeRate = r.ExchangeRate, Amount = p.Amount, DocType = r.DocType, DocId = r.DocId, Active = p.Amount != 0
+        }).ToList();
+        db.AddRange(items);
         await db.SaveChangesAsync(ct);
-        return item.Id;
+        return items[0].Id;
     }
+
+    private Task<List<OpenItem>> ItemsAsync(string docType, Guid docId, CancellationToken ct) =>
+        db.Set<OpenItem>().Where(i => i.DocType == docType && i.DocId == docId).OrderBy(i => i.DueDate).ThenBy(i => i.Code).ToListAsync(ct);
 
     public async Task VoidAsync(string docType, Guid docId, CancellationToken ct = default)
     {
-        var item = await db.Set<OpenItem>().FirstOrDefaultAsync(i => i.DocType == docType && i.DocId == docId, ct);
-        if (item is null) return;
-        if (item.Paid != 0) throw new BusinessRuleException($"{item.Code} has payments. Cancel them first.");
-        item.Amount = 0;
-        item.Active = false;
+        var items = await ItemsAsync(docType, docId, ct);
+        if (items.Find(i => i.Paid != 0) is { } paid) throw new BusinessRuleException($"{paid.Code} has payments. Cancel them first.");
+        foreach (var item in items) (item.Amount, item.Active) = (0, false);
         await db.SaveChangesAsync(ct);
     }
 
     public async Task<decimal> SettleAsync(string docType, Guid docId, decimal amount, CancellationToken ct = default)
     {
-        if (amount == 0 || await db.Set<OpenItem>().FirstOrDefaultAsync(i => i.DocType == docType && i.DocId == docId, ct) is not { } item) return 0;
-        var settled = amount > 0 ? Math.Min(amount, item.Amount - item.Paid) : amount;
-        item.Paid += settled;
-        item.Active = item.Paid < item.Amount;
+        if (amount == 0) return 0;
+        var items = await ItemsAsync(docType, docId, ct);
+        var settled = 0m;
+        // A credit reduces the last instalments first; undoing it gives back the earliest first.
+        foreach (var item in amount > 0 ? Enumerable.Reverse(items) : items)
+        {
+            var left = Math.Abs(amount) - settled;
+            if (left <= 0) break;
+            var take = amount > 0 ? Math.Min(left, item.Amount - item.Paid) : Math.Min(left, item.Paid);
+            if (take <= 0) continue;
+            item.Paid += amount > 0 ? take : -take;
+            item.Active = item.Paid < item.Amount;
+            settled += take;
+        }
         await db.SaveChangesAsync(ct);
-        return settled;
+        return amount > 0 ? settled : -settled;
     }
 
     public async Task<Guid?> FindAsync(string docType, Guid docId, CancellationToken ct = default) =>
-        (await db.Set<OpenItem>().AsNoTracking().FirstOrDefaultAsync(i => i.DocType == docType && i.DocId == docId, ct))?.Id;
+        (await db.Set<OpenItem>().AsNoTracking().Where(i => i.DocType == docType && i.DocId == docId).OrderBy(i => !i.Active).ThenBy(i => i.DueDate).ThenBy(i => i.Code).FirstOrDefaultAsync(ct))?.Id;
 
     public async Task<IReadOnlySet<Guid>> SettledAsync(string docType, IReadOnlyCollection<Guid> docIds, CancellationToken ct = default) =>
-        docIds.Count == 0 ? new HashSet<Guid>() : await db.Set<OpenItem>().Where(i => i.DocType == docType && docIds.Contains(i.DocId) && i.Paid >= i.Amount).Select(i => i.DocId).ToHashSetAsync(ct);
+        docIds.Count == 0 ? new HashSet<Guid>() : (await db.Set<OpenItem>().Where(i => i.DocType == docType && docIds.Contains(i.DocId)).Select(i => new { i.DocId, Open = i.Paid < i.Amount }).ToListAsync(ct))
+            .GroupBy(i => i.DocId).Where(g => g.All(i => !i.Open)).Select(g => g.Key).ToHashSet();
 
     public async Task<decimal> ExposureAsync(Guid partnerId, OpenItemKind kind, CancellationToken ct = default) =>
         (await db.Set<OpenItem>().Where(i => i.PartnerId == partnerId && i.Kind == kind && i.Active).Select(i => new { i.Amount, i.Paid, i.ExchangeRate }).ToListAsync(ct)).Sum(i => (i.Amount - i.Paid) * i.ExchangeRate);
