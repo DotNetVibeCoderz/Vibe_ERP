@@ -89,7 +89,7 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](https://github.com
 | Riwayat sensor dirangkum per jam di basis data yang sama | Tabel tetap kecil dan berjalan di semua penyedia; TimescaleDB butuh waktu di primary key tabel bacaan |
 | Tanya dokumen mencari potongan menurut katanya (BM25) | Tidak perlu layanan embedding dan semua basis data bisa; model hanya menjawab dari potongan yang ditemukan, yang boleh dibaca pengguna |
 | Passkey lewat Fido2NetLib | Verifikasi WebAuthn mudah keliru; pustaka yang terawat (MIT) mengerjakannya. Opsi dikirim tersegel bersama jawaban, jadi tidak ada state yang disimpan |
-| Tanpa Rust | Tidak ada hasil ukur yang membutuhkannya. Sebagian besar waktu ada di EF Core dan basis data |
+| Tanpa Rust di server | Tidak ada hasil ukur yang membutuhkannya; sebagian besar waktu ada di EF Core dan basis data. Rust didukung sebagai klien (`sdk/rust`) |
 
 ## Tes
 

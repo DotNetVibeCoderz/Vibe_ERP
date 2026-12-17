@@ -89,7 +89,7 @@ Where the build differs from [solution-design.md](https://github.com/DotNetVibeC
 | Sensor history is summed up per hour in the same database | Keeps tables small and works on every provider; TimescaleDB would need the time in the primary key of the readings |
 | Document questions find pieces by their words (BM25) | No embedding service is needed and every database works; the model answers only from the pieces found, which the user may read |
 | Passkeys through Fido2NetLib | WebAuthn verification is easy to get wrong; a maintained library (MIT) does it. Options travel sealed with the answer, so no state is kept |
-| No Rust | Nothing measured needed it. EF Core and the database take most of the time |
+| No Rust in the server | Nothing measured needed it; EF Core and the database take most of the time. Rust is supported as a client (`sdk/rust`) |
 
 ## Tests
 

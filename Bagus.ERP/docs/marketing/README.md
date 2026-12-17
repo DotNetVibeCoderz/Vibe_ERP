@@ -56,9 +56,9 @@ Persegi cocok untuk postingan Instagram, Facebook, dan LinkedIn; urutan carousel
 > See your warehouse in 3D with live stock per bin, walk the aisles, step in with a VR headset, or put it on a warehouse screen with the desktop app (Windows, macOS, Linux).
 
 **7 · Terbuka · Open**
-> REST, gRPC, webhook, OData untuk Power BI, plugin, dan SDK untuk C#, TypeScript, Python, Go, dan Java. Ada CLI dan ekstensi VS Code untuk pengembang.
+> REST, gRPC, webhook, OData untuk Power BI, plugin, dan SDK untuk C#, TypeScript, Python, Go, Java, dan Rust. Ada CLI dan ekstensi VS Code untuk pengembang.
 
-> REST, gRPC, webhooks, OData for Power BI, plugins, and SDKs for C#, TypeScript, Python, Go and Java. A CLI and a VS Code extension for developers.
+> REST, gRPC, webhooks, OData for Power BI, plugins, and SDKs for C#, TypeScript, Python, Go, Java and Rust. A CLI and a VS Code extension for developers.
 
 **8 · Kenapa · Why**
 > Kenapa Bagus ERP? Open source dengan lisensi Apache-2.0, tanpa biaya per pengguna, bisa dipasang di server sendiri atau cloud, berbahasa Indonesia dan Inggris, dan data tetap milik Anda.

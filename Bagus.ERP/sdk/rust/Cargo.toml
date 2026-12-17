@@ -1,0 +1,27 @@
+[package]
+name = "bagus-erp"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Client for the Bagus ERP API: records, documents, reports, imports and functions."
+license = "Apache-2.0"
+repository = "https://github.com/DotNetVibeCoderz/Vibe_ERP"
+homepage = "https://github.com/DotNetVibeCoderz/Vibe_ERP/tree/main/Bagus.ERP/sdk/rust"
+readme = "README.md"
+keywords = ["erp", "accounting", "api", "client", "indonesia"]
+categories = ["api-bindings", "web-programming::http-client"]
+authors = ["Gravicode Studios"]
+
+[lib]
+name = "bagus_erp"
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "sync"] }
+getrandom = "0.2"
+urlencoding = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"] }

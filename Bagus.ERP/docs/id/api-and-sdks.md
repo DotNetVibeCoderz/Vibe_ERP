@@ -114,7 +114,17 @@ for (var invoice : erp.all("sales-invoices", BagusClient.Query.all())) System.ou
 ```
 </details>
 
-Klien .NET ada di nuget.org sebagai `BagusErp.Client`, dan Go bisa mengambil `github.com/DotNetVibeCoderz/Vibe_ERP/Bagus.ERP/sdk/go`. Klien Python ada di PyPI (`pip install bagus-erp`) dan klien JavaScript di npm (`npm install bagus-erp`). Klien Java ada di Maven Central sebagai `com.gravicode:bagus-erp`.
+<details><summary><b>Rust</b> (<code>sdk/rust</code>, 1.80+, async on reqwest)</summary>
+
+```rust
+let erp = Client::new(Options::client("https://erp.example.com", id, secret));
+let order = erp.create("sales-orders", &json!({ "partnerId": partner_id, "lines": [{ "itemId": item_id, "qty": 2 }] })).await?;
+erp.act("sales-orders", bagus_erp::id(&order), "submit", None).await?;
+for invoice in erp.all("sales-invoices", &ListOptions { from: Some("2026-01-01".into()), ..Default::default() }).await? { println!("{}", invoice["docNo"]); }
+```
+</details>
+
+Klien .NET ada di nuget.org sebagai `BagusErp.Client`, dan Go bisa mengambil `github.com/DotNetVibeCoderz/Vibe_ERP/Bagus.ERP/sdk/go`. Klien Python ada di PyPI (`pip install bagus-erp`) dan klien JavaScript di npm (`npm install bagus-erp`). Klien Java ada di Maven Central sebagai `com.gravicode:bagus-erp`. Crate Rust dilampirkan di setiap rilis GitHub (`bagus-erp-{versi}.crate`) dan bisa dipakai dari repositori dengan `bagus-erp = { git = "https://github.com/DotNetVibeCoderz/Vibe_ERP", tag = "bagus-erp-v{versi}" }`; belum ada di crates.io.
 
 ## Baris perintah
 

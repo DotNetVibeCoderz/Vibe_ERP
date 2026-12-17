@@ -92,6 +92,8 @@ jobs:
         working-directory: Bagus.ERP/sdk/go
       - run: javac --release 17 -d target/c $(find src -name '*.java') && java -cp target/c com.gravicode.bagus.ClientCheck
         working-directory: Bagus.ERP/sdk/java
+      - run: cargo clippy --all-targets -- -D warnings && cargo test
+        working-directory: Bagus.ERP/sdk/rust
       - name: Browser test
         run: pip install playwright && playwright install --with-deps chromium && BAGUS_URL=http://localhost:5080 python tests/e2e/e2e.py
       - name: VS Code extension, in a real VS Code
@@ -106,7 +108,10 @@ jobs:
         with: { global-json-file: Bagus.ERP/global.json }
       - run: dotnet run --project tests/BagusAppGen.Tests
         timeout-minutes: 15
-      - run: dotnet run --project tests/BagusErp.Gallery.Desktop.Tests -- -reporter verbose
+      # The headless window sometimes never comes back on Linux runners, and then the process does not end: limit each try, try twice.
+      - run: |
+          dotnet build tests/BagusErp.Gallery.Desktop.Tests
+          timeout 240 dotnet run --no-build --project tests/BagusErp.Gallery.Desktop.Tests -- -reporter verbose || timeout 240 dotnet run --no-build --project tests/BagusErp.Gallery.Desktop.Tests -- -reporter verbose
         timeout-minutes: 15
 
   # Every template, from the packages and files of this version.

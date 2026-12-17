@@ -95,7 +95,7 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | AI assistant | ✅ | ? | ✅ |  |
 | IoT | ✅ | ? | ✅ | HTTP and MQTT |
 | 3D warehouse | ? | ? | ✅ |  |
-| REST, gRPC, live updates, webhooks, SDKs in five languages | 🔶 | 🔶 | ✅ |  |
+| REST, gRPC, live updates, webhooks, SDKs in six languages | 🔶 | 🔶 | ✅ |  |
 | Marketplace of add-ons | ✅ | ✅ | 🔶 | A plugin catalogue with checked downloads; no store with payments |
 | BI tools (OData, read views) | 🔶 | 🔶 | ✅ | OData v4 feed, read only |
 | Questions about documents, reading supplier invoices | 🔶 | ? | ✅ | With an AI model of your choice |

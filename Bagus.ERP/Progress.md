@@ -36,7 +36,7 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | IoT | HTTP and MQTT, alarm opens a ticket | Test with a real MQTT broker in process |
 | Plugins | Loading, tables, events, refusal of unknown files | Host tests, template tried end to end |
 | Web | All pages in both languages, dark mode, phone width | Browser test 20/20; all 46 "new" forms open without errors |
-| SDKs, CLI | .NET, JS/TS, Python, Go, Java | JS, Python, Go and Java each have a round trip test against a live server. .NET is exercised by the CLI and the performance tool |
+| SDKs, CLI | .NET, JS/TS, Python, Go, Java, Rust | JS, Python, Go, Java and Rust each have a round trip test against a live server. .NET is exercised by the CLI and the performance tool |
 | Templates | 20 templates in five languages | Every one created, built and run by `tests/templates.py` |
 | Worker | Delivers events when the web host has none | Tried with a webhook |
 
@@ -75,7 +75,7 @@ From `solution-design.md` or the brief · Dari desain atau brief:
 - Accounting dimensions beyond cost centers, bank-specific payment files, restaurant tables, loyalty in the core
 - Average rates and a translation reserve in consolidation; public holidays in the production schedule; PDF files from own print templates (they print through the browser)
 - A separate time-series database: readings are summed up per hour instead; reinforcement learning lost in the reorder lab
-- Rust: not needed so far, see [the decisions](docs/en/architecture.md#decisions)
+- Rust in the server: not needed so far, see [the decisions](docs/en/architecture.md#decisions). Rust is supported as a client
 
 ### Custom Development Support · Dukungan pengembangan kustom (0.3)
 

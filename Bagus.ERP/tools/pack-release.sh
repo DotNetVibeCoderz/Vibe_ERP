@@ -24,6 +24,7 @@ PY
 
 (cd sdk/js && npm pack --silent --pack-destination "$out" > /dev/null)
 python -m pip wheel --quiet --no-deps -w "$out" sdk/python
+(cd sdk/rust && cargo package --quiet --allow-dirty --no-verify && cp "target/package/bagus-erp-$version.crate" "$out/")
 mkdir "$work/classes"
 javac --release 17 -d "$work/classes" $(find sdk/java/src/main -name '*.java')
 jar --create --file "$out/bagus-erp-$version.jar" -C "$work/classes" .

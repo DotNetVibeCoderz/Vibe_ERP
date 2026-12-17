@@ -95,7 +95,7 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Asisten AI | ✅ | ? | ✅ |  |
 | IoT | ✅ | ? | ✅ | HTTP dan MQTT |
 | Gudang 3D | ? | ? | ✅ |  |
-| REST, gRPC, pembaruan langsung, webhook, SDK lima bahasa | 🔶 | 🔶 | ✅ |  |
+| REST, gRPC, pembaruan langsung, webhook, SDK enam bahasa | 🔶 | 🔶 | ✅ |  |
 | Pasar add-on | ✅ | ✅ | 🔶 | Katalog plugin dengan unduhan yang diperiksa; tanpa toko berbayar |
 | Alat BI (OData, view baca) | 🔶 | 🔶 | ✅ | Feed OData v4, hanya baca |
 | Tanya dokumen, membaca faktur pemasok | 🔶 | ? | ✅ | Dengan model AI pilihan Anda |

@@ -44,7 +44,7 @@ The demo company sells office furniture and has twelve months of linked transact
 - **Import and export.** Every master record type can be exported to and imported from Excel and CSV. Dashboards export to PDF and Excel.
 - **Adaptable without code.** Custom fields, custom record types with formulas, approval rules, report designer, dashboard designer, print templates, saved views, translations, theme.
 - **Adaptable with code.** [Plugins](docs/en/plugins.md) add records, rules, screens and endpoints without touching the core.
-- **Open.** REST, gRPC, SignalR and signed webhooks, an OData feed for BI tools, a CLI, and clients for [.NET, JavaScript/TypeScript, Python, Go and Java](docs/en/api-and-sdks.md).
+- **Open.** REST, gRPC, SignalR and signed webhooks, an OData feed for BI tools, a CLI, and clients for [.NET, JavaScript/TypeScript, Python, Go, Java and Rust](docs/en/api-and-sdks.md).
 - **Optional extras.** AI assistant, questions about your documents, supplier invoices read into drafts, demand forecast, unusual transaction check, IoT telemetry over MQTT, 3D warehouse with VR, and a desktop app.
 - **Sign-in your way.** Passwords with a second factor, passkeys, or single sign-on.
 - **Your choice of infrastructure.** PostgreSQL, SQL Server or SQLite (demo only). Optional cache with HybridCache or FusionCache, with or without Redis. Files on disk, S3, Azure Blob or Google Cloud Storage.
