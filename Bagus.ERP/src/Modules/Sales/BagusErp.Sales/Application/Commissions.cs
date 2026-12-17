@@ -92,6 +92,34 @@ public sealed class CommissionRunHandler(ErpDbContext db, ILedger ledger, ISuble
 
 public sealed class CommissionQueries(ErpDbContext db)
 {
+    /// <summary>Each target with the net sales of its period so far. Territories count their customers, also those of territories below them.</summary>
+    public async Task<TableModel> TargetsAsync(DateOnly to, CancellationToken ct)
+    {
+        var targets = await db.Set<SalesTarget>().AsNoTracking().Where(t => t.Active && t.From <= to).OrderBy(t => t.From).ThenBy(t => t.Name).ToListAsync(ct);
+        var territories = await db.Set<Territory>().AsNoTracking().ToListAsync(ct);
+        var people = await db.Set<SalesPerson>().AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name, ct);
+        HashSet<Guid> Below(Guid root) { var all = new HashSet<Guid> { root }; for (var grew = true; grew;) { grew = false; foreach (var t in territories) if (t.ParentId is { } p && all.Contains(p) && all.Add(t.Id)) grew = true; } return all; }
+        var partners = await db.Set<Partner>().AsNoTracking().Where(p => p.TerritoryId != null).Select(p => new { p.Id, p.TerritoryId }).ToListAsync(ct);
+        var rows = new List<object?[]>();
+        foreach (var t in targets)
+        {
+            var end = t.To < to ? t.To : to;
+            var docs = db.Set<SalesInvoice>().AsNoTracking().Where(i => i.Status == DocumentStatus.Posted && i.Date >= t.From && i.Date <= end).Select(i => new { i.PartnerId, i.SalesPersonId, Net = i.Subtotal * i.ExchangeRate })
+                .Concat(db.Set<CreditNote>().AsNoTracking().Where(i => i.Status == DocumentStatus.Posted && i.Date >= t.From && i.Date <= end).Select(i => new { i.PartnerId, i.SalesPersonId, Net = -i.Subtotal * i.ExchangeRate }));
+            if (t.SalesPersonId is { } person) docs = docs.Where(d => d.SalesPersonId == person);
+            if (t.TerritoryId is { } territory)
+            {
+                var area = Below(territory);
+                var customers = partners.Where(p => area.Contains(p.TerritoryId!.Value)).Select(p => p.Id).ToArray();
+                docs = docs.Where(d => customers.Contains(d.PartnerId));
+            }
+            var actual = (await docs.Select(d => d.Net).ToListAsync(ct)).Sum();
+            rows.Add([t.Name, t.SalesPersonId is { } sp ? people.GetValueOrDefault(sp) : null, t.TerritoryId is { } tt ? territories.Find(x => x.Id == tt)?.Name : null, t.From, t.To, t.Amount, actual, t.Amount == 0 ? 0 : Money.Round(actual / t.Amount * 100, 1)]);
+        }
+        static TableColumn N(string l) => new(l, l, true);
+        return new("", [new("Target", "Target"), new("Salesperson", "Salesperson"), new("Territory", "Territory"), new("From", "From"), new("To", "To"), N("Target amount"), N("Net sales"), N("Reached %")], rows);
+    }
+
     /// <summary>Net sales per salesperson in a period, and the commission booked over them so far.</summary>
     public async Task<TableModel> ReportAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {

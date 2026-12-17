@@ -19,6 +19,24 @@ public sealed class SalesPerson : MasterEntity
     [Field("Paid to partner", Order = 4, Ref = "partners")] public Guid? PartnerId { get; set; }
 }
 
+[ErpType("territories", "Sales territories", Icon = "Map")]
+public sealed class Territory : MasterEntity
+{
+    [Field("Part of", Order = 1, List = true, Ref = "territories")] public Guid? ParentId { get; set; }
+    [Field("Salesperson", Order = 2, List = true, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+}
+
+/// <summary>Net sales to reach in a period, by a salesperson, a territory, or both.</summary>
+[ErpType("sales-targets", "Sales targets", Icon = "Flag")]
+public sealed class SalesTarget : MasterEntity
+{
+    [Field("Salesperson", Order = 1, List = true, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+    [Field("Territory", Order = 2, List = true, Ref = "territories")] public Guid? TerritoryId { get; set; }
+    [Field("From", Order = 3, List = true, Required = true)] public DateOnly From { get; set; } = new(ErpClock.DefaultToday.Year, 1, 1);
+    [Field("To", Order = 4, List = true, Required = true)] public DateOnly To { get; set; } = new(ErpClock.DefaultToday.Year, 12, 31);
+    [Field("Net sales", Order = 5, List = true)] public decimal Amount { get; set; }
+}
+
 [ErpType("commission-runs", "Sales commission", Prefix = "COM", Icon = "Percent")]
 public sealed class CommissionRun : Document
 {

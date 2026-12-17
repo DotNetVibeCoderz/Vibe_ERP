@@ -23,6 +23,12 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
         {
             var user = db.Context.UserName;
             sold.SalesPersonId = await db.Set<SalesPerson>().Where(p => p.Active && p.UserName == user).OrderBy(p => p.Code).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
+            // Otherwise the salesperson of the customer's territory.
+            if (sold.SalesPersonId is null && doc.PartnerId != Guid.Empty)
+            {
+                var partner = doc.PartnerId;
+                sold.SalesPersonId = await (from p in db.Set<Partner>() join t in db.Set<Territory>() on p.TerritoryId equals t.Id where p.Id == partner && t.Active select t.SalesPersonId).FirstOrDefaultAsync(ct);
+            }
         }
         var prices = doc.Lines.Any(l => l.UnitPrice == 0 && l.ItemId is not null) ? await PricesAsync(doc, ct) : [];
         foreach (var l in doc.Lines)
