@@ -8,10 +8,12 @@
     <ToolCommandName>bagus</ToolCommandName>
     <IsPackable>true</IsPackable>
     <RollForward>Major</RollForward>
-    <Description>Command line tool for Bagus ERP: list and change records, import and export files, download reports, and create, run and deploy extensions.</Description>
+    <Description>Command line tool for Bagus ERP: list and change records, import and export files, download reports, create, run and deploy extensions, and look after servers (check, back up, restore, move, fix, report) like Bagus Toolbox.</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.CommandLine" />
     <ProjectReference Include="../BagusErp.DevKit/BagusErp.DevKit.csproj" />
+    <ProjectReference Include="../BagusErp.Toolbox.Core/BagusErp.Toolbox.Core.csproj" />
+    <PackageReference Include="Spectre.Console" />
   </ItemGroup>
 </Project>

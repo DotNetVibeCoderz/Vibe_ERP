@@ -28,7 +28,7 @@ public sealed class Store : IDisposable
 
     public Store(string? folder = null)
     {
-        Folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "BagusToolbox");
+        Folder = folder ?? (Environment.GetEnvironmentVariable("BAGUS_TOOLBOX_HOME") is { Length: > 0 } home ? home : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "BagusToolbox"));
         Directory.CreateDirectory(Folder);
         _key = LoadKey(Path.Combine(Folder, "secret.key"));
         _db = new SqliteConnection($"Data Source={Path.Combine(Folder, "toolbox.db")}");

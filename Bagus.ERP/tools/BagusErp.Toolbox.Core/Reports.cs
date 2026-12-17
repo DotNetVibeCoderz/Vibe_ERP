@@ -48,7 +48,7 @@ public static class Reports
             [.. r.Findings.Select(f => new[] { f.Severity.ToString(), f.Area.ToString(), f.Title, f.Detail, f.FixId ?? "" })], ["Severity", "Area", "Finding", "Detail", "Fix"]));
         if (r.Profile is { } p)
             sections.Add(new("System", [], [
-                ["Host", p.Host], ["System", p.Os], ["Processors", $"{p.Cpus}, load {p.Load:N2}"], ["Memory", $"{Checks.Bytes(p.MemoryTotal - p.MemoryAvailable)} used of {Checks.Bytes(p.MemoryTotal)}"],
+                ["Host", p.Host], ["System", p.Os], ["Processors", $"{p.Cpus}, {p.LoadText}"], ["Memory", $"{Checks.Bytes(p.MemoryTotal - p.MemoryAvailable)} used of {Checks.Bytes(p.MemoryTotal)}"],
                 ["Up for", $"{p.UptimeHours:N0} hours"], ["Service", p.ServiceState], ["Health", $"{p.HealthStatus} in {p.HealthMs:N0} ms"], ["Database", Checks.Bytes(p.DatabaseBytes)], ["Data folder", Checks.Bytes(p.DataBytes)],
                 ["Runtimes", string.Join(", ", p.Runtimes)], .. p.Disks.Select(d => new[] { $"Disk {d.Mount}", $"{d.Percent:N0}% of {Checks.Bytes(d.Size)}" })], ["Item", "Value"]));
         if (r.Logs is { } l)

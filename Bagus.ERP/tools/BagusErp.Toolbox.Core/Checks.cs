@@ -71,8 +71,8 @@ public static class Checks
                 $"{Bytes(d.Size - d.Used)} free of {Bytes(d.Size)}. A full disk stops the database and the backups.", "clean-logs"));
         if (p.MemoryTotal > 0 && p.MemoryUsedPercent >= 90)
             f.Add(new("memory", Severity.Warning, Area.Capacity, $"Memory is {p.MemoryUsedPercent:N0}% used", $"{Bytes(p.MemoryAvailable)} available of {Bytes(p.MemoryTotal)}. Bagus ERP wants at least 1 GB for itself."));
-        if (p.Cpus > 0 && p.Load > p.Cpus * 2)
-            f.Add(new("load", Severity.Warning, Area.Capacity, "The processor is overloaded", $"Load {p.Load:N1} on {p.Cpus} processors."));
+        if (p.LoadIsPercent ? p.Load >= 90 : p.Cpus > 0 && p.Load > p.Cpus * 2)
+            f.Add(new("load", Severity.Warning, Area.Capacity, "The processor is overloaded", $"{p.LoadText} on {p.Cpus} processors."));
     }
 
     private static async Task ConfigurationAsync(ITarget t, Installation i, SystemProfile p, List<Finding> f, CancellationToken ct)

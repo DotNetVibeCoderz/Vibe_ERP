@@ -44,7 +44,7 @@ Command Local(Command parent, string name, string text, IEnumerable<Symbol> symb
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { return 130; }
         catch (Exception e) when (e is BagusException or HttpRequestException or InvalidOperationException or IOException or UnauthorizedAccessException or JsonException or UriFormatException)
         {
-            await Console.Error.WriteLineAsync(e is BagusException b ? $"{b.Status} {b.Code}: {b.Message}" : e.Message);
+            Spectre.Console.AnsiConsole.MarkupLineInterpolated($"[red bold]Error:[/] {(e is BagusException b ? $"{b.Status} {b.Code}: {b.Message}" : e.Message)}");
             return 1;
         }
     });
@@ -57,6 +57,15 @@ void Print(JsonNode? node) => Console.WriteLine(node?.ToJsonString(indented));
 void Table(string[] columns, IEnumerable<string[]> rows)
 {
     var all = rows.ToList();
+    // On a terminal a drawn table; into a file or a pipe plain columns, which scripts can cut.
+    if (!Console.IsOutputRedirected)
+    {
+        var t = new Spectre.Console.Table { Border = Spectre.Console.TableBorder.Rounded };
+        foreach (var c in columns) t.AddColumn(new Spectre.Console.TableColumn($"[bold]{Spectre.Console.Markup.Escape(c)}[/]"));
+        foreach (var r in all) t.Rows.Add([.. r.Select(c => (Spectre.Console.Rendering.IRenderable)new Spectre.Console.Markup(Spectre.Console.Markup.Escape(c.Length > 60 ? c[..59] + "…" : c)))]);
+        Spectre.Console.AnsiConsole.Write(t);
+        return;
+    }
     var width = columns.Select((c, i) => Math.Min(44, all.Select(r => r[i].Length).Append(c.Length).Max())).ToArray();
     string Line(string[] cells) => string.Join("  ", cells.Select((c, i) => (c.Length > width[i] ? c[..(width[i] - 1)] + "…" : c).PadRight(width[i]))).TrimEnd();
     Console.WriteLine(Line(columns));
@@ -308,5 +317,7 @@ Add(root, "events", "Latest events, for webhooks and handlers", [status, take, r
     var all = (await c.JsonAsync(HttpMethod.Get, $"development/events?take={p.GetValue(take)}&status={Uri.EscapeDataString(p.GetValue(status) ?? "")}", null, ct)).AsArray();
     if (p.GetValue(json)) Print(all); else Table(["id", "type", "at", "status", "error"], all.Select(x => new[] { x!["id"]!.ToString(), x["type"]!.ToString(), x["occurredAt"]!.ToString(), x["status"]!.ToString(), x["error"]?.ToString() ?? "" }));
 });
+
+BagusErp.Cli.ToolboxCommands.Add(root);
 
 return await root.Parse(args).InvokeAsync();

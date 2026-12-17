@@ -17,6 +17,9 @@ public sealed record SystemProfile
     public int Cpus { get; init; }
     /// <summary>Load average over a minute (Linux, macOS) or CPU use in percent (Windows).</summary>
     public double Load { get; init; }
+    /// <summary>True on Windows, where <see cref="Load"/> is the CPU use in percent.</summary>
+    public bool LoadIsPercent { get; init; }
+    public string LoadText => LoadIsPercent ? $"{Load:N0}% CPU" : $"load {Load:N1}";
     public long MemoryTotal { get; init; }
     public long MemoryAvailable { get; init; }
     public double UptimeHours { get; init; }
@@ -50,7 +53,7 @@ public static class Profiler
         var health = await HealthAsync(t, i, ct);
         return new SystemProfile
         {
-            Host = S("host"), Os = S("os"), Cpus = (int)L("cpus"), Load = D("load"), MemoryTotal = L("memTotal"), MemoryAvailable = L("memAvailable"), UptimeHours = D("uptime") / 3600,
+            Host = S("host"), Os = S("os"), Cpus = (int)L("cpus"), Load = D("load"), LoadIsPercent = t.Os == OsKind.Windows, MemoryTotal = L("memTotal"), MemoryAvailable = L("memAvailable"), UptimeHours = D("uptime") / 3600,
             Disks = disks, DataDisk = data ?? disks.OrderByDescending(d => d.Size).FirstOrDefault(),
             Runtimes = [.. S("runtimes").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)],
             ServiceState = S("service"), HealthStatus = health.Status, HealthMs = health.Ms, DatabaseBytes = L("dbBytes"), DataBytes = L("dataBytes"),
