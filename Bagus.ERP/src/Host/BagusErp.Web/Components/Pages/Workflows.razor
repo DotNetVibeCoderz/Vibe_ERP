@@ -1,0 +1,37 @@
+@page "/workflows"
+@inherits ErpPage
+@using BagusErp.Kernel.Extending
+<PageTitle>@T("Workflows") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Workflows")</h1><span class="grow"></span>
+    @if (Ui.Can("platform.connections.read")) { <MudButton Variant="Variant.Outlined" Href="/m/connections">@T("Connections")</MudButton> }
+    @if (Ui.Can("platform.workflows.create")) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/workflows/new">@T("New workflow")</MudButton> }</div>
+<p class="lead">@T("A workflow runs steps after an event, on a schedule, when someone starts it or when another system calls. It has the rights of the person who published it last.")</p>
+@if (_all is { Count: > 0 })
+{
+    <section class="card"><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Name")</th><th>@T("Trigger")</th><th>@T("Status")</th><th class="num">@T("Waiting")</th><th class="num">@T("Failed in 7 days")</th><th>@T("Last started")</th></tr></thead><tbody>
+        @foreach (var r in _all)
+        {
+            <tr class="@(r.Flow.Active ? "" : "quiet")"><td><a href="/workflows/@r.Flow.Id"><b>@r.Flow.Name</b></a></td>
+                <td>@(r.Flow.Trigger switch { WorkflowTrigger.Event => r.Flow.EventPattern, WorkflowTrigger.Schedule => $"{T(r.Flow.Frequency.ToString())}, {r.Flow.Hour:00}:00", WorkflowTrigger.Manual => T("By hand"), _ => "Webhook" })</td>
+                <td>@(r.Flow.Revision == 0 ? T("Draft") : !r.Flow.Active ? T("Off") : r.Flow.Draft is null ? T("Active") : T("Active, with a newer draft"))</td>
+                <td class="num">@(r.Waiting > 0 ? r.Waiting : "")</td><td class="num">@if (r.Failed > 0) { <span class="error-text">@r.Failed</span> }</td><td>@(r.Last is { } at ? Ui.Time(at) : "")</td></tr>
+        }</tbody></table></div></section>
+}
+@if (Ui.Can("platform.workflows.create"))
+{
+    <h2 class="gap">@T("Start from a ready-made workflow")</h2>
+    <div class="choices">@foreach (var t in WorkflowTemplates.All) { <a class="card pad" href="/workflows/new?template=@t.Key"><b>@T(t.Title)</b><p class="quiet">@T(t.Description)</p></a> }</div>
+}
+@code {
+    private sealed record Row(WorkflowDefinition Flow, int Waiting, int Failed, DateTime? Last);
+    private List<Row>? _all;
+    protected override Task OnInitializedAsync() => Ui.Try(async sp =>
+    {
+        Ui.Ctx.Require("platform.workflows.read");
+        var db = sp.GetRequiredService<ErpDbContext>();
+        var since = DateTime.UtcNow.AddDays(-7);
+        var counts = await db.Set<WorkflowRun>().Where(r => r.CompanyId == Ui.Ctx.CompanyId).GroupBy(r => r.WorkflowId)
+            .Select(g => new { g.Key, Waiting = g.Count(r => r.FinishedAt == null), Failed = g.Count(r => r.Status == WorkflowRunStatus.Failed && r.At > since), Last = g.Max(r => r.At) }).ToDictionaryAsync(g => g.Key);
+        _all = [.. (await db.Set<WorkflowDefinition>().AsNoTracking().OrderByDescending(w => w.Active).ThenBy(w => w.Name).ToListAsync()).Select(w => counts.GetValueOrDefault(w.Id) is { } c ? new Row(w, c.Waiting, c.Failed, c.Last) : new Row(w, 0, 0, null))];
+    });
+}

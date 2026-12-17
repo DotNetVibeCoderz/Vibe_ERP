@@ -59,6 +59,8 @@ public sealed class BagusClient : IDisposable
         if (options.Token is not null) (_token, _expires) = (options.Token, DateTimeOffset.MaxValue);
     }
 
+    public Uri BaseUrl => _options.BaseUrl;
+
     // Records and documents
     public async Task<RecordPage> ListAsync(string type, ListOptions? options = null, CancellationToken ct = default)
     {

@@ -55,7 +55,7 @@ public class ExtendingTests(ExtendingFixture erp) : IClassFixture<ExtendingFixtu
 {
     private async Task DispatchAsync() { while (await erp.Services.GetRequiredService<OutboxDispatcher>().DispatchAsync() > 0) { } }
     private Task<T> Db<T>(Func<ErpDbContext, Task<T>> work) => erp.As(erp.Admin, sp => work(sp.GetRequiredService<ErpDbContext>()));
-    private Task<List<WorkflowRun>> RunsAsync(Guid id) => erp.Run<WorkflowService, List<WorkflowRun>>(s => s.RunsAsync(id));
+    private Task<List<RunInfo>> RunsAsync(Guid id) => erp.Run<WorkflowService, List<RunInfo>>(s => s.RunsAsync(id));
     private Task<bool> ExistsAsync(string code) => Db(db => db.Set<Partner>().AnyAsync(p => p.Code == code));
     private Task<Guid> FlowAsync(string code, object fields, params object[] steps)
     {
@@ -165,7 +165,9 @@ public class ExtendingTests(ExtendingFixture erp) : IClassFixture<ExtendingFixtu
         Assert.Equal(1, await scheduler.QueueAsync(due));
         Assert.Equal(0, await scheduler.QueueAsync(due));
         await DispatchAsync();
-        Assert.Equal(WorkflowRunStatus.Done, Assert.Single(await RunsAsync(flow)).Status);
+        var runs = await RunsAsync(flow); // one for the schedule and one for each record
+        Assert.Equal(3, runs.Count);
+        Assert.All(runs, r => Assert.Equal(WorkflowRunStatus.Done, r.Status));
         Assert.Equal("04,04,", string.Join(",", await Db(db => db.Set<Partner>().Where(p => p.Code.StartsWith("SCH")).OrderBy(p => p.Code).Select(p => p.Phone).ToArrayAsync())));
     }
 

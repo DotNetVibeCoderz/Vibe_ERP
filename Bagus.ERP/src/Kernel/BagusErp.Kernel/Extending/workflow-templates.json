@@ -1,0 +1,673 @@
+[
+ {
+  "key": "purchase-approval",
+  "title": "Purchase request with two approvals",
+  "description": "Anyone asks with a form. The purchasing role answers, a director as well when it is expensive, and the requester hears the result.",
+  "fields": {
+   "trigger": "Manual",
+   "steps": {
+    "form": [
+     {
+      "name": "item",
+      "label": "What do you need?",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "label": "Estimated amount",
+      "type": "Number",
+      "required": true
+     },
+     {
+      "name": "reason",
+      "label": "Why is it needed?",
+      "type": "LongText",
+      "required": true
+     },
+     {
+      "name": "needed",
+      "label": "Needed by",
+      "type": "Date"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "ask",
+      "kind": "Task",
+      "x": 0,
+      "y": 130,
+      "target": "role:Purchasing",
+      "name": "buyer",
+      "note": "Purchasing looks at it",
+      "input": {
+       "title": "Purchase request: {item}",
+       "text": "{reason}\n\n{amount}",
+       "choices": [
+        "Approve",
+        "Reject"
+       ],
+       "within": "2 days",
+       "remind": "1 days",
+       "escalateTo": "role:Director"
+      }
+     },
+     {
+      "id": "big",
+      "kind": "If",
+      "x": -130,
+      "y": 260,
+      "note": "Is it expensive?",
+      "input": {
+       "condition": "amount > 25000000"
+      }
+     },
+     {
+      "id": "boss",
+      "kind": "Task",
+      "x": -260,
+      "y": 390,
+      "target": "role:Director",
+      "name": "director",
+      "note": "Director decides",
+      "input": {
+       "title": "Purchase request: {item}",
+       "text": "{reason}\n\n{amount}",
+       "choices": [
+        "Approve",
+        "Reject"
+       ],
+       "within": "3 days",
+       "remind": "1 days"
+      }
+     },
+     {
+      "id": "yes",
+      "kind": "Notify",
+      "x": -130,
+      "y": 520,
+      "target": "{user}",
+      "note": "Tell the requester: approved",
+      "input": {
+       "title": "Your request for {item} was approved"
+      }
+     },
+     {
+      "id": "no",
+      "kind": "Notify",
+      "x": 260,
+      "y": 520,
+      "target": "{user}",
+      "note": "Tell the requester: rejected",
+      "input": {
+       "title": "Your request for {item} was rejected"
+      }
+     }
+    ],
+    "links": [
+     {
+      "from": "start",
+      "to": "ask",
+      "port": "next"
+     },
+     {
+      "from": "ask",
+      "to": "big",
+      "port": "Approve"
+     },
+     {
+      "from": "ask",
+      "to": "no",
+      "port": "Reject"
+     },
+     {
+      "from": "big",
+      "to": "boss",
+      "port": "yes"
+     },
+     {
+      "from": "big",
+      "to": "yes",
+      "port": "no"
+     },
+     {
+      "from": "boss",
+      "to": "yes",
+      "port": "Approve"
+     },
+     {
+      "from": "boss",
+      "to": "no",
+      "port": "Reject"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "key": "late-payment",
+  "title": "Late payment reminder",
+  "description": "Every Monday it checks what each customer owes. It writes an email when there is an address and asks finance to call when there is none.",
+  "fields": {
+   "trigger": "Schedule",
+   "frequency": "Weekly",
+   "day": 1,
+   "hour": 8,
+   "source": "partners",
+   "filter": "isCustomer=true",
+   "steps": {
+    "nodes": [
+     {
+      "id": "bal",
+      "kind": "Function",
+      "x": 0,
+      "y": 130,
+      "target": "finance-partner-balance",
+      "name": "owes",
+      "input": {
+       "partnerId": "{id}"
+      }
+     },
+     {
+      "id": "late",
+      "kind": "If",
+      "x": 0,
+      "y": 260,
+      "note": "Is something overdue?",
+      "input": {
+       "condition": "owes_receivableOverdue > 0"
+      }
+     },
+     {
+      "id": "mail",
+      "kind": "If",
+      "x": -130,
+      "y": 390,
+      "note": "Is there an email address?",
+      "input": {
+       "condition": "len(email) > 0"
+      }
+     },
+     {
+      "id": "send",
+      "kind": "Email",
+      "x": -260,
+      "y": 520,
+      "target": "{email}",
+      "retry": 3,
+      "input": {
+       "subject": "Payment reminder for {name}",
+       "body": "Dear {name},\n\nAccording to our records {owes_receivableOverdue} is past its due date. If you have already paid, please disregard this message.\n\nKind regards"
+      }
+     },
+     {
+      "id": "call",
+      "kind": "Task",
+      "x": 0,
+      "y": 520,
+      "target": "role:Finance Manager",
+      "note": "Ask finance to call",
+      "input": {
+       "title": "Call {name}: {owes_receivableOverdue} is overdue",
+       "choices": [
+        "Called"
+       ],
+       "within": "3 days"
+      }
+     }
+    ],
+    "links": [
+     {
+      "from": "start",
+      "to": "bal",
+      "port": "next"
+     },
+     {
+      "from": "bal",
+      "to": "late",
+      "port": "next"
+     },
+     {
+      "from": "late",
+      "to": "mail",
+      "port": "yes"
+     },
+     {
+      "from": "mail",
+      "to": "send",
+      "port": "yes"
+     },
+     {
+      "from": "mail",
+      "to": "call",
+      "port": "no"
+     },
+     {
+      "from": "send",
+      "to": "call",
+      "port": "error"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "key": "new-customer",
+  "title": "Complete a new customer",
+  "description": "When a customer is added, sales fills in the credit limit and payment terms, and these are saved in the customer.",
+  "fields": {
+   "trigger": "Event",
+   "eventPattern": "partners.created",
+   "condition": "isCustomer",
+   "steps": {
+    "nodes": [
+     {
+      "id": "ask",
+      "kind": "Task",
+      "x": 0,
+      "y": 130,
+      "target": "role:Sales Manager",
+      "name": "terms",
+      "note": "Ask for the terms",
+      "input": {
+       "title": "Complete customer {name}",
+       "choices": [
+        "Save",
+        "Not needed"
+       ],
+       "within": "5 days",
+       "remind": "2 days",
+       "form": [
+        {
+         "name": "limit",
+         "label": "Credit limit",
+         "type": "Number",
+         "required": true
+        },
+        {
+         "name": "days",
+         "label": "Payment terms (days)",
+         "type": "Number",
+         "required": true
+        }
+       ]
+      }
+     },
+     {
+      "id": "save",
+      "kind": "Update",
+      "x": -130,
+      "y": 260,
+      "input": {
+       "creditLimit": "{terms_limit}",
+       "paymentTermDays": "{terms_days}"
+      }
+     },
+     {
+      "id": "note",
+      "kind": "Comment",
+      "x": -130,
+      "y": 390,
+      "input": {
+       "text": "Terms set by {terms_by}. {terms_comment}"
+      }
+     }
+    ],
+    "links": [
+     {
+      "from": "start",
+      "to": "ask",
+      "port": "next"
+     },
+     {
+      "from": "ask",
+      "to": "save",
+      "port": "Save"
+     },
+     {
+      "from": "save",
+      "to": "note",
+      "port": "next"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "key": "leave-handover",
+  "title": "Hand over work before leave",
+  "description": "After a leave request is approved it waits until three days before the leave and asks HR whether the work has been handed over.",
+  "fields": {
+   "trigger": "Event",
+   "eventPattern": "leave-requests.approved",
+   "steps": {
+    "nodes": [
+     {
+      "id": "wait",
+      "kind": "Wait",
+      "x": 0,
+      "y": 130,
+      "note": "Three days before the leave",
+      "input": {
+       "until": "=adddays(from, -3)"
+      }
+     },
+     {
+      "id": "ask",
+      "kind": "Task",
+      "x": 0,
+      "y": 260,
+      "target": "role:HR Manager",
+      "name": "handover",
+      "input": {
+       "title": "Has the work been handed over? {docNo}",
+       "choices": [
+        "Handed over",
+        "Not yet"
+       ],
+       "within": "2 days",
+       "remind": "1 days"
+      }
+     },
+     {
+      "id": "ok",
+      "kind": "Comment",
+      "x": -130,
+      "y": 390,
+      "input": {
+       "text": "Work handed over, confirmed by {handover_by}"
+      }
+     },
+     {
+      "id": "no",
+      "kind": "Notify",
+      "x": 130,
+      "y": 390,
+      "target": "role:HR Manager",
+      "input": {
+       "title": "Leave {docNo} starts soon and the work is not handed over"
+      }
+     }
+    ],
+    "links": [
+     {
+      "from": "start",
+      "to": "wait",
+      "port": "next"
+     },
+     {
+      "from": "wait",
+      "to": "ask",
+      "port": "next"
+     },
+     {
+      "from": "ask",
+      "to": "ok",
+      "port": "Handed over"
+     },
+     {
+      "from": "ask",
+      "to": "no",
+      "port": "Not yet"
+     },
+     {
+      "from": "ask",
+      "to": "no",
+      "port": "expired"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "key": "stock-shortage",
+  "title": "Order items that run low",
+  "description": "Every morning it checks the stock of each item with a reorder point and, when it is low, prepares a purchase requisition for purchasing.",
+  "fields": {
+   "trigger": "Schedule",
+   "frequency": "Daily",
+   "hour": 6,
+   "source": "items",
+   "filter": "reorderPoint=>0",
+   "steps": {
+    "nodes": [
+     {
+      "id": "stock",
+      "kind": "Function",
+      "x": 0,
+      "y": 130,
+      "target": "inventory-stock-on-hand",
+      "name": "stock",
+      "input": {
+       "itemCode": "{code}"
+      }
+     },
+     {
+      "id": "low",
+      "kind": "If",
+      "x": -130,
+      "y": 260,
+      "note": "Is it low?",
+      "input": {
+       "condition": "stock_low"
+      }
+     },
+     {
+      "id": "open",
+      "kind": "Find",
+      "x": -260,
+      "y": 390,
+      "target": "purchase-requisitions",
+      "name": "open",
+      "note": "Is it already requested?",
+      "input": {
+       "filter": "purpose==Auto {code}; status=Draft",
+       "take": 1
+      }
+     },
+     {
+      "id": "none",
+      "kind": "If",
+      "x": -260,
+      "y": 520,
+      "note": "Not requested yet?",
+      "input": {
+       "condition": "open_count == 0"
+      }
+     },
+     {
+      "id": "make",
+      "kind": "Create",
+      "x": -390,
+      "y": 650,
+      "target": "purchase-requisitions",
+      "name": "pr",
+      "input": {
+       "purpose": "Auto {code}",
+       "neededBy": "=adddays(today(), leadTimeDays)",
+       "lines": [
+        {
+         "itemId": "{id}",
+         "qty": "=if(reorderQty > 0, reorderQty, reorderPoint)"
+        }
+       ]
+      }
+     },
+     {
+      "id": "tell",
+      "kind": "Notify",
+      "x": -390,
+      "y": 780,
+      "target": "role:Purchasing",
+      "input": {
+       "title": "{name} runs low: requisition {pr_docNo} is ready",
+       "href": "/d/purchase-requisitions/{pr_id}"
+      }
+     }
+    ],
+    "links": [
+     {
+      "from": "start",
+      "to": "stock",
+      "port": "next"
+     },
+     {
+      "from": "stock",
+      "to": "low",
+      "port": "next"
+     },
+     {
+      "from": "stock",
+      "to": "open",
+      "port": "error"
+     },
+     {
+      "from": "low",
+      "to": "open",
+      "port": "yes"
+     },
+     {
+      "from": "open",
+      "to": "none",
+      "port": "next"
+     },
+     {
+      "from": "none",
+      "to": "make",
+      "port": "yes"
+     },
+     {
+      "from": "make",
+      "to": "tell",
+      "port": "next"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "key": "web-order",
+  "title": "Orders from a web shop",
+  "description": "A web shop sends orders to the address of this workflow. It finds or adds the customer, creates the sales order and warns sales when something is wrong.",
+  "fields": {
+   "trigger": "Webhook",
+   "steps": {
+    "nodes": [
+     {
+      "id": "find",
+      "kind": "Find",
+      "x": 0,
+      "y": 130,
+      "target": "partners",
+      "name": "known",
+      "note": "Do we know the customer?",
+      "input": {
+       "filter": "email=={email}",
+       "take": 1
+      }
+     },
+     {
+      "id": "new",
+      "kind": "If",
+      "x": 0,
+      "y": 260,
+      "note": "New customer?",
+      "input": {
+       "condition": "known_count == 0"
+      }
+     },
+     {
+      "id": "add",
+      "kind": "Create",
+      "x": -130,
+      "y": 390,
+      "target": "partners",
+      "name": "known",
+      "note": "Add the customer",
+      "input": {
+       "name": "{customer}",
+       "email": "{email}",
+       "isCustomer": true
+      }
+     },
+     {
+      "id": "order",
+      "kind": "Create",
+      "x": 0,
+      "y": 520,
+      "target": "sales-orders",
+      "name": "order",
+      "note": "Create the order",
+      "input": {
+       "partnerId": "{known_id}",
+       "notes": "Web {number}",
+       "lines": "=lines"
+      }
+     },
+     {
+      "id": "ok",
+      "kind": "Notify",
+      "x": -130,
+      "y": 650,
+      "target": "role:Sales",
+      "input": {
+       "title": "Web order {number} became {order_docNo}",
+       "href": "/d/sales-orders/{order_id}"
+      }
+     },
+     {
+      "id": "bad",
+      "kind": "Notify",
+      "x": 160,
+      "y": 650,
+      "target": "role:Sales Manager",
+      "input": {
+       "title": "Web order {number} failed: {error}"
+      }
+     }
+    ],
+    "links": [
+     {
+      "from": "start",
+      "to": "find",
+      "port": "next"
+     },
+     {
+      "from": "find",
+      "to": "new",
+      "port": "next"
+     },
+     {
+      "from": "new",
+      "to": "add",
+      "port": "yes"
+     },
+     {
+      "from": "new",
+      "to": "order",
+      "port": "no"
+     },
+     {
+      "from": "add",
+      "to": "order",
+      "port": "next"
+     },
+     {
+      "from": "order",
+      "to": "ok",
+      "port": "next"
+     },
+     {
+      "from": "order",
+      "to": "bad",
+      "port": "error"
+     },
+     {
+      "from": "add",
+      "to": "bad",
+      "port": "error"
+     }
+    ]
+   }
+  }
+ }
+]

@@ -34,7 +34,7 @@ public sealed class FunctionService(ErpDbContext db, ErpContext ctx, IEnumerable
         catch (JsonException e) { throw new ValidationException($"The input of {key} is not valid: {e.Message.Split(". Path:")[0]}"); }
         var errors = new List<ValidationResult>();
         if (!Validator.TryValidateObject(value, new(value), errors, true)) throw new ValidationException(errors[0].ErrorMessage ?? "The input is not valid.");
-        return f.ReadOnly ? await f.InvokeAsync(value, ct) : await db.InTransactionAsync(() => f.InvokeAsync(value, ct), ct);
+        return f.ReadOnly || f.External ? await f.InvokeAsync(value, ct) : await db.InTransactionAsync(() => f.InvokeAsync(value, ct), ct);
     }
 
     public static JsonNode? ToJson(object? result) => JsonSerializer.SerializeToNode(result, RecordBinder.Json);

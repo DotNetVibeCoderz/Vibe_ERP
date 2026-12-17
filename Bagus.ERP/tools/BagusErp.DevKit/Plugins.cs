@@ -48,14 +48,14 @@ public static class Plugins
 /// <summary>Workflows as files, so they can be kept in source control. Steps are written as JSON instead of text.</summary>
 public static class WorkflowFiles
 {
-    private static readonly string[] Server = ["id", "version", "nextRunAt", "ownerId", "companyId", "createdAt", "createdBy", "updatedAt", "updatedBy"];
+    private static readonly string[] Server = ["id", "version", "nextRunAt", "ownerId", "draft", "revision", "hookKey", "companyId", "createdAt", "createdBy", "updatedAt", "updatedBy"];
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public static async Task<(JsonObject Record, bool Created)> PushAsync(BagusClient erp, string text, CancellationToken ct = default)
     {
         var w = JsonNode.Parse(text, documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? throw new InvalidOperationException("A workflow file is one JSON object.");
         var code = w["code"]?.ToString() ?? throw new InvalidOperationException("A workflow file needs a \"code\".");
-        if (w["steps"] is JsonArray steps) w["steps"] = steps.ToJsonString();
+        if (w["steps"] is JsonArray or JsonObject) w["steps"] = w["steps"]!.ToJsonString();
         var known = (await erp.ListAsync("workflows", new() { Take = 50, Filters = new Dictionary<string, string> { ["code"] = "=" + code } }, ct)).Items.FirstOrDefault(x => x["code"]?.ToString() == code);
         return known is null ? (await erp.CreateAsync("workflows", w, ct: ct), true) : (await erp.UpdateAsync("workflows", known["id"]!.ToString(), w, ct), false);
     }
@@ -64,6 +64,7 @@ public static class WorkflowFiles
     {
         var w = new JsonObject(record.Where(p => !Server.Contains(p.Key) && p.Value is not null && !(p.Key == "custom" && p.Value is JsonObject { Count: 0 })).Select(p => KeyValuePair.Create(p.Key, p.Value?.DeepClone())));
         if (w["steps"] is JsonValue v) w["steps"] = JsonNode.Parse(v.ToString());
+        foreach (var n in w["steps"]?["nodes"] as JsonArray ?? []) if (n is JsonObject o) foreach (var empty in o.Where(p => p.Value is null || p.Key is "target" && p.Value.ToString() == "" || p.Key == "retry" && p.Value.ToString() == "0").Select(p => p.Key).ToList()) o.Remove(empty);
         return w.ToJsonString(Json) + "\n";
     }
 }

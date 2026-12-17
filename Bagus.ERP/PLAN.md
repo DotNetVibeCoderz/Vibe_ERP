@@ -62,7 +62,7 @@ Aturan untuk semuanya: kode kustom hanya mendapat hak pengguna yang masuk atau k
 - ⬜ Navigation of record types, fields, permissions, pages, reports, workflows and plugins · Navigasi tipe, field, izin, halaman, laporan, alur kerja, plugin
 - ⬜ Data browser: query, filter, view, edit as the signed-in user, copy as SDK code · Peramban data: kueri, filter, ubah sebagai pengguna yang masuk, salin sebagai kode SDK
 - ⬜ New plugin, type, page, widget, function and workflow from templates; designer for custom fields · Item baru dari templat; perancang field kustom
-- ⬜ The visual workflow designer below, opened from a `.workflow.json` file or from a site · Perancang alur kerja visual di bawah, dibuka dari berkas atau dari situs
+- 🔶 The visual workflow designer below, opened from a `.workflow.json` file or from a site (the shared canvas and the local server of the CLI exist) · Perancang alur kerja visual di bawah, dibuka dari berkas atau dari situs
 - ⬜ Debug: start a local ERP with the plugin loaded and attach; watch events, webhooks, logs and the outbox · Debug: jalankan ERP lokal dengan plugin lalu attach; pantau event, webhook, log, outbox
 - ⬜ Test: run plugin tests against a throwaway database, API console, sample data · Uji dengan basis data sementara, konsol API, data contoh
 - ⬜ Package, check compatibility, deploy to a site, roll back · Paketkan, periksa kecocokan, pasang, kembalikan
@@ -70,16 +70,16 @@ Aturan untuk semuanya: kode kustom hanya mendapat hak pengguna yang masuk atau k
 
 **Visual workflow designer · Perancang alur kerja visual**, of the kind of Nintex, K2 and n8n, from simple to complex
 - ✅ First engine: start on an event, on a schedule or by hand; steps in a row (function, create, update, act, notify, event) with conditions; try without saving; run history · Mesin pertama: langkah berurutan dengan syarat, uji coba, riwayat
-- ⬜ One canvas for the web, VS Code and Visual Studio: drag nodes from a palette, connect, zoom, undo, copy, auto-arrange, keyboard use, and checks while drawing · Satu kanvas untuk web, VS Code, dan Visual Studio: seret, sambungkan, perbesar, urungkan, rapikan otomatis, papan ketik, pemeriksaan langsung
-- ⬜ Engine on a graph that can wait for days and survives a restart; existing workflows are converted · Mesin berbasis graf yang bisa menunggu berhari-hari dan tahan restart; alur kerja lama dikonversi
-- ⬜ Flow control: if, switch, parallel and join, loop over records or lines, delay, wait until a date, wait for an event, sub-workflow, stop · Kendali alur: jika, pilihan, paralel dan gabung, perulangan, tunda, tunggu tanggal atau event, sub-alur, berhenti
-- ⬜ People: task with a form and choices, assign to user, role, manager or by expression, one or all must answer, reminder, escalation, delegation; my tasks page. Document approval limits stay in force · Tugas orang: formulir dan pilihan, penugasan, satu atau semua menjawab, pengingat, eskalasi, delegasi; halaman tugas saya. Batas persetujuan dokumen tetap berlaku
-- ⬜ Actions: find records, create, update, submit/post/cancel, convert, run report, make PDF, attach file, email, notification, publish event, call function, ask the AI model · Aksi: cari, buat, ubah, proses dokumen, konversi, laporan, PDF, lampiran, email, notifikasi, event, fungsi, model AI
-- ⬜ Connections: HTTP request with stored credentials (encrypted, host allow-list, no private addresses), incoming webhook start; ready-made connectors as functions from plugins · Koneksi: permintaan HTTP dengan kredensial tersimpan, pemicu webhook masuk; konektor siap pakai sebagai fungsi dari plugin
-- ⬜ Data: variables, mapping with expression help and field picker, start form · Data: variabel, pemetaan dengan bantuan ekspresi dan pemilih field, formulir awal
-- ⬜ Reliability: retry and error path per node, timeout, draft and published versions, running instances keep their version · Keandalan: coba ulang dan jalur galat per node, batas waktu, versi draf dan terbit
-- ⬜ Debug: run with sample data, show input and output on each node, follow a live run on the canvas, run again from a failed node · Debug: jalankan dengan data contoh, masukan dan keluaran tiap node, ikuti jalannya di kanvas, ulangi dari node gagal
-- ⬜ Templates: purchase approval, late payment reminder, new customer, leave request, stock shortage, incoming web order · Templat alur siap pakai
+- 🔶 One canvas for the web, VS Code and Visual Studio (done for the web, `bagus workflow design` and Bagus App Generator; the extensions follow): drag nodes from a palette, connect, zoom, undo, copy, auto-arrange, keyboard use, and checks while drawing · Satu kanvas untuk web, VS Code, dan Visual Studio: seret, sambungkan, perbesar, urungkan, rapikan otomatis, papan ketik, pemeriksaan langsung
+- ✅ Engine on a graph that can wait for days and survives a restart; existing workflows are converted · Mesin berbasis graf yang bisa menunggu berhari-hari dan tahan restart; alur kerja lama dikonversi
+- ✅ Flow control: if, switch, parallel and join, loop over records or lines, delay, wait until a date, wait for an event, sub-workflow, stop · Kendali alur: jika, pilihan, paralel dan gabung, perulangan, tunda, tunggu tanggal atau event, sub-alur, berhenti
+- 🔶 People (not yet: assign to the manager): task with a form and choices, assign to user, role, manager or by expression, one or all must answer, reminder, escalation, delegation; my tasks page. Document approval limits stay in force · Tugas orang: formulir dan pilihan, penugasan, satu atau semua menjawab, pengingat, eskalasi, delegasi; halaman tugas saya. Batas persetujuan dokumen tetap berlaku
+- 🔶 Actions (a PDF only as an attached report): find records, create, update, submit/post/cancel, convert, run report, make PDF, attach file, email, notification, publish event, call function, ask the AI model · Aksi: cari, buat, ubah, proses dokumen, konversi, laporan, PDF, lampiran, email, notifikasi, event, fungsi, model AI
+- ✅ Connections: HTTP request with stored credentials (encrypted, host allow-list, no private addresses), incoming webhook start; ready-made connectors as functions from plugins · Koneksi: permintaan HTTP dengan kredensial tersimpan, pemicu webhook masuk; konektor siap pakai sebagai fungsi dari plugin
+- ✅ Data: variables, mapping with expression help and field picker, start form · Data: variabel, pemetaan dengan bantuan ekspresi dan pemilih field, formulir awal
+- ✅ Reliability: retry and error path per node, timeout, draft and published versions, running instances keep their version · Keandalan: coba ulang dan jalur galat per node, batas waktu, versi draf dan terbit
+- ✅ Debug: run with sample data, show input and output on each node, follow a live run on the canvas, run again from a failed node · Debug: jalankan dengan data contoh, masukan dan keluaran tiap node, ikuti jalannya di kanvas, ulangi dari node gagal
+- ✅ Templates: purchase approval, late payment reminder, new customer, leave request, stock shortage, incoming web order · Templat alur siap pakai
 
 ## Closing the gap · Mengejar kelengkapan
 

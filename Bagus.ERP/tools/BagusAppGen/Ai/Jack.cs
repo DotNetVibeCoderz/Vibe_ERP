@@ -30,7 +30,7 @@ public sealed class Jack(IJackHost host, Tools tools, Func<IChatClient>? clients
     public async Task AskAsync(string text, IReadOnlyList<Picture> pictures, string language, IJackView view, CancellationToken ct)
     {
         var s = host.Settings;
-        using var client = new ChatClientBuilder(clients?.Invoke() ?? ChatClients.Create(s.Provider, s.Providers[s.Provider], s.Model)).UseFunctionInvocation(configure: f =>
+        using var client = new ChatClientBuilder(clients?.Invoke() ?? ChatClients.Create(s.Provider, s.Providers[s.Provider], s.Model, s.ClaudeWorkspace)).UseFunctionInvocation(configure: f =>
         {
             f.MaximumIterationsPerRequest = 80;
             f.FunctionInvoker = (c, token) => InvokeAsync(c, view, token);

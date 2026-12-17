@@ -59,15 +59,15 @@ From `solution-design.md` or the brief · Dari desain atau brief:
 
 ### Custom Development Support · Dukungan pengembangan kustom (0.4)
 
-Nothing of this exists yet, except four C# templates. Details in [PLAN.md](PLAN.md#04-custom-development-support--dukungan-pengembangan-kustom). Belum ada yang dibuat, selain empat templat C#.
+Templates, extension points, the developer CLI, Bagus App Generator and the workflow designer exist; the gallery and the editor extensions do not. Details in [PLAN.md](PLAN.md#04-custom-development-support--dukungan-pengembangan-kustom). Templat, titik ekstensi, CLI, Bagus App Generator, dan perancang alur kerja sudah ada; galeri dan ekstensi editor belum.
 
 | Part · Bagian | State |
 | --- | --- |
-| Templates in five languages, for independent solutions and for modules (web part, function, page, workflow) | ⬜ C# plugin, host, integration and webhook templates exist |
-| Extension points for widgets, page zones, functions and workflow steps | ⬜ |
+| Templates in five languages, for independent solutions and for modules (web part, function, page, workflow) | ✅ Created, built and run against a demo host by `tests/templates.py` |
+| Extension points for widgets, page zones, functions and workflow steps | ✅ Covered by `ExtendingTests` |
 | Custom Development Gallery, web (Blazor) and desktop (Avalonia) | ⬜ |
-| Bagus App Generator (BagusAppGen) with *Jack - The Code Bender* | ⬜ |
-| Visual workflow designer (like Nintex, K2, n8n) for web, VS Code and Visual Studio | ⬜ An engine with steps in a row and a form-based editor exist; no canvas, branches, waiting or human tasks yet |
+| Bagus App Generator (BagusAppGen) with *Jack - The Code Bender* | 🔶 Runs on Windows; 28 tests, live runs with Claude, Azure OpenAI and DeepSeek. Not yet: packages per OS in the release, a check on macOS and Linux |
+| Visual workflow designer (like Nintex, K2, n8n) for web, VS Code and Visual Studio | 🔶 Web canvas, graph engine (branches, parallel, loops, waiting, sub-workflows), tasks for people with reminders and escalation, connections, incoming webhooks, AI step, try with sample results, run view, six ready-made workflows, `bagus workflow design`, Bagus App Generator. 24 tests and a browser check of the purchase approval from start to the second task. Not yet: the VS Code and Visual Studio extensions, assigning to a manager, a list of runs per record in the record page, a load test of many waiting runs |
 | VS Code extension | ⬜ |
 | Visual Studio extension | ⬜ |
 

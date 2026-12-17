@@ -6,7 +6,7 @@
 | Function | `BagusPlugin/PickVehicle.cs` |
 | Web part for dashboards | `BagusPlugin/CapacityPart.razor` |
 | Page | `BagusPlugin/FleetPage.razor` |
-| Workflow | `workflows/new-vehicle.json` |
+| Workflow | `workflows/new-vehicle.workflow.json` |
 | Indonesian texts | `BagusPlugin/i18n/id.json` |
 
 Install the command line once with `dotnet tool install -g BagusErp.Cli`.
@@ -14,7 +14,7 @@ Install the command line once with `dotnet tool install -g BagusErp.Cli`.
 ```bash
 dotnet run --project BagusPlugin.Tests    # tests, with a throwaway database
 bagus dev                                 # a local ERP with sample data and this plugin, http://localhost:5080
-bagus workflow push workflows/new-vehicle.json
+bagus workflow push workflows/new-vehicle.workflow.json
 bagus plugin deploy                       # sends it to the server in BAGUS_URL
 ```
 

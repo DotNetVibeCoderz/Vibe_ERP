@@ -33,7 +33,7 @@
           </MenuItem>
           <MenuItem Header="{l:T 'Project'}">
             <MenuItem Header="{l:T 'Build'}" InputGesture="Ctrl+Shift+B" Command="{Binding $parent[v:MainWindow].BuildCommand}" IsEnabled="{Binding CanBuild}" /><MenuItem Header="{l:T 'Test'}" Command="{Binding TestAsync}" IsEnabled="{Binding CanTest}" /><MenuItem Header="{l:T 'Run'}" InputGesture="F5" Command="{Binding $parent[v:MainWindow].RunCommand}" IsEnabled="{Binding CanRun}" />
-            <MenuItem Header="{l:T 'Stop'}" InputGesture="Shift+F5" Command="{Binding Stop}" IsEnabled="{Binding Working}" /><Separator /><MenuItem Header="{l:T 'Deploy…'}" Command="{Binding DeployAsync}" IsEnabled="{Binding CanDeploy}" />
+            <MenuItem Header="{l:T 'Stop'}" InputGesture="Shift+F5" Command="{Binding Stop}" IsEnabled="{Binding Working}" /><Separator /><MenuItem Header="{l:T 'Deploy…'}" Command="{Binding DeployAsync}" IsEnabled="{Binding CanDeploy}" /><MenuItem Header="{l:T 'Design workflow'}" Command="{Binding DesignAsync}" IsEnabled="{Binding CanDesign}" />
           </MenuItem>
           <MenuItem Header="{l:T 'Help'}"><MenuItem Header="{l:T 'Documentation'}" Command="{Binding $parent[v:MainWindow].HelpCommand}" /><MenuItem Header="{l:T 'About'}" Command="{Binding $parent[v:MainWindow].AboutCommand}" /></MenuItem>
         </Menu>
@@ -54,6 +54,7 @@
           <Button Classes="tool" Command="{Binding $parent[v:MainWindow].RunCommand}" IsEnabled="{Binding CanRun}" IsVisible="{Binding !Working}"><StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="ic" Data="{StaticResource IcRun}" /><TextBlock Text="{l:T 'Run'}" /></StackPanel></Button>
           <Button Classes="tool" Command="{Binding Stop}" IsVisible="{Binding Working}"><StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="ic" Data="{StaticResource IcStop}" /><TextBlock Text="{l:T 'Stop'}" /></StackPanel></Button>
           <Button Classes="tool" Command="{Binding DeployAsync}" IsEnabled="{Binding CanDeploy}"><StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="ic" Data="{StaticResource IcDeploy}" /><TextBlock Text="{l:T 'Deploy'}" /></StackPanel></Button>
+          <Button Classes="tool" Command="{Binding DesignAsync}" IsVisible="{Binding CanDesign}" ToolTip.Tip="{l:T 'Draw this workflow in the browser'}"><StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="ic" Data="{StaticResource IcFlow}" /><TextBlock Text="{l:T 'Design workflow'}" /></StackPanel></Button>
           <Rectangle Width="1" Fill="{DynamicResource Line}" Margin="6,4" />
           <ComboBox ItemsSource="{Binding ProgrammingLanguages}" SelectedItem="{Binding ProgrammingLanguage}" MinWidth="120" VerticalAlignment="Center" ToolTip.Tip="{l:T 'Programming language for new projects'}" AutomationProperties.Name="{l:T 'Programming language for new projects'}" />
         </StackPanel>

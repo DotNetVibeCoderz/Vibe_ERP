@@ -19,6 +19,7 @@ Pengaturan dibaca berurutan dari `appsettings.json`, `appsettings.{Environment}.
 | `Oidc:*`, `Email:*`, `Antivirus:*` | | Lihat di bawah |
 | `Workers:Enabled` | `true` | Menjalankan pekerjaan latar di dalam web |
 | `Plugins:Path`, `Plugins:Trusted` | `plugins` | Lihat [Plugin](plugins.md) |
+| `Workflows:AllowPrivateNetwork` | `false` | Izinkan alur kerja memanggil http dan alamat di jaringan sendiri. Untuk pengujian; lihat [Alur kerja](workflows.md#koneksi) |
 | `Modules:Disabled` | `[]` | Modul opsional yang tidak dipakai, misalnya `["iot"]` |
 | `RateLimit:ApiPerMinute` | `1200` | Per pengguna |
 | `RateLimit:LoginPerMinute` | `15` | Per alamat |

@@ -172,7 +172,7 @@ public sealed class AuthService(ErpScopeFactory scopes, IMemoryCache cache, MfaP
     }
 
     /// <summary>Current rights of a user, for work done on their behalf in the background. Null when the account is inactive.</summary>
-    public async Task<ErpContext?> ContextOfAsync(Guid user, Guid company, CancellationToken ct = default) => (await LoadUserAsync(user, company, ct))?.Context;
+    public async Task<ErpContext?> ContextOfAsync(Guid user, Guid company, CancellationToken ct = default) => (await LoadUserAsync(user, company, ct))?.Context ?? await LoadClientAsync(user, ct);
 
     private async Task<(ErpContext Context, string Stamp, bool HasMfa)?> LoadUserAsync(Guid id, Guid company, CancellationToken ct)
     {

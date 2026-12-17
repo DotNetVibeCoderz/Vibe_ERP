@@ -9,11 +9,15 @@ public static class ChatClients
 {
     private const int MaxOutput = 32_000;
 
-    public static IChatClient Create(Provider provider, ProviderSettings s, string model)
+    public static IChatClient Create(Provider provider, ProviderSettings s, string model, string claudeWorkspace = "")
     {
         if (!s.Ready(provider) || model.Length == 0) throw new InvalidOperationException("Fill in the model and the API key in Settings first.");
         if (provider == Provider.Claude)
-            return new AnthropicClient { ApiKey = s.ApiKey, BaseUrl = s.Endpoint.Length > 0 ? s.Endpoint.TrimEnd('/') : "https://api.anthropic.com" }.AsIChatClient(model, MaxOutput);
+        {
+            var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            if (claudeWorkspace.Length > 0) http.DefaultRequestHeaders.Add("anthropic-workspace-id", claudeWorkspace);
+            return new AnthropicClient { HttpClient = http, ApiKey = s.ApiKey, BaseUrl = s.Endpoint.Length > 0 ? s.Endpoint.TrimEnd('/') : "https://api.anthropic.com" }.AsIChatClient(model, MaxOutput);
+        }
         // The others, Azure's v1 endpoint included, speak the OpenAI protocol. Ollama ignores the key, but the client wants one.
         var endpoint = new Uri(provider == Provider.AzureOpenAI ? Azure(s.Endpoint) : s.Endpoint);
         return new OpenAIClient(new ApiKeyCredential(s.ApiKey.Length > 0 ? s.ApiKey : "none"), new OpenAIClientOptions { Endpoint = endpoint, NetworkTimeout = TimeSpan.FromMinutes(10) }).GetChatClient(model).AsIChatClient();

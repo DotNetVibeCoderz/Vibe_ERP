@@ -33,6 +33,8 @@ public sealed class Settings
     public double Temperature { get; set; } = DefaultTemperature;
     /// <summary>Empty uses the built-in prompt.</summary>
     public string SystemPrompt { get; set; } = "";
+    /// <summary>Only for an Anthropic key that is not tied to one workspace.</summary>
+    public string ClaudeWorkspace { get; set; } = "";
     public string TavilyKey { get; set; } = "";
     public string ErpUrl { get; set; } = "http://localhost:5080";
     public string ErpClientId { get; set; } = "";
@@ -78,6 +80,7 @@ public sealed class Settings
         s.Provider = Enum.TryParse<Provider>(Text("Provider", ""), out var provider) ? provider : Provider.Claude;
         s.Model = Text("Model", s.Providers[s.Provider].ModelList.FirstOrDefault() ?? "");
         (s.Temperature, s.SystemPrompt) = (Math.Clamp(Number("Temperature", DefaultTemperature), 0, 2), Text("SystemPrompt", ""));
+        s.ClaudeWorkspace = Text("Claude.Workspace", "");
         s.TavilyKey = Unprotect(Text("Tavily.ApiKey", ""));
         (s.ErpUrl, s.ErpClientId, s.ErpClientSecret) = (Text("Erp.Url", s.ErpUrl), Text("Erp.ClientId", ""), Unprotect(Text("Erp.ClientSecret", "")));
         (s.UiLanguage, s.Theme, s.ProgrammingLanguage, s.LastProject) = (Text("Ui.Language", ""), Text("Ui.Theme", "System"), Text("ProgrammingLanguage", "C#"), Text("LastProject", ""));
@@ -98,6 +101,7 @@ public sealed class Settings
         string N(double v) => v.ToString(CultureInfo.InvariantCulture);
         foreach (var (p, v) in Providers) { Set($"{p}.Models", v.Models); Set($"{p}.Endpoint", v.Endpoint); Set($"{p}.ApiKey", Protect(v.ApiKey)); }
         Set("Provider", Provider.ToString()); Set("Model", Model); Set("Temperature", N(Temperature)); Set("SystemPrompt", SystemPrompt); Set("Tavily.ApiKey", Protect(TavilyKey));
+        Set("Claude.Workspace", ClaudeWorkspace);
         Set("Erp.Url", ErpUrl); Set("Erp.ClientId", ErpClientId); Set("Erp.ClientSecret", Protect(ErpClientSecret));
         Set("Ui.Language", UiLanguage); Set("Ui.Theme", Theme); Set("ProgrammingLanguage", ProgrammingLanguage); Set("LastProject", LastProject);
         Set("Editor.LineNumbers", LineNumbers.ToString()); Set("Editor.FontSize", N(FontSize)); Set("Chat.Visible", ChatVisible.ToString()); Set("Chat.Width", N(ChatWidth)); Set("Logs.Height", N(LogHeight));

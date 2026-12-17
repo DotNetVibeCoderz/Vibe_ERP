@@ -118,6 +118,8 @@ public sealed class SettingsWindow : Dialog
         var provider = new ComboBox { ItemsSource = Enum.GetValues<Provider>(), SelectedItem = s.Provider, HorizontalAlignment = HorizontalAlignment.Stretch };
         var boxes = s.Providers.ToDictionary(p => p.Key, p => (Models: Box(p.Value.Models, T["Model names, separated by commas"]), Key: Box(p.Value.ApiKey, p.Key == Provider.Ollama ? T["Not needed"] : "", true), Endpoint: Box(p.Value.Endpoint, p.Key == Provider.AzureOpenAI ? "https://NAME.openai.azure.com" : "")));
         var panels = boxes.ToDictionary(b => b.Key, b => new StackPanel { Spacing = 12, Children = { L(T["Models"], b.Value.Models), L(T["API key"], b.Value.Key), L(T["Endpoint"], b.Value.Endpoint) } });
+        var workspace = Box(s.ClaudeWorkspace, T["Only when the key is not tied to one workspace"]);
+        panels[Provider.Claude].Children.Add(L(T["Workspace ID"], workspace));
         void Show() { foreach (var (p, panel) in panels) panel.IsVisible = p == (Provider)provider.SelectedItem!; }
         provider.SelectionChanged += (_, _) => Show();
         Show();
@@ -151,6 +153,7 @@ public sealed class SettingsWindow : Dialog
             foreach (var (p, b) in boxes) (s.Providers[p].Models, s.Providers[p].ApiKey, s.Providers[p].Endpoint) = (b.Models.Text?.Trim() ?? "", b.Key.Text?.Trim() ?? "", b.Endpoint.Text?.Trim() ?? "");
             var chosen = (Provider)provider.SelectedItem!;
             if (chosen != s.Provider || !s.Providers[chosen].ModelList.Contains(s.Model)) if (s.Providers[chosen].Ready(chosen)) (s.Provider, s.Model) = (chosen, s.Providers[chosen].ModelList[0]);
+            s.ClaudeWorkspace = workspace.Text?.Trim() ?? "";
             s.Temperature = (double)(temperature.Value ?? 0.2m);
             s.SystemPrompt = prompt.Text?.Trim() is { Length: > 0 } text && text.ReplaceLineEndings("\n") != Ai.Jack.DefaultPrompt.Trim().ReplaceLineEndings("\n") ? text : "";
             (s.TavilyKey, s.ErpUrl, s.ErpClientId, s.ErpClientSecret) = (tavily.Text?.Trim() ?? "", url.Text?.Trim() ?? "", id.Text?.Trim() ?? "", secret.Text?.Trim() ?? "");

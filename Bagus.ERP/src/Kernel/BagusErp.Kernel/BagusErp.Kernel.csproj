@@ -6,6 +6,8 @@
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="PDFsharp-MigraDoc" />
+    <EmbeddedResource Include="Extending/workflow-templates.json" LogicalName="workflow-templates.json" />
+    <EmbeddedResource Include="Extending/designer-texts.json" LogicalName="designer-texts.json" />
     <EmbeddedResource Include="Fonts/*.ttf" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="i18n/*.json" LogicalName="i18n.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="BagusErp.Tests" />

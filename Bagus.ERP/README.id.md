@@ -59,7 +59,7 @@ Perusahaan demonya menjual furnitur kantor dan memiliki transaksi saling terkait
 
 | Untuk pengguna | Untuk administrator | Untuk pengembang |
 | --- | --- | --- |
-| [Mulai cepat](docs/id/getting-started.md) | [Administrasi](docs/id/administration.md) | [Arsitektur](docs/id/architecture.md) |
+| [Mulai cepat](docs/id/getting-started.md) | [Administrasi](docs/id/administration.md), [alur kerja](docs/id/workflows.md) | [Arsitektur](docs/id/architecture.md) |
 | [Panduan pengguna](docs/id/user-guide.md) | [Konfigurasi](docs/id/configuration.md) | [API dan SDK](docs/id/api-and-sdks.md) |
 | [Akuntansi dan pajak](docs/id/accounting-and-tax.md), [perbandingan dengan Odoo dan ERPNext](docs/id/comparison.md) | [Deployment](docs/id/deployment.md) | [Plugin](docs/id/plugins.md) |
 

@@ -94,7 +94,7 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Custom fields, custom types, approval rules, dashboards and reports by users | ✅ | ✅ | ✅ | Odoo: Studio |
 | Sort, filter and group every list by column | ✅ | ✅ | ✅ | 0.2 |
 | Saved views, calendar, print designer | ✅ | ✅ | ⬜ | 0.3 |
-| User-built workflow automation | ✅ | ✅ | ⬜ | 0.4 |
+| User-built workflow automation | ✅ | ✅ | ✅ | Canvas with branches, loops, waiting, tasks for people, web services and incoming webhooks; see [Workflows](workflows.md) |
 | Attachments and comments | ✅ | ✅ | ✅ |  |
 | Document management, knowledge base, spreadsheets | ✅ | 🔶 | ⬜ | 0.8 |
 | Team chat, telephone, WhatsApp | ✅ | 🔶 | ⬜ | 0.8: WhatsApp and chat through connectors |

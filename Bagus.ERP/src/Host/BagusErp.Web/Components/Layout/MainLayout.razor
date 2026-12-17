@@ -46,6 +46,7 @@
                 <button class="search-btn" @onclick="OpenPalette"><MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" /><span>@Ui.T("Search menus and records")</span><kbd>Ctrl K</kbd></button>
                 <span class="grow"></span>
                 <a class="icon-btn" href="/approvals" aria-label="@Ui.T("Approvals")" title="@Ui.T("Approvals")"><MudIcon Icon="@Icons.Material.Outlined.HowToReg" />@if (_approvals > 0) { <i class="badge">@_approvals</i> }</a>
+                <a class="icon-btn" href="/tasks" aria-label="@Ui.T("Tasks")" title="@Ui.T("Tasks")"><MudIcon Icon="@Icons.Material.Outlined.TaskAlt" />@if (_tasks > 0) { <i class="badge">@_tasks</i> }</a>
                 <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" MaxHeight="420">
                     <ActivatorContent><button class="icon-btn" aria-label="@Ui.T("Notifications")" title="@Ui.T("Notifications")"><MudIcon Icon="@Icons.Material.Outlined.Notifications" />@if (_unread > 0) { <i class="badge">@_unread</i> }</button></ActivatorContent>
                     <ChildContent>
@@ -101,7 +102,7 @@
     private ErrorBoundary? _errors;
     private DotNetObjectReference<MainLayout>? _self;
     private bool _dark, _compact, _open, _palette;
-    private int _approvals, _selected;
+    private int _approvals, _tasks, _selected;
     private string _query = "";
     private static bool _id => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id";
     private int _unread => _notes.Count(n => !n.Read);
@@ -145,7 +146,7 @@
 
     private async Task BuildMenuAsync(IServiceProvider sp)
     {
-        var groups = new List<Group> { new("Overview", "Dashboard", 0, [.. (await sp.GetRequiredService<DashboardService>().ListAsync()).Select(d => new MenuItem("core", d.Title, "/dashboards/" + d.Key, "")), new("core", "Approvals", "/approvals", ""), new("core", "Reports", "/reports", "")]) };
+        var groups = new List<Group> { new("Overview", "Dashboard", 0, [.. (await sp.GetRequiredService<DashboardService>().ListAsync()).Select(d => new MenuItem("core", d.Title, "/dashboards/" + d.Key, "")), new("core", "Approvals", "/approvals", ""), new("core", "Tasks", "/tasks", ""), new("core", "Reports", "/reports", "")]) };
         foreach (var m in Modules.Modules.Select(m => m.Manifest).Append(new("platform", "Administration", "") { Icon = "Settings", Order = 200 }))
         {
             var items = Registry.Menu.Where(i => i.Module == m.Id && (i.Permission is null || Ui.Can(i.Permission))).OrderBy(i => i.Order).ToList();
@@ -165,6 +166,7 @@
     private async Task LoadBadgesAsync(IServiceProvider sp)
     {
         _approvals = (await sp.GetRequiredService<DocumentService>().MyApprovalsAsync()).Count;
+        _tasks = await sp.GetRequiredService<BagusErp.Kernel.Extending.WorkflowTaskService>().CountAsync();
         _notes = await sp.GetRequiredService<CollaborationService>().NotificationsAsync();
     }
 

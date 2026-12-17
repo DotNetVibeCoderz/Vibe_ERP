@@ -1,0 +1,40 @@
+@page "/workflows/new"
+@page "/workflows/{Id:guid}"
+@inherits ErpPage
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+<PageTitle>@T("Workflow designer") · Bagus ERP</PageTitle>
+<HeadContent><link rel="stylesheet" href="workflow/designer.css" /></HeadContent>
+<div class="workflow-page @(Dark ? "dark" : "")"><div @ref="_root"></div></div>
+@if (_error is not null) { <p class="form-error">@_error</p> }
+@code {
+    // The designer is a script that talks to the REST API; VS Code and the command line show the same one.
+    [Parameter] public Guid? Id { get; set; }
+    [SupplyParameterFromQuery] public string? Template { get; set; }
+    [SupplyParameterFromQuery] public Guid? Run { get; set; }
+    [CascadingParameter(Name = "Dark")] public bool Dark { get; set; }
+    private ElementReference _root; private IJSObjectReference? _script; private DotNetObjectReference<WorkflowEditor>? _self; private string? _error; private (Guid?, string?, Guid?)? _shown;
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!Ui.Ready || _shown == (Id, Template, Run)) return;
+        _shown = (Id, Template, Run);
+        try
+        {
+            _script ??= await Js.InvokeAsync<IJSObjectReference>("import", "./workflow/web.js");
+            await _script.InvokeVoidAsync("open", _root, _self ??= DotNetObjectReference.Create(this), new { id = Id, template = Template, run = Run, language = System.Globalization.CultureInfo.CurrentUICulture.Name });
+        }
+        catch (JSException e) { _error = e.Message.Split('\n')[0]; StateHasChanged(); }
+        catch (JSDisconnectedException) { }
+    }
+
+    [JSInvokable] public void Back() => Nav.NavigateTo("/workflows");
+    /// <summary>The address gets the id, so reloading the page opens the saved workflow. The script already shows it.</summary>
+    [JSInvokable] public void Created(Guid id) { _shown = (id, null, null); Nav.NavigateTo("/workflows/" + id, replace: true); }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (_script is not null) { await _script.InvokeVoidAsync("close"); await _script.DisposeAsync(); } } catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+}

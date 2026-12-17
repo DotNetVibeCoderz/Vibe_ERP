@@ -17,7 +17,7 @@ static Argument<string> Arg(string name, string text) => new(name) { Description
 static Option<T> Opt<T>(string name, string text) => new(name) { Description = text };
 string? Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
 
-BagusClient Connect(ParseResult p)
+BagusClient Connect(ParseResult p, HttpClient? http = null)
 {
     var name = p.GetValue(user) ?? Env("BAGUS_USER");
     var options = new BagusOptions
@@ -27,7 +27,7 @@ BagusClient Connect(ParseResult p)
     };
     if (options.Token is null && options.ClientId is null && (options.UserName is null || options.Password is null))
         throw new InvalidOperationException("No credentials. Set BAGUS_CLIENT_ID and BAGUS_CLIENT_SECRET, or use --user with BAGUS_PASSWORD.");
-    return new BagusClient(options);
+    return new BagusClient(options, http);
 }
 
 Command Add(Command parent, string name, string text, IEnumerable<Symbol> symbols, Func<ParseResult, BagusClient, CancellationToken, Task> run) =>
@@ -239,10 +239,25 @@ Add(workflow, "pull", "Save the workflows of the server as files", [output], asy
     var folder = Directory.CreateDirectory(p.GetValue(output) ?? "workflows").FullName;
     await foreach (var w in c.AllAsync("workflows", ct: ct))
     {
-        var path = Path.Combine(folder, string.Concat(w["code"]!.ToString().Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch)) + ".json");
+        var path = Path.Combine(folder, string.Concat(w["code"]!.ToString().Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch)) + ".workflow.json");
         await File.WriteAllTextAsync(path, WorkflowFiles.ToFile(await c.GetAsync("workflows", w["id"]!.ToString(), ct)), ct);
         Console.WriteLine(path);
     }
+});
+var workflowFile = Arg("file", "Workflow file. It is created when it does not exist");
+var noBrowser = Opt<bool>("--no-browser", "Only print the address");
+Local(workflow, "design", "Draw a workflow in the browser and save it in the file", [workflowFile, noBrowser], async (p, ct) =>
+{
+    using var http = new HttpClient();
+    http.DefaultRequestHeaders.AcceptLanguage.ParseAdd(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id" ? "id" : "en");
+    using var c = Connect(p, http);
+    await c.JsonAsync(HttpMethod.Get, "meta/me", null, ct); // a wrong address or password shows here and not in the browser
+    using var designer = new WorkflowDesigner(c, p.GetValue(workflowFile)!);
+    Console.WriteLine(designer.Url);
+    if (!p.GetValue(noBrowser)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(designer.Url) { UseShellExecute = true })?.Dispose();
+    Console.WriteLine("Press Ctrl+C when you are done.");
+    await designer.RunAsync(f => Console.WriteLine($"Saved {f}"), ct);
+    return 0;
 });
 var record = Opt<string?>("--record", "Id of the record to run it for");
 var workflowCode = Arg("code", "Code of the workflow");

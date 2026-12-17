@@ -1,0 +1,61 @@
+@page "/tasks"
+@page "/tasks/{Id:guid}"
+@inherits ErpPage
+@using BagusErp.Kernel.Extending
+<PageTitle>@T("Tasks") · Bagus ERP</PageTitle>
+<div class="head"><h1>@T("Tasks")</h1><span class="grow"></span><MudSwitch T="bool" Value="_done" ValueChanged="v => { _done = v; return LoadAsync(); }" Label="@T("Show finished tasks")" Color="Color.Primary" /></div>
+@if (_tasks is { Count: 0 }) { <div class="empty"><p>@T("Nothing is waiting for you.")</p></div> }
+@foreach (var t in _tasks ?? [])
+{
+    var open = t.Status == WorkflowTaskStatus.Open;
+    <section class="card pad task" @key="t.Id" id="t@(t.Id)">
+        <div class="inline"><h2>@t.Title</h2><span class="grow"></span>@if (t.DueAt is { } due) { <span class="@(open && due < DateTime.UtcNow ? "error-text" : "quiet")">@T("Due {0}", Ui.Time(due))</span> }</div>
+        <p class="quiet">@t.Workflow · @Ui.Time(t.At)@if (t.Href is not null) { <text> · <a href="@t.Href">@T("Open record")</a></text> }</p>
+        @if (!string.IsNullOrWhiteSpace(t.Text)) { <p class="task-text">@t.Text</p> }
+        @foreach (var p in t.People.Where(p => p.Answer is not null || p.From is not null)) { <p><b>@p.Name</b>@if (p.Answer is not null) { <text>: @p.Answer @(p.Comment is null ? "" : $"“{p.Comment}”") <span class="quiet">@Ui.Time(p.At!.Value)</span></text> } @if (p.From is not null) { <span class="quiet">@T("handed over by {0}", p.From)</span> }</p> }
+        @if (open)
+        {
+            var a = _answers.TryGetValue(t.Id, out var known) ? known : _answers[t.Id] = new();
+            <div class="form">@foreach (var f in t.Form)
+            {
+                var label = f.Label + (f.Required ? " *" : "");
+                @switch (f.Type)
+                {
+                    case FormFieldType.YesNo: <MudSelect T="string" Value="@a.Text(f.Name)" ValueChanged="v => a.Values[f.Name] = v" Label="@label" Clearable Margin="Margin.Dense" Variant="Variant.Outlined" ToStringFunc="@(v => v == "true" ? T("Yes") : v == "false" ? T("No") : "")"><MudSelectItem T="string" Value="@("true")">@T("Yes")</MudSelectItem><MudSelectItem T="string" Value="@("false")">@T("No")</MudSelectItem></MudSelect> break;
+                    case FormFieldType.Choice: <MudSelect T="string" Value="@a.Text(f.Name)" ValueChanged="v => a.Values[f.Name] = v" Label="@label" Clearable Margin="Margin.Dense" Variant="Variant.Outlined">@foreach (var o in f.Options ?? []) { <MudSelectItem T="string" Value="o">@o</MudSelectItem> }</MudSelect> break;
+                    default: <MudTextField T="string" Value="@a.Text(f.Name)" ValueChanged="v => a.Values[f.Name] = v" Label="@label" Lines="@(f.Type == FormFieldType.LongText ? 3 : 1)" InputType="@(f.Type switch { FormFieldType.Number => InputType.Number, FormFieldType.Date => InputType.Date, _ => InputType.Text })" InputMode="@(f.Type == FormFieldType.Number ? InputMode.@decimal : InputMode.text)" Margin="Margin.Dense" Variant="Variant.Outlined" /> break;
+                }
+            }
+                <MudTextField T="string" @bind-Value="a.Comment" Label="@T("Comment")" Margin="Margin.Dense" Variant="Variant.Outlined" /></div>
+            <div class="inline task-actions">@foreach (var (c, i) in t.Choices.Select((c, i) => (c, i))) { <MudButton Variant="@(i == 0 ? Variant.Filled : Variant.Outlined)" Color="@(i == 0 ? Color.Primary : Color.Default)" OnClick="() => AnswerAsync(t, c)">@(c == "Done" ? T("Done") : c)</MudButton> }
+                <span class="grow"></span><MudAutocomplete T="string" @bind-Value="a.To" SearchFunc="PeopleAsync" Label="@T("Hand over to")" Margin="Margin.Dense" Variant="Variant.Outlined" Style="max-width:220px" /><MudButton Disabled="string.IsNullOrEmpty(a.To)" OnClick="() => HandOverAsync(t, a.To!)">@T("Hand over")</MudButton></div>
+        }
+    </section>
+}
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private sealed class Reply { public Dictionary<string, string?> Values { get; } = []; public string? Comment { get; set; } public string? To { get; set; } public string? Text(string name) => Values.GetValueOrDefault(name); }
+    private List<TaskInfo>? _tasks; private bool _done; private readonly Dictionary<Guid, Reply> _answers = []; private string[] _people = [];
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+    private Task LoadAsync() => Ui.Try(LoadAsync);
+    private async Task LoadAsync(IServiceProvider sp)
+    {
+        var s = sp.GetRequiredService<WorkflowTaskService>();
+        _tasks = await s.MineAsync(_done);
+        if (Id is { } id) // opened from a notification: that task comes first, also when it has been done
+        {
+            var one = _tasks.Find(t => t.Id == id) ?? await s.GetAsync(id);
+            _tasks = [one, .. _tasks.Where(t => t.Id != id)];
+        }
+        if (_people.Length == 0) _people = await s.PeopleAsync();
+    }
+    private Task<IEnumerable<string>> PeopleAsync(string? text, CancellationToken ct) => Task.FromResult(_people.Where(p => p.Contains(text ?? "", StringComparison.OrdinalIgnoreCase)).Take(20));
+    private Task AnswerAsync(TaskInfo t, string choice) => Ui.Try(async sp =>
+    {
+        var a = _answers[t.Id];
+        await sp.GetRequiredService<WorkflowTaskService>().AnswerAsync(t.Id, choice, new JsonObject(a.Values.Select(v => KeyValuePair.Create(v.Key, (JsonNode?)v.Value))), a.Comment);
+        await LoadAsync(sp);
+    }, "Answer saved");
+    private Task HandOverAsync(TaskInfo t, string to) => Ui.Try(async sp => { await sp.GetRequiredService<WorkflowTaskService>().DelegateAsync(t.Id, to); if (Id == t.Id) Id = null; await LoadAsync(sp); }, "Task handed over");
+}

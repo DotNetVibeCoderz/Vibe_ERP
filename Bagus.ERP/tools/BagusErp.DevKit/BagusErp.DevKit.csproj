@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../sdk/dotnet/BagusErp.Client/BagusErp.Client.csproj" />
+    <EmbeddedResource Include="../../src/Host/BagusErp.Web/wwwroot/workflow/shell.js;../../src/Host/BagusErp.Web/wwwroot/workflow/designer.*" LogicalName="designer:%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../templates/content/**/*" Exclude="../../templates/content/**/bin/**;../../templates/content/**/obj/**;../../templates/content/**/node_modules/**" LogicalName="template:%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

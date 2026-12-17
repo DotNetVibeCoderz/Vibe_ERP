@@ -143,9 +143,9 @@ try:
         out = run(CLI + ["call", "acmefleet-pick-vehicle", "--data", '{"weightKg": 1}'], WORK); assert "freeKg" in out, out
         run(CLI + ["create", "acmefleet-vehicles", "--data", '{"code":"V1","name":"Truk","plateNumber":"B 1 XY","capacityKg":900}'], WORK)
         assert "B 1 XY" in run(CLI + ["call", "acmefleet-pick-vehicle", "--data", '{"weightKg": 800}'], WORK)
-        assert "created" in run(CLI + ["workflow", "push", "workflows/new-vehicle.json"], WORK / "Acme.Fleet")
-        assert "updated" in run(CLI + ["workflow", "push", "workflows/new-vehicle.json"], WORK / "Acme.Fleet")
-        run(CLI + ["workflow", "pull", "-o", "pulled"], WORK); assert json.loads((WORK / "pulled/acmefleet-new-vehicle.json").read_text("utf8"))["steps"]
+        assert "created" in run(CLI + ["workflow", "push", "workflows/new-vehicle.workflow.json"], WORK / "Acme.Fleet")
+        assert "updated" in run(CLI + ["workflow", "push", "workflows/new-vehicle.workflow.json"], WORK / "Acme.Fleet")
+        run(CLI + ["workflow", "pull", "-o", "pulled"], WORK); assert json.loads((WORK / "pulled/acmefleet-new-vehicle.workflow.json").read_text("utf8"))["steps"]
         assert "acmefleet" in run(CLI + ["status"], WORK)
     check("plugin in the running ERP", live)
 finally:

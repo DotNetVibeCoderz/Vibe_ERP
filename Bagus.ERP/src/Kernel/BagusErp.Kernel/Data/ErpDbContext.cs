@@ -46,7 +46,10 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options, ModuleC
         m.Entity<NumberSequence>(b => { b.ToTable("number_sequences"); b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Key, x.Period }).IsUnique(); });
         m.Entity<AuditEntry>(b => { b.ToTable("audit_entries"); b.HasIndex(x => new { x.TenantId, x.EntityId }); b.HasIndex(x => new { x.TenantId, x.Sequence }); });
         m.Entity<OutboxMessage>(b => { b.ToTable("outbox"); b.HasIndex(x => new { x.Status, x.AvailableAt }); });
-        m.Entity<WorkflowRun>(b => { b.ToTable("workflow_runs"); b.HasIndex(x => new { x.TenantId, x.WorkflowId, x.TriggerId }).IsUnique(); });
+        m.Entity<WorkflowRun>(b => { b.ToTable("workflow_runs"); b.HasIndex(x => new { x.TenantId, x.WorkflowId, x.TriggerId }).IsUnique(); b.HasIndex(x => new { x.TenantId, x.RecordId }); b.HasIndex(x => x.ParentId); });
+        m.Entity<WorkflowWait>(b => { b.ToTable("workflow_waits"); b.HasIndex(x => x.DueAt); b.HasIndex(x => new { x.TenantId, x.EventType }); b.HasIndex(x => x.RunId); });
+        m.Entity<WorkflowTask>(b => { b.ToTable("workflow_tasks"); b.HasIndex(x => new { x.TenantId, x.Status }); b.HasIndex(x => x.RunId); b.HasIndex(x => x.WaitId); });
+        m.Entity<WorkflowAssignment>(b => { b.ToTable("workflow_assignments"); b.HasIndex(x => new { x.TaskId, x.UserId }).IsUnique(); b.HasIndex(x => new { x.TenantId, x.UserId, x.AnsweredAt }); });
         m.Entity<Notification>(b => { b.ToTable("notifications"); b.HasIndex(x => new { x.TenantId, x.UserId, x.Read }); });
         m.Entity<Comment>(b => { b.ToTable("comments"); b.HasIndex(x => new { x.TenantId, x.RecordId }); });
         m.Entity<Attachment>(b => { b.ToTable("attachments"); b.HasIndex(x => new { x.TenantId, x.RecordId }); });

@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using BagusErp.Abstractions;
 using BagusErp.Finance.Contracts;
 using BagusErp.Inventory.Contracts;
+using BagusErp.Kernel;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Documents;
 using BagusErp.Kernel.Extending;
@@ -224,6 +225,7 @@ public sealed class AiModule : IErpModule
             s.AddChatClient(new OpenAIClient(new ApiKeyCredential(config["Ai:ApiKey"] is { Length: > 0 } k ? k : "none"), options).GetChatClient(model).AsIChatClient())
                 .UseFunctionInvocation(configure: f => f.MaximumIterationsPerRequest = 6);
         }
+        s.AddFunction<AskFunction>();
         s.AddScoped<AssistantService>().AddScoped<InsightService>();
         s.AddReport<InsightService>("demand-forecast", "Demand forecast", "ai.insights.read", (r, _, _, c) => r.DemandAsync(c));
         s.AddReport<InsightService>("anomalies", "Unusual transactions", "ai.insights.read", (r, f, t, c) => r.AnomaliesAsync(f, t, c));

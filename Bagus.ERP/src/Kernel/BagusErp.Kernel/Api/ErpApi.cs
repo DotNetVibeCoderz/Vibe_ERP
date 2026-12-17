@@ -41,6 +41,7 @@ public static class ErpApi
         MapPlatform(api);
         api.MapReportSchedules();
         api.MapExtending();
+        app.MapWorkflowHooks();
         foreach (var m in modules.Modules) m.MapEndpoints(api);
         return api;
     }

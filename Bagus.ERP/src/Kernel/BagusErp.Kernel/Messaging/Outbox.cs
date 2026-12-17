@@ -151,7 +151,10 @@ public sealed class HousekeepingService(ErpScopeFactory scopes, ILogger<Housekee
                     await db.Set<IdempotencyRecord>().IgnoreQueryFilters().Where(r => r.At < old).ExecuteDeleteAsync(ct);
                     await db.Set<OutboxMessage>().IgnoreQueryFilters().Where(r => r.Status == OutboxStatus.Done && r.OccurredAt < old).ExecuteDeleteAsync(ct);
                     var oldRuns = DateTime.UtcNow.AddDays(-90);
-                    await db.Set<WorkflowRun>().IgnoreQueryFilters().Where(r => r.At < oldRuns).ExecuteDeleteAsync(ct);
+                    var ended = db.Set<WorkflowRun>().IgnoreQueryFilters().Where(r => r.FinishedAt < oldRuns).Select(r => r.Id);
+                    await db.Set<WorkflowAssignment>().IgnoreQueryFilters().Where(a => db.Set<WorkflowTask>().IgnoreQueryFilters().Any(t => t.Id == a.TaskId && ended.Contains(t.RunId))).ExecuteDeleteAsync(ct);
+                    await db.Set<WorkflowTask>().IgnoreQueryFilters().Where(t => ended.Contains(t.RunId)).ExecuteDeleteAsync(ct);
+                    await db.Set<WorkflowRun>().IgnoreQueryFilters().Where(r => r.FinishedAt < oldRuns).ExecuteDeleteAsync(ct);
                 }
                 foreach (var t in tenants)
                 {

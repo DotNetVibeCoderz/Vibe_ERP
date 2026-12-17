@@ -94,7 +94,7 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Field kustom, tipe kustom, aturan persetujuan, dasbor dan laporan oleh pengguna | ✅ | ✅ | ✅ | Odoo: Studio |
 | Urut, filter, dan kelompokkan daftar per kolom | ✅ | ✅ | ✅ | 0.2 |
 | Tampilan tersimpan, kalender, perancang cetak | ✅ | ✅ | ⬜ | 0.3 |
-| Otomasi alur kerja buatan pengguna | ✅ | ✅ | ⬜ | 0.4 |
+| Otomasi alur kerja buatan pengguna | ✅ | ✅ | ✅ | Kanvas dengan cabang, perulangan, penantian, tugas orang, layanan web, dan webhook masuk; lihat [Alur kerja](workflows.md) |
 | Lampiran dan komentar | ✅ | ✅ | ✅ |  |
 | Manajemen dokumen, basis pengetahuan, spreadsheet | ✅ | 🔶 | ⬜ | 0.8 |
 | Obrolan tim, telepon, WhatsApp | ✅ | 🔶 | ⬜ | 0.8: WhatsApp dan obrolan lewat konektor |

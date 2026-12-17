@@ -129,7 +129,7 @@ public sealed class ReportScheduler(ErpScopeFactory scopes, ILogger<ReportSchedu
                 return 1;
             }, ct);
         }
-        return queued + await QueueWorkflowsAsync(now, ct);
+        return queued + await QueueWorkflowsAsync(now, ct) + await WorkflowClock.TickAsync(scopes, now, ct);
     }
 
     private async Task<int> QueueWorkflowsAsync(DateTime now, CancellationToken ct)

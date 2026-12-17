@@ -89,11 +89,11 @@ public sealed partial class MainViewModel : ObservableObject, IJackHost
     public ObservableCollection<Picture> Attached { get; } = [];
     public ObservableCollection<ModelChoice> Models { get; } = [];
 
-    [ObservableProperty] private OpenFile? _current;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanDesign))] private OpenFile? _current;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProject), nameof(CanBuild), nameof(CanTest), nameof(CanRun), nameof(CanDeploy), nameof(WindowTitle))] private string _projectName = "";
     [ObservableProperty] private string _status = T["Ready"];
     [ObservableProperty] private string _caret = "";
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild), nameof(CanTest), nameof(CanRun), nameof(CanDeploy))] private bool _working;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanBuild), nameof(CanTest), nameof(CanRun), nameof(CanDeploy), nameof(CanDesign))] private bool _working;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanSend))] private bool _thinking;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanSend))] private string _question = "";
     [ObservableProperty] private bool _lineNumbers, _chatVisible;
@@ -107,6 +107,8 @@ public sealed partial class MainViewModel : ObservableObject, IJackHost
     public bool CanTest => !Working && Workspace.Project?.Test is not null;
     public bool CanRun => !Working && Workspace.Project?.Run is not null;
     public bool CanDeploy => !Working && HasProject;
+    /// <summary>A workflow file can be drawn in the designer of the connected ERP.</summary>
+    public bool CanDesign => !Working && Current?.Path.EndsWith(".workflow.json", StringComparison.OrdinalIgnoreCase) == true;
     public bool CanSend => !Thinking && Question.Trim().Length > 0;
     public string WindowTitle => ProjectName.Length > 0 ? ProjectName + " – Bagus App Generator" : "Bagus App Generator";
 
@@ -249,6 +251,22 @@ public sealed partial class MainViewModel : ObservableObject, IJackHost
         if (Settings.ErpClientId.Length > 0) (environment["BAGUS_CLIENT_ID"], environment["BAGUS_CLIENT_SECRET"]) = (Settings.ErpClientId, Settings.ErpClientSecret);
         return await Shell.RunAsync(Project.Run!, Project.Folder, Log, environment, ct);
     });
+
+    public Task DesignAsync()
+    {
+        if (Current is not { } file || !CanDesign) return Task.CompletedTask;
+        return DoAsync(T["Design workflow"], async ct =>
+        {
+            using var erp = Tools.Connect(Settings);
+            await erp.JsonAsync(HttpMethod.Get, "meta/me", null, ct);
+            using var designer = new WorkflowDesigner(erp, file.Path);
+            Url = designer.Url;
+            Log(T["The designer is open in the browser. Saving there writes {0}. Stop ends it.", file.Name]);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(designer.Url) { UseShellExecute = true })?.Dispose();
+            await designer.RunAsync(f => Log(T["Saved {0}", Path.GetFileName(f)]), ct);
+            return 0;
+        });
+    }
 
     public void Stop() => _run?.Cancel();
 
