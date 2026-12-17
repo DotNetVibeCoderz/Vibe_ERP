@@ -82,7 +82,7 @@ jobs:
       - name: Start the demo
         run: |
           dotnet build src/Host/BagusErp.Web
-          (cd src/Host/BagusErp.Web && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=$BAGUS_URL nohup dotnet bin/Debug/net10.0/BagusErp.Web.dll > /tmp/web.log 2>&1 &)
+          (cd src/Host/BagusErp.Web && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=$BAGUS_URL RateLimit__LoginPerMinute=1000 nohup dotnet bin/Debug/net10.0/BagusErp.Web.dll > /tmp/web.log 2>&1 &)
           timeout 180 sh -c "until curl -sf $BAGUS_URL/health/ready; do sleep 2; done"
       - run: npm test
         working-directory: Bagus.ERP/sdk/js

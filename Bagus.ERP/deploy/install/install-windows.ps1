@@ -92,11 +92,12 @@ try {
 
     if ($first) {
         if (-not $AdminPassword) { $AdminPassword = New-Secret 16 }
-        if ($Demo) { $Database = "Sqlite"; $Connection = "Data Source=$DataDir\bagus.db" }
+        $provider = $Database
+        if ($Demo) { $provider = "Sqlite"; $Connection = "Data Source=$DataDir\bagus.db" }
         $settings = [ordered]@{
             ASPNETCORE_ENVIRONMENT = "Production"; ASPNETCORE_URLS = "http://127.0.0.1:$Port"; ASPNETCORE_FORWARDEDHEADERS_ENABLED = "true"
             App__BaseUrl = $(if ($BaseUrl) { $BaseUrl } else { "http://localhost:$Port" })
-            Database__Provider = $Database; ConnectionStrings__Default = $Connection
+            Database__Provider = $provider; ConnectionStrings__Default = $Connection
             DataProtection__Path = "$DataDir\keys"; Storage__Path = "$DataDir\files"; Plugins__Path = "$DataDir\plugins"
             Setup__CompanyName = $Company; Setup__AdminPassword = $AdminPassword; Demo__Enabled = "$([bool]$Demo)".ToLowerInvariant()
         }
