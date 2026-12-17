@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using BagusErp.Abstractions;
 
-namespace BagusErp.Inventory.Application;
+namespace BagusErp.Inventory.Contracts;
 
 /// <summary>Reads serial numbers as people type or scan them: separated by commas, semicolons or new lines, with ranges such as SN001..SN020.
 /// Always upper case, so a scanner and a person mean the same unit on every database.</summary>

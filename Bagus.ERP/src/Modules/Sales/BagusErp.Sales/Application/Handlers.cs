@@ -152,6 +152,21 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
         if (doc.WarehouseId is null && !doc.DropShip) throw new ValidationException("Choose a warehouse.");
     }
 
+    /// <summary>One warranty per serial number, or per line for items without them.</summary>
+    private Task WarrantiesAsync(Delivery doc, IReadOnlyDictionary<Guid, ItemInfo> found, CancellationToken ct)
+    {
+        foreach (var l in doc.Lines.Where(l => l.ItemId is { } id && found[id].WarrantyMonths > 0))
+        {
+            var item = found[l.ItemId!.Value];
+            var serials = SerialList(l.Serials);
+            foreach (var (serial, qty) in serials.Count > 0 ? serials.Select(s => ((string?)s, 1m)) : [((string?)null, l.StockQty)])
+                Db.Add(new Warranty { Code = $"{doc.DocNo}-{l.LineNo}{(serial is null ? "" : "-" + serial)}", Name = $"{item.Name}{(serial is null ? "" : " " + serial)}", PartnerId = doc.PartnerId, ItemId = item.Id, Serial = serial, Qty = qty, From = doc.Date, Until = doc.Date.AddMonths(item.WarrantyMonths), DeliveryNo = doc.DocNo, DeliveryId = doc.Id });
+        }
+        return Task.CompletedTask;
+    }
+
+    private static IReadOnlyList<string> SerialList(string? text) => SerialText.Parse(text);
+
     private Task<SalesOrder?> OrderAsync(Delivery doc, CancellationToken ct) => doc.SourceType == "sales-orders" ? Db.Set<SalesOrder>().FirstOrDefaultAsync(o => o.Id == doc.SourceId, ct) : Task.FromResult<SalesOrder?>(null);
 
     protected override async Task PostAsync(Delivery doc, CancellationToken ct)
@@ -159,6 +174,7 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
         if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, 1, LineProgress.Fulfilled);
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var cost = 0m;
+        await WarrantiesAsync(doc, found, ct);
         // The supplier delivered: no stock leaves, and the cost comes with the supplier's invoice.
         if (doc.DropShip) return;
         var parts = await Items.GetAsync(found.Values.Where(i => i.IsBundle).SelectMany(i => i.Parts!).Select(p => p.ItemId), ct);
@@ -179,6 +195,8 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
 
     protected override async Task CancelAsync(Delivery doc, CancellationToken ct)
     {
+        var id = doc.Id;
+        foreach (var w in await Db.Set<Warranty>().Where(w => w.DeliveryId == id).ToListAsync(ct)) w.Active = false;
         if (doc.Lines.Any(l => l.InvoicedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} is already invoiced. Cancel the invoice first.");
         if (doc.Lines.Any(l => l.ReturnedQty != 0)) throw new BusinessRuleException($"{doc.DocNo} has returns. Cancel them first.");
         if (await OrderAsync(doc, ct) is { } order) TradeSupport.Advance(order, doc, -1, LineProgress.Fulfilled);

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using BagusErp.Abstractions;
 using BagusErp.Inventory.Application;
+using BagusErp.Inventory.Contracts;
 using BagusErp.Inventory.Domain;
 using BagusErp.Kernel.Data;
 using BagusErp.Kernel.Documents;

@@ -93,6 +93,9 @@ public sealed class CrmModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
+        s.AddRecordRule<Ticket, TicketRule>().AddRecordRule<Appointment, AppointmentRule>().AddDocumentHandler<ServiceVisit, ServiceVisitHandler>().AddScoped<ServiceQueries>();
+        s.AddReport<ServiceQueries>("service-levels", "Service levels reached", "crm.reports.read", (r, f, t, c) => r.LevelsAsync(f, t, c));
+        s.AddReport<ServiceQueries>("staff-load", "Planned hours per person", "crm.reports.read", (r, f, _, c) => r.LoadAsync(f, c));
         s.AddDocumentHandler<Timesheet, TimesheetHandler>().AddScoped<CrmService>().AddScoped<ITicketService>(sp => sp.GetRequiredService<CrmService>());
         s.AddSingleton(new DocumentConversion("timesheets", "sales-invoices", "Create invoice", BillAsync));
         s.AddDashboard<CrmService>("crm", "CRM and projects", "crm.reports.read", 70, (r, f, t, c) => r.DashboardAsync(f, t, c));

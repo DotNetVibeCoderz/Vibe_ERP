@@ -1,7 +1,7 @@
 namespace BagusErp.Inventory.Contracts;
 
 public sealed record ItemInfo(Guid Id, string Code, string Name, bool IsStock, decimal SalesPrice, decimal PurchasePrice, string? TaxCode,
-    string Uom, bool IsManufactured, decimal ReorderPoint, decimal ReorderQty, int LeadTimeDays, string? Barcode, string? Category = null, IReadOnlyList<ItemPart>? Parts = null, IReadOnlyDictionary<string, decimal>? Units = null)
+    string Uom, bool IsManufactured, decimal ReorderPoint, decimal ReorderQty, int LeadTimeDays, string? Barcode, string? Category = null, IReadOnlyList<ItemPart>? Parts = null, IReadOnlyDictionary<string, decimal>? Units = null, int WarrantyMonths = 0)
 {
     /// <summary>Base units in one of the given unit; empty means the base unit. Throws for a unit the item does not have.</summary>
     public decimal Factor(string? unit) =>

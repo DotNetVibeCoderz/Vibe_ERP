@@ -128,7 +128,7 @@ public sealed class ItemRule(ErpDbContext db) : IRecordRule
 
 public sealed class InventoryQueries(ErpDbContext db, ErpContext ctx) : IItemCatalog, IStockQueries
 {
-    private static ItemInfo Info(Item i) => new(i.Id, i.Code, i.Name, i.Type == ItemType.Stock, i.SalesPrice, i.PurchasePrice, i.TaxCode, i.Uom, i.IsManufactured, i.ReorderPoint, i.ReorderQty, i.LeadTimeDays, i.Barcode, i.Category, i.Type == ItemType.Bundle ? [.. i.Lines.Select(l => new ItemPart(l.PartId, l.Qty))] : null);
+    private static ItemInfo Info(Item i) => new(i.Id, i.Code, i.Name, i.Type == ItemType.Stock, i.SalesPrice, i.PurchasePrice, i.TaxCode, i.Uom, i.IsManufactured, i.ReorderPoint, i.ReorderQty, i.LeadTimeDays, i.Barcode, i.Category, i.Type == ItemType.Bundle ? [.. i.Lines.Select(l => new ItemPart(l.PartId, l.Qty))] : null, WarrantyMonths: i.WarrantyMonths);
 
     public async Task<IReadOnlyDictionary<Guid, ItemInfo>> GetAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
     {

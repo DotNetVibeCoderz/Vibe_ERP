@@ -32,6 +32,37 @@ namespace BagusErp.Data.SqlServer.Migrations
                 type: "binary(16)",
                 nullable: true);
 
+            migrationBuilder.AddColumn<bool>(
+                name: "Late",
+                table: "tickets",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "ResolveBy",
+                table: "tickets",
+                type: "datetime2",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "ResolvedAt",
+                table: "tickets",
+                type: "datetime2",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "RespondBy",
+                table: "tickets",
+                type: "datetime2",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "RespondedAt",
+                table: "tickets",
+                type: "datetime2",
+                nullable: true);
+
             migrationBuilder.AddColumn<byte[]>(
                 name: "DropShipOrderId",
                 table: "purchase_orders",
@@ -87,6 +118,13 @@ namespace BagusErp.Data.SqlServer.Migrations
                 nullable: false,
                 defaultValue: false);
 
+            migrationBuilder.AddColumn<int>(
+                name: "WarrantyMonths",
+                table: "items",
+                type: "int",
+                nullable: false,
+                defaultValue: 0);
+
             migrationBuilder.AddColumn<string>(
                 name: "UserName",
                 table: "employees",
@@ -134,6 +172,35 @@ namespace BagusErp.Data.SqlServer.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_applicants", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "appointments",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Date = table.Column<DateOnly>(type: "date", nullable: false),
+                    Starts = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: false),
+                    Minutes = table.Column<int>(type: "int", nullable: false),
+                    Person = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    PartnerId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    TicketId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    Location = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_appointments", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -489,6 +556,68 @@ namespace BagusErp.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "service_levels",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Priority = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    PartnerId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    RespondHours = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    ResolveHours = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_service_levels", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "service_visits",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    PartnerId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    TicketId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Technician = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    Hours = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    WorkDone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CloseTicket = table.Column<bool>(type: "bit", nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CompanyId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    DocNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "date", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                    BranchId = table.Column<byte[]>(type: "binary(16)", nullable: true),
+                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedByUserId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PostedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CancelReason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SourceType = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    SourceId = table.Column<byte[]>(type: "binary(16)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_service_visits", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "shift_assignments",
                 columns: table => new
                 {
@@ -560,6 +689,35 @@ namespace BagusErp.Data.SqlServer.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_trainings", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "warranties",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    PartnerId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    ItemId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    Serial = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    Qty = table.Column<decimal>(type: "decimal(19,4)", precision: 19, scale: 4, nullable: false),
+                    From = table.Column<DateOnly>(type: "date", nullable: false),
+                    Until = table.Column<DateOnly>(type: "date", nullable: false),
+                    DeliveryNo = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    DeliveryId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    TenantId = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "int", nullable: false),
+                    CustomData = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_warranties", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -676,6 +834,12 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_applicants_TenantId_Code",
                 table: "applicants",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_appointments_TenantId_Code",
+                table: "appointments",
                 columns: new[] { "TenantId", "Code" },
                 unique: true);
 
@@ -822,6 +986,28 @@ namespace BagusErp.Data.SqlServer.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_service_levels_TenantId_Code",
+                table: "service_levels",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_service_visits_SourceId",
+                table: "service_visits",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_service_visits_TenantId_CompanyId_DocNo",
+                table: "service_visits",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_service_visits_TenantId_CompanyId_Status_Date",
+                table: "service_visits",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_shift_assignments_TenantId_Code",
                 table: "shift_assignments",
                 columns: new[] { "TenantId", "Code" },
@@ -843,6 +1029,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "IX_trainings_lines_DocumentId",
                 table: "trainings_lines",
                 column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_warranties_TenantId_Code",
+                table: "warranties",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -850,6 +1042,9 @@ namespace BagusErp.Data.SqlServer.Migrations
         {
             migrationBuilder.DropTable(
                 name: "applicants");
+
+            migrationBuilder.DropTable(
+                name: "appointments");
 
             migrationBuilder.DropTable(
                 name: "appraisals_lines");
@@ -888,6 +1083,12 @@ namespace BagusErp.Data.SqlServer.Migrations
                 name: "production_plans");
 
             migrationBuilder.DropTable(
+                name: "service_levels");
+
+            migrationBuilder.DropTable(
+                name: "service_visits");
+
+            migrationBuilder.DropTable(
                 name: "shift_assignments");
 
             migrationBuilder.DropTable(
@@ -895,6 +1096,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
             migrationBuilder.DropTable(
                 name: "trainings_lines");
+
+            migrationBuilder.DropTable(
+                name: "warranties");
 
             migrationBuilder.DropTable(
                 name: "appraisals");
@@ -924,6 +1128,26 @@ namespace BagusErp.Data.SqlServer.Migrations
                 table: "work_orders");
 
             migrationBuilder.DropColumn(
+                name: "Late",
+                table: "tickets");
+
+            migrationBuilder.DropColumn(
+                name: "ResolveBy",
+                table: "tickets");
+
+            migrationBuilder.DropColumn(
+                name: "ResolvedAt",
+                table: "tickets");
+
+            migrationBuilder.DropColumn(
+                name: "RespondBy",
+                table: "tickets");
+
+            migrationBuilder.DropColumn(
+                name: "RespondedAt",
+                table: "tickets");
+
+            migrationBuilder.DropColumn(
                 name: "DropShipOrderId",
                 table: "purchase_orders");
 
@@ -950,6 +1174,10 @@ namespace BagusErp.Data.SqlServer.Migrations
             migrationBuilder.DropColumn(
                 name: "PayThr",
                 table: "payrolls");
+
+            migrationBuilder.DropColumn(
+                name: "WarrantyMonths",
+                table: "items");
 
             migrationBuilder.DropColumn(
                 name: "UserName",

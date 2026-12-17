@@ -32,6 +32,12 @@ public sealed class Ticket : MasterEntity
     [Field("Customer", Order = 3, List = true, Ref = "partners")] public Guid? PartnerId { get; set; }
     [Field("Description", Order = 4, Multiline = true)] public string? Description { get; set; }
     [Field("Source", Order = 5, List = true), MaxLength(128)] public string? Source { get; set; }
+    [Field("Answer by", Order = 6, List = true, ReadOnly = true)] public DateTime? RespondBy { get; set; }
+    [Field("Solve by", Order = 7, ReadOnly = true)] public DateTime? ResolveBy { get; set; }
+    [Field("Answered at", Order = 8, ReadOnly = true)] public DateTime? RespondedAt { get; set; }
+    [Field("Solved at", Order = 9, ReadOnly = true)] public DateTime? ResolvedAt { get; set; }
+    /// <summary>An answer or a solution came, or is still due, after its deadline.</summary>
+    [Field("Late", Order = 10, List = true, ReadOnly = true)] public bool Late { get; set; }
 }
 
 [ErpType("projects", "Projects", Prefix = "PRJ", Icon = "Assignment")]

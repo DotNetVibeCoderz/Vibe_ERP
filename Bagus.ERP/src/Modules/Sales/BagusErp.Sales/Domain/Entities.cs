@@ -112,6 +112,20 @@ public sealed class SalesOrder : TradeDocument, ISold
     [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
 }
 
+/// <summary>The promise to repair or replace what was sold, until a date. Made by the delivery, one per serial number.</summary>
+[ErpType("warranties", "Warranties", ReadOnly = true, Icon = "VerifiedUser")]
+public sealed class Warranty : MasterEntity
+{
+    [Field("Customer", Order = 1, List = true, Ref = "partners")] public Guid PartnerId { get; set; }
+    [Field("Item", Order = 2, List = true, Ref = "items")] public Guid ItemId { get; set; }
+    [Field("Serial number", Order = 3, List = true), MaxLength(64)] public string? Serial { get; set; }
+    [Field("Qty", Order = 4)] public decimal Qty { get; set; } = 1;
+    [Field("From", Order = 5, List = true)] public DateOnly From { get; set; }
+    [Field("Until", Order = 6, List = true)] public DateOnly Until { get; set; }
+    [Field("Delivery", Order = 7, List = true), MaxLength(64)] public string DeliveryNo { get; set; } = "";
+    public Guid DeliveryId { get; set; }
+}
+
 /// <summary>A courier or freight company. Its tracking address holds {0} where the tracking number goes.</summary>
 [ErpType("carriers", "Carriers", Icon = "LocalShipping")]
 public sealed class Carrier : MasterEntity
