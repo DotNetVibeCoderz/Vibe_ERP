@@ -26,6 +26,19 @@ One script per platform installs the latest release as a service, with the .NET 
 - On Linux, `--domain` sets up Caddy with HTTPS from Let's Encrypt; the name must point to the server. Without it the app listens on `127.0.0.1` only, because signing in needs HTTPS outside the server itself.
 - The first start prints the password of `admin`. Details: [deployment](docs/en/deployment.md#install-scripts).
 
+### Bagus Toolbox
+
+A desktop app for looking after Bagus ERP servers, on this computer or over SSH: health check with a score, backup and restore (encrypted, checked), moving to a new server in one go, the log grouped by problem, security findings with fixes that show what they will do first, analysis by an AI model of your choice, and reports in PDF and Word. The same commands are in the `bagus` CLI.
+
+| System | Installer in the [latest release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/latest) |
+| --- | --- |
+| Windows | `bagus-toolbox-<version>-win-x64-setup.exe` (no administrator rights needed), or the portable zip |
+| Ubuntu, Debian | `sudo apt install ./bagus-toolbox_<version>_amd64.deb` (also `arm64`) |
+| Other Linux | `bagus-toolbox-<version>-linux-x64.tar.gz`, then `./install.sh` |
+| macOS | `bagus-toolbox-<version>-osx-arm64.dmg` (Apple silicon) or `osx-x64` (Intel) |
+
+Details: [Bagus Toolbox](docs/en/toolbox.md).
+
 ## Try it from the source
 
 You need the .NET 10 SDK. The demo uses SQLite, so there is nothing else to install.
@@ -79,7 +92,7 @@ The demo company sells office furniture and has twelve months of linked transact
 | --- | --- | --- |
 | [Getting started](docs/en/getting-started.md) | [Administration](docs/en/administration.md), [workflows](docs/en/workflows.md) | [Architecture](docs/en/architecture.md) |
 | [User guide](docs/en/user-guide.md) | [Configuration](docs/en/configuration.md) | [API and SDKs](docs/en/api-and-sdks.md), [developer tools](docs/en/developer-tools.md) |
-| [Accounting and tax](docs/en/accounting-and-tax.md), [comparison with Odoo and ERPNext](docs/en/comparison.md) | [Deployment](docs/en/deployment.md) | [Plugins](docs/en/plugins.md) |
+| [Accounting and tax](docs/en/accounting-and-tax.md), [comparison with Odoo and ERPNext](docs/en/comparison.md) | [Deployment](docs/en/deployment.md), [Bagus Toolbox](docs/en/toolbox.md) | [Plugins](docs/en/plugins.md) |
 
 [Roadmap](PLAN.md) · [Progress](Progress.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 

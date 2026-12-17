@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com), versions foll
 - A Rust client (`sdk/rust`), with the same calls as the other SDKs; the crate is attached to each release.
 - Install scripts for Linux (systemd, optional PostgreSQL and Caddy with HTTPS), macOS (launchd), Windows (a Windows service), Docker Compose and Kubernetes (Helm), tested on clean machines in CI.
 - The web host and the worker run as a Windows service or a systemd unit when started as one.
+- Bagus Toolbox, a desktop app for Windows, macOS and Linux that looks after Bagus ERP servers on this computer or over SSH: a health check with a score, encrypted and checked backups and restores, moving an installation to a new server, the log grouped by problem with bursts and attacks counted, security findings, fixes that show what they do before they run, analysis by an AI model through Microsoft.Extensions.AI (secrets masked, only known fixes), and reports in PDF and Word. Installers: a Windows setup, Debian packages, a tarball for other Linux and macOS disk images.
+- The same server commands in the `bagus` CLI (`check`, `backup`, `restore`, `move`, `copy-data`, `logs`, `fix`, `ai`, `server`), drawn with Spectre.Console; the tables of the other commands too, when the output is a terminal.
+- Refused sign-ins are logged with the address and the way in (web, API, second factor, passkey), so that attacks can be counted.
 
 ### Upgrade
 - `PaymentLinkInfo` has a new optional `Token`; a confirmation with an amount of 0 is now acknowledged without booking. Plugins with their own `IPaymentGateway` keep working.

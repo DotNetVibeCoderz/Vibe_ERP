@@ -221,10 +221,31 @@ Bagus ERP uses these components. Each keeps its own licence.
 | ThreeNet.Native | 0.13.1 | MIT |
 | Tmds.DBus.Protocol | 0.94.1 | MIT |
 
+## Packages of Bagus Toolbox and the toolbox commands of the CLI
+
+| Package | Version | Licence |
+| --- | --- | --- |
+| BouncyCastle.Cryptography | 2.7.0 | MIT |
+| DocumentFormat.OpenXml | 3.5.1 | MIT |
+| DocumentFormat.OpenXml.Framework | 3.5.1 | MIT |
+| Microsoft.Data.Sqlite | 10.0.16 | MIT |
+| Microsoft.Extensions.Caching.Abstractions | 10.0.13 | MIT |
+| Microsoft.Extensions.Configuration.Abstractions | 10.0.9 | MIT |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.13 | MIT |
+| Microsoft.Extensions.Logging.Abstractions | 10.0.13 | MIT |
+| Microsoft.Extensions.Options | 10.0.9 | MIT |
+| Microsoft.Extensions.Primitives | 10.0.13 | MIT |
+| SSH.NET | 2026.0.1 | MIT |
+| Spectre.Console | 0.57.2 | MIT |
+| Spectre.Console.Ansi | 0.57.2 | MIT |
+| System.IO.Packaging | 10.0.2 | MIT |
+| System.Security.Cryptography.ProtectedData | 10.0.16 | MIT |
+
 ## Tools used to build or check, not shipped
 
 | Tool | Licence |
 | --- | --- |
 | docfx | MIT |
+| Inno Setup (builds the Windows installer of Bagus Toolbox) | Inno Setup licence (free, also for commercial use) |
 | Aspire hosting packages (development app host) | MIT |
 | axe-core (accessibility check, run from outside the repository) | MPL-2.0 |

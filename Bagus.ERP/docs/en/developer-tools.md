@@ -32,6 +32,7 @@ bagus plugin deploy --restart       # build the plugin and send it to the server
 bagus workflow design approvals/purchase.workflow.json
 bagus status                        # version, modules and health of the server
 bagus events --status deadletter    # failed events; --retry {id} delivers one again
+bagus check -s erp-jakarta          # the server commands of Bagus Toolbox: check, backup, restore, move, logs, fix; see toolbox.md
 ```
 
 The server and the account come from `--url`, `BAGUS_URL`, `BAGUS_CLIENT_ID` and `BAGUS_CLIENT_SECRET` (or `--user` with `BAGUS_PASSWORD`). More commands in [API and SDKs](api-and-sdks.md).

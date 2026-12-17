@@ -86,7 +86,7 @@ Log ditulis ke keluaran standar. Isi `OTEL_EXPORTER_OTLP_ENDPOINT` untuk trace d
 
 ## Cadangan dan pemulihan
 
-Cadangkan tiga hal bersamaan: basis data, penyimpanan berkas, dan folder `DataProtection:Path` (tanpa folder ini semua orang harus masuk ulang dan memasang lagi verifikasi dua langkahnya).
+Cadangkan tiga hal bersamaan: basis data, penyimpanan berkas, dan folder `DataProtection:Path` (tanpa folder ini semua orang harus masuk ulang dan memasang lagi verifikasi dua langkahnya). [Bagus Toolbox](toolbox.md) mengerjakan ketiganya dalam satu berkas yang diperiksa dan bisa dienkripsi (`bagus backup`), dan memindahkan seluruh instalasi ke server baru (`bagus move`).
 
 ```bash
 pg_dump -Fc bagus > bagus-$(date +%F).dump

@@ -16,6 +16,7 @@ Gambar untuk memperkenalkan Bagus ERP di media sosial, dalam bahasa Indonesia (`
 | 8 | `id/08-kenapa-bagus-erp.png` | `en/08-why-bagus-erp.png` | 1024×1024 | Reasons · Alasan |
 | 9 | `id/09-banner.png` | `en/09-banner.png` | 1536×1024 | LinkedIn, website header |
 | 10 | `id/10-story.png` | `en/10-story.png` | 1024×1536 | Instagram/WhatsApp story |
+| 11 | `id/11-toolbox.png` | `en/11-toolbox.png` | 1024×1024 | Bagus Toolbox (IT, technical support) |
 
 Squares fit Instagram, Facebook and LinkedIn posts; the carousel order 1 to 8 tells the whole story. For X, crop the banner to 3:1 or post the squares. The dashboards on the screens are illustrations, not screenshots; real screenshots are in `docs/images`.
 
@@ -64,5 +65,12 @@ Persegi cocok untuk postingan Instagram, Facebook, dan LinkedIn; urutan carousel
 > Kenapa Bagus ERP? Open source dengan lisensi Apache-2.0, tanpa biaya per pengguna, bisa dipasang di server sendiri atau cloud, berbahasa Indonesia dan Inggris, dan data tetap milik Anda.
 
 > Why Bagus ERP? Open source under Apache-2.0, no fee per user, runs on your own server or cloud, speaks Indonesian and English, and your data stays yours.
+
+**11 · Bagus Toolbox**
+> Rawat server Bagus ERP dari satu aplikasi: cek kesehatan dengan skor, cadangan terenkripsi, pindah ke server baru sekali jalan, analisis log, cek keamanan dengan perbaikan yang menunjukkan langkahnya dulu, analisis AI, dan laporan PDF & Word. Untuk komputer ini atau server lewat SSH. Ada installer untuk Windows, macOS, dan Linux, juga sebagai perintah `bagus` di terminal.
+> #SysAdmin #DevOps #ERP #OpenSource #dotnet
+
+> Look after your Bagus ERP servers from one app: a health check with a score, encrypted backups, moving to a new server in one go, log analysis, security checks with fixes that show their steps first, AI analysis, and PDF & Word reports. For this computer or any server over SSH. Installers for Windows, macOS and Linux, and the same commands in the `bagus` CLI.
+> #SysAdmin #DevOps #ERP #OpenSource #dotnet
 
 Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.

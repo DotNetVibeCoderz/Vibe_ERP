@@ -10,6 +10,8 @@
   href: configuration.md
 - name: Deployment
   href: deployment.md
+- name: Bagus Toolbox
+  href: toolbox.md
 - name: Plugins
   href: plugins.md
 - name: Workflows

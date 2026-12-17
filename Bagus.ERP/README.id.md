@@ -26,6 +26,19 @@ Satu skrip per platform memasang rilis terbaru sebagai layanan, beserta runtime 
 - Di Linux, `--domain` memasang Caddy dengan HTTPS dari Let's Encrypt; nama itu harus mengarah ke server. Tanpa itu aplikasi hanya mendengarkan di `127.0.0.1`, karena login dari luar server butuh HTTPS.
 - Start pertama menampilkan kata sandi `admin`. Rinciannya: [deployment](docs/id/deployment.md#skrip-instalasi).
 
+### Bagus Toolbox
+
+Aplikasi desktop untuk merawat server Bagus ERP, di komputer ini atau lewat SSH: pemeriksaan kesehatan dengan skor, cadangan dan pemulihan (terenkripsi, diperiksa), pindah ke server baru sekali jalan, log yang dikelompokkan per masalah, temuan keamanan dengan perbaikan yang lebih dulu menunjukkan apa yang akan dilakukan, analisis oleh model AI pilihan Anda, serta laporan PDF dan Word. Perintah yang sama ada di CLI `bagus`.
+
+| Sistem | Installer di [rilis terbaru](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/latest) |
+| --- | --- |
+| Windows | `bagus-toolbox-<versi>-win-x64-setup.exe` (tanpa hak administrator), atau zip portabel |
+| Ubuntu, Debian | `sudo apt install ./bagus-toolbox_<versi>_amd64.deb` (juga `arm64`) |
+| Linux lain | `bagus-toolbox-<versi>-linux-x64.tar.gz`, lalu `./install.sh` |
+| macOS | `bagus-toolbox-<versi>-osx-arm64.dmg` (Apple silicon) atau `osx-x64` (Intel) |
+
+Rinciannya: [Bagus Toolbox](docs/id/toolbox.md).
+
 ## Coba dari kode sumber
 
 Anda hanya perlu .NET 10 SDK. Demo memakai SQLite, jadi tidak ada lagi yang harus dipasang.
@@ -79,7 +92,7 @@ Perusahaan demonya menjual furnitur kantor dan memiliki transaksi saling terkait
 | --- | --- | --- |
 | [Mulai cepat](docs/id/getting-started.md) | [Administrasi](docs/id/administration.md), [alur kerja](docs/id/workflows.md) | [Arsitektur](docs/id/architecture.md) |
 | [Panduan pengguna](docs/id/user-guide.md) | [Konfigurasi](docs/id/configuration.md) | [API dan SDK](docs/id/api-and-sdks.md), [alat pengembang](docs/id/developer-tools.md) |
-| [Akuntansi dan pajak](docs/id/accounting-and-tax.md), [perbandingan dengan Odoo dan ERPNext](docs/id/comparison.md) | [Deployment](docs/id/deployment.md) | [Plugin](docs/id/plugins.md) |
+| [Akuntansi dan pajak](docs/id/accounting-and-tax.md), [perbandingan dengan Odoo dan ERPNext](docs/id/comparison.md) | [Deployment](docs/id/deployment.md), [Bagus Toolbox](docs/id/toolbox.md) | [Plugin](docs/id/plugins.md) |
 
 [Peta jalan](PLAN.md) · [Perkembangan](Progress.md) · [Catatan perubahan](CHANGELOG.md) · [Berkontribusi](CONTRIBUTING.md) · [Keamanan](SECURITY.md)
 

@@ -32,6 +32,7 @@ bagus plugin deploy --restart       # build plugin lalu kirim ke server
 bagus workflow design approvals/purchase.workflow.json
 bagus status                        # versi, modul, dan kesehatan server
 bagus events --status deadletter    # event yang gagal; --retry {id} mengirim ulang
+bagus check -s erp-jakarta          # perintah server dari Bagus Toolbox: check, backup, restore, move, logs, fix; lihat toolbox.md
 ```
 
 Server dan akun diambil dari `--url`, `BAGUS_URL`, `BAGUS_CLIENT_ID`, dan `BAGUS_CLIENT_SECRET` (atau `--user` dengan `BAGUS_PASSWORD`). Perintah lain ada di [API dan SDK](api-and-sdks.md).

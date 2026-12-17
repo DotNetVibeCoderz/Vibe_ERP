@@ -86,7 +86,7 @@ Logs go to standard output. Set `OTEL_EXPORTER_OTLP_ENDPOINT` for traces and met
 
 ## Backup and restore
 
-Back up three things together: the database, the file storage, and the `DataProtection:Path` folder (without it everyone has to sign in again and set up two-step sign-in again).
+Back up three things together: the database, the file storage, and the `DataProtection:Path` folder (without it everyone has to sign in again and set up two-step sign-in again). [Bagus Toolbox](toolbox.md) does all three in one checked, optionally encrypted file (`bagus backup`), and moves a whole installation to a new server (`bagus move`).
 
 ```bash
 pg_dump -Fc bagus > bagus-$(date +%F).dump
