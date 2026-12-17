@@ -17,7 +17,7 @@ public static class TradeSupport
         {
             if (l.UnitPrice < 0 || l.DiscountPct is < 0 or > 100) throw new ValidationException($"Line {l.LineNo}: price or discount is not valid.");
             l.LineTotal = Money.RoundFor(l.Qty * l.UnitPrice * (1 - l.DiscountPct / 100), doc.Currency);
-            (l.TaxBase, l.TaxAmount) = string.IsNullOrEmpty(l.TaxCode) ? new TaxResult(0, 0) : await tax.CalculateAsync(l.TaxCode, l.LineTotal, taxDate ?? doc.Date, doc.Currency, ct);
+            (l.TaxBase, l.TaxAmount, l.LuxuryTax) = string.IsNullOrEmpty(l.TaxCode) ? new TaxResult(0, 0) : await tax.CalculateAsync(l.TaxCode, l.LineTotal, taxDate ?? doc.Date, doc.Currency, ct);
             doc.Subtotal += l.LineTotal;
             doc.TaxTotal += l.TaxAmount;
         }

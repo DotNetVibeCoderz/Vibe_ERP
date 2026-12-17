@@ -81,6 +81,10 @@ public class TradeLine : DocumentLine
     [Field("Amount", Order = 8, ReadOnly = true)] public decimal LineTotal { get; set; }
     [Field("Tax amount", Order = 9, ReadOnly = true)] public decimal TaxAmount { get; set; }
     public decimal TaxBase { get; set; }
+    /// <summary>Luxury goods tax, included in <see cref="TaxAmount"/>.</summary>
+    [Field("Luxury tax (PPnBM)", Order = 9, ReadOnly = true, Hidden = true)] public decimal LuxuryTax { get; set; }
+    /// <summary>What the line costs a buyer who can reclaim VAT: the price and the luxury tax.</summary>
+    public decimal Cost => LineTotal + LuxuryTax;
     [Field("Fulfilled", Order = 10, ReadOnly = true)] public decimal FulfilledQty { get; set; }
     [Field("Invoiced", Order = 11, ReadOnly = true)] public decimal InvoicedQty { get; set; }
     [Field("Returned", Order = 12, ReadOnly = true)] public decimal ReturnedQty { get; set; }
@@ -100,6 +104,8 @@ public abstract class TradeDocument : Document
     [Field("Tax total", Order = 101, ReadOnly = true)] public decimal TaxTotal { get; set; }
     [Field("Total", Order = 102, List = true, ReadOnly = true)] public decimal Total { get; set; }
     public List<TradeLine> Lines { get; set; } = [];
+    public decimal LuxuryTotal => Lines.Sum(l => l.LuxuryTax);
+    public decimal VatTotal => TaxTotal - LuxuryTotal;
     public override decimal ApprovalAmount => Total * ExchangeRate;
 }
 

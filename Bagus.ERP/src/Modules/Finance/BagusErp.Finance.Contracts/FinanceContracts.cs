@@ -8,7 +8,8 @@ public static class AccountKeys
         Expense = "expense", VatOut = "vat-out", VatIn = "vat-in", WithholdingPayable = "wht-payable", WithholdingPrepaid = "wht-prepaid",
         PriceVariance = "price-variance", StockAdjustment = "stock-adjustment", FxGainLoss = "fx", CustomerAdvance = "customer-advance",
         VendorAdvance = "vendor-advance", OverheadAbsorbed = "overhead-absorbed", SalaryExpense = "salary-expense", BpjsExpense = "bpjs-expense",
-        SalaryPayable = "salary-payable", Pph21Payable = "pph21-payable", BpjsPayable = "bpjs-payable", RetainedEarnings = "retained-earnings";
+        SalaryPayable = "salary-payable", Pph21Payable = "pph21-payable", BpjsPayable = "bpjs-payable", RetainedEarnings = "retained-earnings",
+        LuxuryTaxPayable = "luxury-tax-payable", FxUnrealised = "fx-unrealised", LandedCostClearing = "landed-cost-clearing", CommissionExpense = "commission-expense", CommissionPayable = "commission-payable";
 }
 
 /// <summary>One journal line in base currency. Positive is debit, negative is credit.</summary>
@@ -52,6 +53,14 @@ public interface IFinanceQueries
     Task<IReadOnlyList<AgingRow>> AgingAsync(OpenItemKind kind, DateOnly asOf, CancellationToken ct = default);
     Task<(decimal Revenue, decimal Expense)> ProfitAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
     Task<decimal> CashBalanceAsync(DateOnly asOf, CancellationToken ct = default);
+}
+
+/// <summary>Tax withheld from one payment. Issued: the company withheld it from a vendor. Received: a customer withheld it from the company.</summary>
+public sealed record WithholdingInfo(string Number, bool Issued, DateOnly Date, Guid PartnerId, string TaxCode, string? ObjectCode, decimal Base, decimal Rate, decimal Tax, string DocumentNo, string? OfficialNo);
+
+public interface IWithholdingQueries
+{
+    Task<IReadOnlyList<WithholdingInfo>> SlipsAsync(DateOnly from, DateOnly to, bool issued, CancellationToken ct = default);
 }
 
 public sealed record TaxBracket(decimal? UpTo, decimal Rate);

@@ -47,7 +47,7 @@ public sealed class SalesQueries(ErpDbContext db, ErpContext ctx, IItemCatalog i
         {
             var i = l.ItemId is { } id ? info.GetValueOrDefault(id) : null;
             decimal R(decimal v) => Money.Round(v * d.ExchangeRate);
-            return new TaxInvoiceLine(i?.Code ?? "", l.Description ?? "", i?.Uom ?? "", i?.IsStock ?? false, l.Qty, R(l.UnitPrice), R(l.Qty * l.UnitPrice - l.LineTotal), R(l.LineTotal), R(l.TaxBase), R(l.TaxAmount));
+            return new TaxInvoiceLine(i?.Code ?? "", l.Description ?? "", i?.Uom ?? "", i?.IsStock ?? false, l.Qty, R(l.UnitPrice), R(l.Qty * l.UnitPrice - l.LineTotal), R(l.LineTotal), R(l.TaxBase), R(l.TaxAmount - l.LuxuryTax), R(l.LuxuryTax));
         })]))];
     }
 

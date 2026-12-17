@@ -17,12 +17,12 @@ public sealed class IndonesiaSeeder(EntityService entities) : IDataSeeder
         "1310|Persediaan|Asset|inventory", "1320|Barang dalam proses|Asset|wip", "1410|PPN masukan|Asset|vat-in", "1420|PPh dibayar di muka|Asset|wht-prepaid",
         "1510|Peralatan dan mesin|Asset||Investing", "1511|Akumulasi penyusutan peralatan|Asset||Investing", "1520|Kendaraan|Asset||Investing", "1521|Akumulasi penyusutan kendaraan|Asset||Investing",
         "2110|Utang usaha|Liability|payable", "2120|Barang diterima belum difaktur|Liability|grni", "2130|Uang muka pelanggan|Liability|customer-advance", "2210|PPN keluaran|Liability|vat-out",
-        "2220|Utang PPh 21|Liability|pph21-payable", "2230|Utang PPh 23|Liability|wht-payable", "2310|Utang gaji|Liability|salary-payable", "2320|Utang BPJS|Liability|bpjs-payable", "2510|Pinjaman bank|Liability||Financing",
+        "2220|Utang PPh 21|Liability|pph21-payable", "2230|Utang PPh 23|Liability|wht-payable", "2240|Utang PPnBM|Liability|luxury-tax-payable", "2330|Biaya perolehan belum ditagih|Liability|landed-cost-clearing", "2340|Utang komisi penjualan|Liability|commission-payable", "2310|Utang gaji|Liability|salary-payable", "2320|Utang BPJS|Liability|bpjs-payable", "2510|Pinjaman bank|Liability||Financing",
         "3110|Modal disetor|Equity||Financing", "3210|Saldo laba|Equity|retained-earnings|Financing",
         "4110|Penjualan barang|Revenue|sales", "4120|Pendapatan jasa|Revenue|service-revenue",
         "5110|Harga pokok penjualan|Expense|cogs", "5120|Selisih harga pembelian|Expense|price-variance", "5130|Selisih persediaan|Expense|stock-adjustment", "5140|Biaya konversi dibebankan|Expense|overhead-absorbed",
         "6110|Beban gaji|Expense|salary-expense", "6120|Beban BPJS|Expense|bpjs-expense", "6210|Beban sewa|Expense", "6220|Beban listrik dan air|Expense", "6230|Beban pemasaran|Expense",
-        "6240|Beban operasional lain|Expense|expense", "6310|Beban penyusutan|Expense", "7110|Selisih kurs|Expense|fx"
+        "6235|Beban komisi penjualan|Expense|commission-expense", "6240|Beban operasional lain|Expense|expense", "6310|Beban penyusutan|Expense", "7110|Selisih kurs|Expense|fx", "7120|Selisih kurs belum direalisasi|Expense|fx-unrealised"
     ];
 
     // Upper bound:rate. PP 58/2023, monthly average effective rates.
@@ -44,12 +44,12 @@ public sealed class IndonesiaSeeder(EntityService entities) : IDataSeeder
             string At(int i) => i < p.Length ? p[i] : "";
             await entities.SaveAsync("accounts", null, new JsonObject { ["code"] = p[0], ["name"] = p[1], ["type"] = p[2], ["systemKey"] = At(3) == "" ? null : At(3), ["cashFlow"] = At(4) == "" ? "Operating" : At(4), ["isCash"] = At(5) == "cash" }, null, ct);
         }
-        JsonObject Rate(string from, decimal rate, int num = 1, int den = 1) => new() { ["effectiveFrom"] = from, ["rate"] = rate, ["baseNumerator"] = num, ["baseDenominator"] = den };
+        JsonObject Rate(string from, decimal rate, int num = 1, int den = 1, decimal noId = 0) => new() { ["noTaxIdSurcharge"] = noId, ["effectiveFrom"] = from, ["rate"] = rate, ["baseNumerator"] = num, ["baseDenominator"] = den };
         await TaxAsync("PPN", "PPN barang/jasa non-mewah", "Vat", "04", Rate("2022-04-01", 11), Rate("2025-01-01", 12, 11, 12));
         await TaxAsync("PPN-MEWAH", "PPN barang mewah", "Vat", "01", Rate("2022-04-01", 11), Rate("2025-01-01", 12));
         await TaxAsync("PPN-EKSPOR", "PPN ekspor 0%", "Vat", null, Rate("2010-04-01", 0));
         await TaxAsync("NON-PPN", "Tidak kena PPN", "Vat", "08", Rate("2010-04-01", 0));
-        await TaxAsync("PPH23", "PPh 23 jasa", "Withholding", null, Rate("2009-01-01", 2));
+        await TaxAsync("PPH23", "PPh 23 jasa", "Withholding", null, Rate("2009-01-01", 2, noId: 100));
         await TaxAsync("PPH4-2", "PPh 4(2) sewa bangunan", "Withholding", null, Rate("2018-01-02", 10));
         foreach (var (code, rows) in Tables)
         {

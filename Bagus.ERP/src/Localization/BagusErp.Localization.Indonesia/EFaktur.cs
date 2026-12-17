@@ -27,7 +27,7 @@ public sealed class EFakturService(ErpDbContext db, ErpContext ctx, ISalesQuerie
         return new ExportFile($"efaktur-{from:yyyyMMdd}-{to:yyyyMMdd}.xml", "application/xml", Build(tin, invoices, partners));
     }
 
-    private static string Digits(string? s) => string.Concat((s ?? "").Where(char.IsAsciiDigit));
+    internal static string Digits(string? s) => string.Concat((s ?? "").Where(char.IsAsciiDigit));
 
     public static byte[] Build(string tin, IReadOnlyList<TaxInvoice> invoices, IReadOnlyDictionary<Guid, Partner> partners)
     {
@@ -73,7 +73,7 @@ public sealed class EFakturService(ErpDbContext db, ErpContext ctx, ISalesQuerie
                     E("Unit", l.IsStock ? "UM.0018" : "UM.0030");
                     E("Price", N(l.Price)); E("Qty", N(l.Qty)); E("TotalDiscount", N(l.Discount));
                     E("TaxBase", N(l.Net)); E("OtherTaxBase", N(l.TaxBase)); E("VATRate", "12"); E("VAT", N(l.Tax));
-                    E("STLGRate", "0"); E("STLG", "0");
+                    E("STLGRate", l.LuxuryTax == 0 ? "0" : N(Math.Round(l.LuxuryTax / l.Net * 100, 2))); E("STLG", N(l.LuxuryTax));
                     x.WriteEndElement();
                 }
                 x.WriteEndElement();

@@ -105,7 +105,7 @@ public sealed class CreditNoteHandler(ErpDbContext db, IItemCatalog items, ITaxC
         var refund = doc.Total - doc.Applied;
         var lines = new List<PostingLine>
         {
-            new(AccountKeys.Receivable, -doc.Applied * rate, null, doc.PartnerId), new(AccountKeys.Payable, -refund * rate, null, doc.PartnerId), new(AccountKeys.VatOut, doc.TaxTotal * rate)
+            new(AccountKeys.Receivable, -doc.Applied * rate, null, doc.PartnerId), new(AccountKeys.Payable, -refund * rate, null, doc.PartnerId), new(AccountKeys.VatOut, doc.VatTotal * rate), new(AccountKeys.LuxuryTaxPayable, doc.LuxuryTotal * rate)
         };
         lines.AddRange(doc.Lines.Select(l => new PostingLine(l.ItemId is { } id && !found[id].IsStock ? AccountKeys.ServiceRevenue : AccountKeys.Sales, l.LineTotal * rate)));
         await ledger.PostAsync(new("credit-notes", doc.Id, doc.DocNo, doc.Date, $"Credit note {doc.DocNo}", lines), ct);

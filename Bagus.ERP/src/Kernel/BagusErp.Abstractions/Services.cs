@@ -8,7 +8,9 @@ public static class Money
     public static decimal RoundFor(decimal value, string currency) => Round(value, Decimals(currency));
 }
 
-public sealed record TaxResult(decimal Base, decimal Tax);
+/// <param name="Tax">Everything the customer pays on top of the price, luxury tax included.</param>
+/// <param name="Luxury">The part of it that is luxury goods tax (PPnBM), which a buyer cannot reclaim.</param>
+public sealed record TaxResult(decimal Base, decimal Tax, decimal Luxury = 0);
 
 /// <summary>Calculates tax with the rule that was in force on the transaction date.</summary>
 public interface ITaxCalculator

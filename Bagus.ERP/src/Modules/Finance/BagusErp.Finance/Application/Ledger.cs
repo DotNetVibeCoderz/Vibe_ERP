@@ -40,6 +40,10 @@ public sealed class Ledger(ErpDbContext db, ErpContext ctx, NumberingService num
         foreach (var j in entries.Where(j => j.ReversalOfId is null && !done.Contains(j.Id))) await ReverseEntryAsync(j, date, ct);
     }
 
+    /// <summary>The logical account, or the fallback when the chart of accounts has none for it.</summary>
+    public async Task<string> KeyOrAsync(string key, string fallback, CancellationToken ct) =>
+        await db.Set<Account>().AnyAsync(a => a.Active && a.SystemKey == key, ct) ? key : fallback;
+
     internal async Task ReverseEntryAsync(JournalEntry j, DateOnly date, CancellationToken ct)
     {
         if (date < j.Date) date = j.Date;
@@ -104,12 +108,23 @@ public sealed class TaxService(ErpDbContext db, ErpContext ctx, ErpCache cache) 
 {
     private readonly Dictionary<string, TaxRule?> _rules = [];
 
-    public async Task<TaxResult> CalculateAsync(string taxCode, decimal amount, DateOnly date, string currency, CancellationToken ct = default)
+    public async Task<TaxResult> CalculateAsync(string taxCode, decimal amount, DateOnly date, string currency, CancellationToken ct = default) => Calculate(await RuleAsync(taxCode, ct), amount, date, currency);
+
+    public async Task<TaxRule> RuleAsync(string taxCode, CancellationToken ct = default)
     {
         if (!_rules.TryGetValue(taxCode, out var rule)) _rules[taxCode] = rule = await cache.GetAsync(ctx, $"tax-rule:{taxCode}", [typeof(TaxRule)], TimeSpan.FromMinutes(10),
                 () => db.Set<TaxRule>().AsNoTracking().FirstOrDefaultAsync(r => r.Code == taxCode, ct), ct);
-        if (rule is null) throw new ValidationException($"Unknown tax code '{taxCode}'.");
-        return Calculate(rule, amount, date, currency);
+        return rule ?? throw new ValidationException($"Unknown tax code '{taxCode}'.");
+    }
+
+    /// <summary>Tax to withhold. It is higher for a party without a tax ID.</summary>
+    public async Task<TaxResult> WithholdAsync(string taxCode, decimal amount, DateOnly date, string currency, bool hasTaxId, CancellationToken ct = default)
+    {
+        var rule = await RuleAsync(taxCode, ct);
+        if (rule.Kind != TaxKind.Withholding) throw new ValidationException($"{rule.Code} is not a withholding tax.");
+        var r = Calculate(rule, amount, date, currency);
+        var surcharge = hasTaxId ? 0 : rule.Lines.Where(l => l.EffectiveFrom <= date).MaxBy(l => l.EffectiveFrom)!.NoTaxIdSurcharge;
+        return r with { Tax = Money.RoundFor(r.Tax * (1 + surcharge / 100), currency) };
     }
 
     public static TaxResult Calculate(TaxRule rule, decimal amount, DateOnly date, string currency)
@@ -117,7 +132,8 @@ public sealed class TaxService(ErpDbContext db, ErpContext ctx, ErpCache cache) 
         var rate = rule.Lines.Where(l => l.EffectiveFrom <= date).MaxBy(l => l.EffectiveFrom) ?? throw new BusinessRuleException($"Tax {rule.Code} has no rate for {date:yyyy-MM-dd}.");
         // The tax is computed from the unrounded base: 12% × 11/12 must equal exactly 11%.
         var exact = amount * rate.BaseNumerator / rate.BaseDenominator;
-        return new TaxResult(Money.RoundFor(exact, currency), Money.RoundFor(amount * rate.BaseNumerator * rate.Rate / (rate.BaseDenominator * 100m), currency));
+        var luxury = Money.RoundFor(amount * rate.LuxuryRate / 100m, currency);
+        return new TaxResult(Money.RoundFor(exact, currency), Money.RoundFor(amount * rate.BaseNumerator * rate.Rate / (rate.BaseDenominator * 100m), currency) + luxury, luxury);
     }
 
     public async Task<IReadOnlyList<TaxBracket>> GetAsync(string code, DateOnly date, CancellationToken ct = default)

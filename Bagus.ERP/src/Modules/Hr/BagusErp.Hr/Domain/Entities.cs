@@ -19,6 +19,7 @@ public sealed class Employee : MasterEntity, ICompanyOwned
     /// <summary>PTKP status: TK/0 … TK/3 or K/0 … K/3.</summary>
     [Field("Tax status (PTKP)", Order = 6), MaxLength(8)] public string TaxStatus { get; set; } = "TK/0";
     [Field("National ID (NIK)", Order = 7, Permission = Sensitive), MaxLength(32)] public string? NationalId { get; set; }
+    [Field("Tax ID (NPWP)", Order = 7, Permission = Sensitive), MaxLength(32)] public string? TaxId { get; set; }
     [Field("Base salary", Order = 8, Permission = Sensitive)] public decimal BaseSalary { get; set; }
     [Field("Fixed allowance", Order = 9, Permission = Sensitive)] public decimal Allowance { get; set; }
     [Field("Bank account", Order = 10, Permission = Sensitive)] public string? BankAccount { get; set; }

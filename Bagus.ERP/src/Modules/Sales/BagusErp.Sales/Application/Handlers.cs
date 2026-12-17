@@ -132,7 +132,7 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
         await AdvanceAsync(doc, 1, ct);
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var rate = doc.ExchangeRate;
-        var lines = new List<PostingLine> { new(AccountKeys.Receivable, doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatOut, -doc.TaxTotal * rate) };
+        var lines = new List<PostingLine> { new(AccountKeys.Receivable, doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatOut, -doc.VatTotal * rate), new(AccountKeys.LuxuryTaxPayable, -doc.LuxuryTotal * rate) };
         lines.AddRange(doc.Lines.Select(l => new PostingLine(l.ItemId is { } id && found[id].IsStock ? AccountKeys.Sales : AccountKeys.ServiceRevenue, -l.LineTotal * rate)));
         await ledger.PostAsync(new("sales-invoices", doc.Id, doc.DocNo, doc.Date, $"Sales invoice {doc.DocNo}", lines), ct);
         await subledger.OpenAsync(new(OpenItemKind.Receivable, doc.PartnerId, "sales-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total), ct);

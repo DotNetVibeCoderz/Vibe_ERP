@@ -75,8 +75,9 @@ public class PayrollTests
 {
     private static readonly BpjsRates Rates = new(4, 1, 12_000_000, 3.7m, 2, 2, 1, 10_547_400, 0.24m, 0.3m);
 
+    private static readonly Pph21Rules Rules = new(54_000_000, 4_500_000, 20);
     private static PayrollResult Run(decimal salary, string status, bool final = false, int months = 12, decimal gross = 0, decimal tax = 0, decimal pension = 0) =>
-        PayrollCalculator.Calculate(new(salary, 0, 0, 0, status, new(2026, final ? 12 : 1, 1), final, months, gross, tax, pension), Rates, IndonesiaSeeder.Tables["TER-" + PayrollCalculator.TerCategory(status)], IndonesiaSeeder.Tables["PPH17-OP"]);
+        PayrollCalculator.Calculate(new(salary, 0, 0, 0, status, new(2026, final ? 12 : 1, 1), final, months, gross, tax, pension), Rates, Rules, IndonesiaSeeder.Tables["TER-" + PayrollCalculator.TerCategory(status)], IndonesiaSeeder.Tables["PPH17-OP"]);
 
     [Fact]
     public void Ter_month()

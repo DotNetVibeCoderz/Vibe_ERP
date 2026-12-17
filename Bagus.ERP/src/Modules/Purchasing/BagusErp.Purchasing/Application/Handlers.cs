@@ -83,7 +83,7 @@ public sealed class GoodsReceiptHandler(ErpDbContext db, IItemCatalog items, ITa
         var lines = new List<PostingLine>();
         foreach (var l in doc.Lines)
         {
-            var value = Money.Round(l.LineTotal * doc.ExchangeRate, 0);
+            var value = Money.Round(l.Cost * doc.ExchangeRate, 0);
             var isStock = l.ItemId is { } id && found[id].IsStock;
             if (isStock) await stock.ReceiveAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo), value, ct);
             lines.Add(new(isStock ? AccountKeys.Inventory : AccountKeys.Expense, value));
@@ -122,8 +122,8 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
                 continue;
             }
             if (l.Qty > r.Qty - r.ReturnedQty - r.InvoicedQty) throw new BusinessRuleException($"Line {l.LineNo}: only {r.Qty - r.ReturnedQty - r.InvoicedQty:0.####} of {receipt!.DocNo} is left to invoice.");
-            var agreed = r.LineTotal / r.Qty;
-            if (l.LineTotal / l.Qty > agreed * (1 + tolerance / 100)) throw new BusinessRuleException($"Line {l.LineNo}: the price {l.LineTotal / l.Qty:N2} is more than {tolerance:0.##}% above the agreed {agreed:N2}.");
+            var agreed = r.Cost / r.Qty;
+            if (l.Cost / l.Qty > agreed * (1 + tolerance / 100)) throw new BusinessRuleException($"Line {l.LineNo}: the price {l.Cost / l.Qty:N2} is more than {tolerance:0.##}% above the agreed {agreed:N2}.");
         }
     }
 
@@ -138,17 +138,17 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
     /// <summary>Clears what was received; differences in price and exchange rate go to their own accounts.</summary>
     internal static IEnumerable<PostingLine> CostLines(TradeLine l, TradeLine? received, GoodsReceipt? receipt, decimal rate)
     {
-        if (received is null || receipt is null) return [new(AccountKeys.Expense, l.LineTotal * rate)];
-        var value = Money.Round(received.LineTotal * receipt.ExchangeRate, 0) * l.Qty / received.Qty;
-        var atReceiptRate = l.LineTotal * receipt.ExchangeRate;
-        return [new(AccountKeys.GoodsReceivedNotInvoiced, value), new(AccountKeys.PriceVariance, atReceiptRate - value), new(AccountKeys.FxGainLoss, l.LineTotal * rate - atReceiptRate)];
+        if (received is null || receipt is null) return [new(AccountKeys.Expense, l.Cost * rate)];
+        var value = Money.Round(received.Cost * receipt.ExchangeRate, 0) * l.Qty / received.Qty;
+        var atReceiptRate = l.Cost * receipt.ExchangeRate;
+        return [new(AccountKeys.GoodsReceivedNotInvoiced, value), new(AccountKeys.PriceVariance, atReceiptRate - value), new(AccountKeys.FxGainLoss, l.Cost * rate - atReceiptRate)];
     }
 
     protected override async Task PostAsync(PurchaseInvoice doc, CancellationToken ct)
     {
         var receipt = await ReceiptAsync(doc, ct);
         var rate = doc.ExchangeRate;
-        var lines = new List<PostingLine> { new(AccountKeys.Payable, -doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatIn, doc.TaxTotal * rate) };
+        var lines = new List<PostingLine> { new(AccountKeys.Payable, -doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatIn, doc.VatTotal * rate) };
         foreach (var l in doc.Lines) lines.AddRange(CostLines(l, receipt?.Lines.Find(x => x.Id == l.SourceLineId), receipt, rate));
         if (receipt is not null) await AdvanceAsync(doc, receipt, 1, ct);
         await ledger.PostAsync(new("purchase-invoices", doc.Id, doc.DocNo, doc.Date, $"Purchase invoice {doc.DocNo}", lines), ct);

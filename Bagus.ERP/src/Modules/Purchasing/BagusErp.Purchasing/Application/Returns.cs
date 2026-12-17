@@ -45,7 +45,7 @@ public sealed class PurchaseReturnHandler(ErpDbContext db, IItemCatalog items, I
         foreach (var l in doc.Lines)
         {
             var source = r.Lines.Find(x => x.Id == l.SourceLineId)!;
-            var received = TradeSupport.Share(Money.Round(source.LineTotal * r.ExchangeRate, 0), source.Qty, source.ReturnedQty, l.Qty);
+            var received = TradeSupport.Share(Money.Round(source.Cost * r.ExchangeRate, 0), source.Qty, source.ReturnedQty, l.Qty);
             source.ReturnedQty += l.Qty;
             if (source.ReturnedQty > source.Qty) throw new BusinessRuleException($"Line {l.LineNo}: {source.ReturnedQty:0.####} is more than the {source.Qty:0.####} on {r.DocNo}.");
             lines.Add(new(AccountKeys.GoodsReceivedNotInvoiced, received));
@@ -105,13 +105,13 @@ public sealed class DebitNoteHandler(ErpDbContext db, IItemCatalog items, ITaxCa
         var claim = doc.Total - doc.Applied;
         var lines = new List<PostingLine>
         {
-            new(AccountKeys.Payable, doc.Applied * rate, null, doc.PartnerId), new(AccountKeys.Receivable, claim * rate, null, doc.PartnerId), new(AccountKeys.VatIn, -doc.TaxTotal * rate)
+            new(AccountKeys.Payable, doc.Applied * rate, null, doc.PartnerId), new(AccountKeys.Receivable, claim * rate, null, doc.PartnerId), new(AccountKeys.VatIn, -doc.VatTotal * rate)
         };
         foreach (var l in doc.Lines)
         {
             var invoiced = i.Lines.Find(x => x.Id == l.SourceLineId);
             // A line without a source is a price reduction: no goods go back.
-            if (invoiced is null && receipt is not null) lines.Add(new(AccountKeys.PriceVariance, -l.LineTotal * rate));
+            if (invoiced is null && receipt is not null) lines.Add(new(AccountKeys.PriceVariance, -l.Cost * rate));
             else lines.AddRange(PurchaseInvoiceHandler.CostLines(l, receipt?.Lines.Find(x => x.Id == invoiced?.SourceLineId), receipt, rate).Select(x => x with { Amount = -x.Amount }));
         }
         await ledger.PostAsync(new("debit-notes", doc.Id, doc.DocNo, doc.Date, $"Debit note {doc.DocNo}", lines), ct);

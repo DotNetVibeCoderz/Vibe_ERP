@@ -1,0 +1,389 @@
+using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace BagusErp.Data.Sqlite.Migrations
+{
+    /// <inheritdoc />
+    public partial class Release040 : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryRate",
+                table: "tax_rules_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "NoTaxIdSurcharge",
+                table: "tax_rules_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "sales_returns_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "sales_orders_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "sales_invoices_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "rfqs_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "quotations_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "purchase_returns_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "purchase_orders_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "purchase_invoices_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "WithholdingBase",
+                table: "payments",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "WithholdingCode",
+                table: "payments",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "GroupCompanyId",
+                table: "partners",
+                type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateOnly>(
+                name: "ReverseOn",
+                table: "journals",
+                type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "goods_receipts_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "TaxId",
+                table: "employees",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "deliveries_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "debit_notes_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "LuxuryTax",
+                table: "credit_notes_lines",
+                type: "TEXT",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.CreateTable(
+                name: "fx_revaluations",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Difference = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DocNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Status = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Notes = table.Column<string>(type: "TEXT", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    PostedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    CancelReason = table.Column<string>(type: "TEXT", nullable: true),
+                    SourceType = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_fx_revaluations", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "withholding_slips",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CompanyId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Issued = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Date = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    PartnerId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    TaxCode = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    ObjectCode = table.Column<string>(type: "TEXT", maxLength: 16, nullable: true),
+                    Base = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Rate = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Tax = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    PaymentNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    OfficialNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    PaymentId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    Code = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_withholding_slips", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "fx_revaluations_lines",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Kind = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    AccountId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Currency = table.Column<string>(type: "TEXT", maxLength: 3, nullable: false),
+                    ForeignAmount = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Rate = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    BookValue = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    NewValue = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Difference = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    DocumentId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    LineNo = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_fx_revaluations_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_fx_revaluations_lines_fx_revaluations_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "fx_revaluations",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_fx_revaluations_SourceId",
+                table: "fx_revaluations",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_fx_revaluations_TenantId_CompanyId_DocNo",
+                table: "fx_revaluations",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_fx_revaluations_TenantId_CompanyId_Status_Date",
+                table: "fx_revaluations",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_fx_revaluations_lines_DocumentId",
+                table: "fx_revaluations_lines",
+                column: "DocumentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_withholding_slips_PaymentId",
+                table: "withholding_slips",
+                column: "PaymentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_withholding_slips_TenantId_CompanyId_Code",
+                table: "withholding_slips",
+                columns: new[] { "TenantId", "CompanyId", "Code" },
+                unique: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropTable(
+                name: "fx_revaluations_lines");
+
+            migrationBuilder.DropTable(
+                name: "withholding_slips");
+
+            migrationBuilder.DropTable(
+                name: "fx_revaluations");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryRate",
+                table: "tax_rules_lines");
+
+            migrationBuilder.DropColumn(
+                name: "NoTaxIdSurcharge",
+                table: "tax_rules_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "sales_returns_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "sales_orders_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "sales_invoices_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "rfqs_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "quotations_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "purchase_returns_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "purchase_orders_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "purchase_invoices_lines");
+
+            migrationBuilder.DropColumn(
+                name: "WithholdingBase",
+                table: "payments");
+
+            migrationBuilder.DropColumn(
+                name: "WithholdingCode",
+                table: "payments");
+
+            migrationBuilder.DropColumn(
+                name: "GroupCompanyId",
+                table: "partners");
+
+            migrationBuilder.DropColumn(
+                name: "ReverseOn",
+                table: "journals");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "goods_receipts_lines");
+
+            migrationBuilder.DropColumn(
+                name: "TaxId",
+                table: "employees");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "deliveries_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "debit_notes_lines");
+
+            migrationBuilder.DropColumn(
+                name: "LuxuryTax",
+                table: "credit_notes_lines");
+        }
+    }
+}

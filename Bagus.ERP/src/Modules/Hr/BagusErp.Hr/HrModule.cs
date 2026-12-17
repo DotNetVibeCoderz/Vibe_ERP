@@ -88,7 +88,7 @@ public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalc
             };
             var startOfWork = e.JoinedOn > januari ? e.JoinedOn : januari;
             var r = await calculator.CalculateAsync(new(line.BaseSalary, line.Allowance, line.Overtime, line.Deduction, e.TaxStatus, to, month == 12 || (e.LeftOn >= from && e.LeftOn <= to), month - startOfWork.Month + 1,
-                history[e.Id].Sum(h => h.TaxableGross), history[e.Id].Sum(h => h.Tax), history[e.Id].Sum(h => h.DeductiblePension)), ct);
+                history[e.Id].Sum(h => h.TaxableGross), history[e.Id].Sum(h => h.Tax), history[e.Id].Sum(h => h.DeductiblePension), !string.IsNullOrWhiteSpace(e.TaxId) || !string.IsNullOrWhiteSpace(e.NationalId)), ct);
             (line.EmployeeBpjs, line.EmployerBpjs, line.Tax, line.Net, line.TaxableGross, line.DeductiblePension) = (r.EmployeeBpjs, r.EmployerBpjs, r.IncomeTax, r.NetPay, r.TaxableGross, r.DeductiblePension);
             run.Lines.Add(line);
         }

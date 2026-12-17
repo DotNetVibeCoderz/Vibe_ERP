@@ -19,14 +19,16 @@ public sealed class Account : MasterEntity
     [Field("Posting key", Order = 4, List = true), MaxLength(64)] public string? SystemKey { get; set; }
 }
 
-/// <summary>Which ledger a journal belongs to. "All" journals count in both books.</summary>
-public enum Book { All, Commercial, Fiscal }
+/// <summary>Which ledger a journal belongs to. "All" journals count in every book; consolidation journals only in consolidated reports.</summary>
+public enum Book { All, Commercial, Fiscal, Consolidation }
 
 [ErpType("journals", "Journals", Prefix = "JV", Icon = "MenuBook")]
 public sealed class JournalEntry : Document
 {
     [Field("Description", Order = 1, List = true, Required = true)] public string Description { get; set; } = "";
     [Field("Book", Order = 2, List = true)] public Book Book { get; set; }
+    /// <summary>Posts the opposite journal on this date, for accruals and eliminations that only hold at the end of a month.</summary>
+    [Field("Reverse on", Order = 5)] public DateOnly? ReverseOn { get; set; }
     [Field("Automatic", Order = 3, List = true, ReadOnly = true)] public bool IsAuto { get; set; }
     [Field("Source", Order = 4, List = true, ReadOnly = true), MaxLength(64)] public string? SourceNo { get; set; }
     [Field("Total", Order = 100, List = true, ReadOnly = true)] public decimal Total { get; set; }
@@ -60,8 +62,8 @@ public enum TaxKind { Vat, Withholding }
 public sealed class TaxRule : MasterEntity
 {
     [Field("Kind", Order = 1, List = true)] public TaxKind Kind { get; set; }
-    /// <summary>Kode transaksi faktur pajak, e.g. 04.</summary>
-    [Field("Transaction code", Order = 2, List = true), MaxLength(8)] public string? TransactionCode { get; set; }
+    /// <summary>Kode transaksi faktur pajak, e.g. 04. For withholding: the tax object code (kode objek pajak), e.g. 24-104-01.</summary>
+    [Field("Transaction code", Order = 2, List = true), MaxLength(16)] public string? TransactionCode { get; set; }
     public List<TaxRate> Lines { get; set; } = [];
 }
 
@@ -72,6 +74,10 @@ public sealed class TaxRate : DocumentLine
     /// <summary>The tax base is amount × numerator / denominator, e.g. 11/12 for DPP nilai lain.</summary>
     [Field("Base numerator", Order = 3)] public int BaseNumerator { get; set; } = 1;
     [Field("Base denominator", Order = 4)] public int BaseDenominator { get; set; } = 1;
+    /// <summary>Luxury goods tax (PPnBM) on the full price, next to the VAT.</summary>
+    [Field("Luxury rate % (PPnBM)", Order = 5), Precision(9, 4)] public decimal LuxuryRate { get; set; }
+    /// <summary>How much higher the tax is when the other party has no tax ID, in percent of the tax. 100 doubles it.</summary>
+    [Field("Surcharge without tax ID %", Order = 6), Precision(9, 4)] public decimal NoTaxIdSurcharge { get; set; }
 }
 
 [ErpType("tax-tables", "Tax tables", Icon = "TableRows")]
@@ -116,6 +122,9 @@ public sealed class Payment : Document
     [Field("Currency", Order = 4), MaxLength(3)] public string Currency { get; set; } = "IDR";
     [Field("Exchange rate", Order = 5), Precision(19, 8)] public decimal ExchangeRate { get; set; } = 1;
     [Field("Amount", Order = 6, List = true, Required = true)] public decimal Amount { get; set; }
+    /// <summary>With a code and a base, the withheld amount is calculated and a withholding slip is made.</summary>
+    [Field("Withholding tax code", Order = 7, Ref = "tax-rules", RefByCode = true), MaxLength(32)] public string? WithholdingCode { get; set; }
+    [Field("Withholding base (DPP)", Order = 7)] public decimal WithholdingBase { get; set; }
     [Field("Withholding tax (PPh)", Order = 7)] public decimal Withholding { get; set; }
     [Field("Reference", Order = 8), MaxLength(128)] public string? Reference { get; set; }
     public List<PaymentLine> Lines { get; set; } = [];
@@ -169,4 +178,52 @@ public sealed class BankStatementLine : DocumentLine
     [Field("Amount (+ in, - out)", Order = 3)] public decimal Amount { get; set; }
     [Field("Matched journal", Order = 4, ReadOnly = true), MaxLength(64)] public string? MatchedJournal { get; set; }
     public Guid? JournalLineId { get; set; }
+}
+
+/// <summary>
+/// Slip for tax withheld in a payment (bukti potong). Made when the payment is posted. The code is the own number; the official number is the one
+/// the tax office gives, or the number on the slip a customer handed over.
+/// </summary>
+[ErpType("withholding-slips", "Withholding slips", Icon = "Description")]
+public sealed class WithholdingSlip : MasterEntity, ICompanyOwned
+{
+    public Guid CompanyId { get; set; }
+    [Field("Issued by us", Order = 1, List = true, ReadOnly = true)] public bool Issued { get; set; }
+    [Field("Date", Order = 2, List = true, ReadOnly = true)] public DateOnly Date { get; set; }
+    [Field("Partner", Order = 3, List = true, ReadOnly = true, Ref = "partners")] public Guid PartnerId { get; set; }
+    [Field("Tax code", Order = 4, List = true, ReadOnly = true), MaxLength(32)] public string TaxCode { get; set; } = "";
+    [Field("Tax object code", Order = 5, ReadOnly = true), MaxLength(16)] public string? ObjectCode { get; set; }
+    [Field("Base (DPP)", Order = 6, List = true, ReadOnly = true)] public decimal Base { get; set; }
+    [Field("Rate %", Order = 7, ReadOnly = true), Precision(9, 4)] public decimal Rate { get; set; }
+    [Field("Tax", Order = 8, List = true, ReadOnly = true)] public decimal Tax { get; set; }
+    [Field("Payment", Order = 9, ReadOnly = true), MaxLength(64)] public string PaymentNo { get; set; } = "";
+    [Field("Official number", Order = 10, List = true), MaxLength(64)] public string? OfficialNo { get; set; }
+    public Guid PaymentId { get; set; }
+}
+
+public enum RevaluationKind { Account, Receivable, Payable }
+
+/// <summary>
+/// Values open foreign balances at the rate of a day, usually the last of a month. The difference is unrealised: it is booked on that day and
+/// taken back on the next, so a later payment still shows the whole realised difference.
+/// </summary>
+[ErpType("fx-revaluations", "Currency revaluations", Prefix = "FXR", Icon = "CurrencyExchange")]
+public sealed class FxRevaluation : Document
+{
+    [Field("Difference", Order = 100, List = true, ReadOnly = true)] public decimal Difference { get; set; }
+    public List<FxRevaluationLine> Lines { get; set; } = [];
+    public override decimal ApprovalAmount => Math.Abs(Difference);
+}
+
+public sealed class FxRevaluationLine : DocumentLine
+{
+    /// <summary>Receivable and payable lines are filled in from the open invoices. Add a line per foreign bank account.</summary>
+    [Field("Kind", Order = 1, ReadOnly = true)] public RevaluationKind Kind { get; set; }
+    [Field("Bank account", Order = 2, Ref = "accounts")] public Guid? AccountId { get; set; }
+    [Field("Currency", Order = 3, Required = true), MaxLength(3)] public string Currency { get; set; } = "";
+    [Field("Foreign balance", Order = 4)] public decimal ForeignAmount { get; set; }
+    [Field("Rate", Order = 5), Precision(19, 8)] public decimal Rate { get; set; }
+    [Field("Book value", Order = 6, ReadOnly = true)] public decimal BookValue { get; set; }
+    [Field("New value", Order = 7, ReadOnly = true)] public decimal NewValue { get; set; }
+    [Field("Difference", Order = 8, ReadOnly = true)] public decimal Difference { get; set; }
 }

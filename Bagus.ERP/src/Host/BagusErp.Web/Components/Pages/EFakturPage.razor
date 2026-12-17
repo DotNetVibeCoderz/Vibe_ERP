@@ -5,5 +5,7 @@
 <section class="card pad"><p>@T("Creates the bulk XML for output tax invoices. Check it against the current DJP template before uploading.")</p>
     <PeriodPicker From="_from" To="_to" Changed="p => (_from, _to) = p" />
     <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@($"/api/v1/indonesia/efaktur?from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}")" download>@T("Download XML")</MudButton></section>
+<section class="card pad"><h2>@T("Withholding slips (BPU)")</h2><p>@T("Creates the bulk XML for the withholding slips you issued in the same period. Payments with a withholding tax code make these slips.")</p>
+    <MudButton Variant="Variant.Outlined" Href="@($"/api/v1/indonesia/bpu?from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}")" download>@T("Download XML")</MudButton> <MudButton Href="/m/withholding-slips">@T("Withholding slips")</MudButton></section>
 @code { private DateOnly _from, _to;
     protected override void OnInitialized() { var month = new DateOnly(Today.Year, Today.Month, 1); (_from, _to) = (month.AddMonths(-1), month.AddDays(-1)); } }

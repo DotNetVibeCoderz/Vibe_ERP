@@ -2,6 +2,8 @@ using BagusErp.Abstractions;
 using BagusErp.Finance.Contracts;
 using BagusErp.Finance.Domain;
 using BagusErp.Kernel.Data;
+using BagusErp.Kernel.Documents;
+using BagusErp.Kernel.Platform;
 using Microsoft.EntityFrameworkCore;
 
 namespace BagusErp.Finance.Application;
@@ -20,21 +22,39 @@ public sealed class JournalHandler(ErpDbContext db, Ledger ledger) : DocumentHan
         if (j.Lines.Any(l => l.Debit < 0 || l.Credit < 0 || (l.Debit != 0) == (l.Credit != 0))) throw new ValidationException("Each line needs either a debit or a credit, greater than zero.");
         var difference = j.Lines.Sum(l => l.Debit - l.Credit);
         if (difference != 0) throw new ValidationException($"Debit and credit differ by {difference:N2}.");
+        if (j.ReverseOn <= j.Date) throw new ValidationException("The reversal must be after the journal.");
         var ids = j.Lines.Select(l => l.AccountId).Distinct().ToArray();
         if (await db.Set<Account>().CountAsync(a => ids.Contains(a.Id) && a.Active, ct) != ids.Length) throw new ValidationException("An account is missing or inactive.");
     }
 
-    protected override Task PostAsync(JournalEntry j, CancellationToken ct) => ledger.CheckPeriodAsync(j.Date, ct);
+    protected override async Task PostAsync(JournalEntry j, CancellationToken ct)
+    {
+        await ledger.CheckPeriodAsync(j.Date, ct);
+        if (j.ReverseOn is { } date) await ledger.ReverseEntryAsync(j, date, ct);
+    }
 
     protected override async Task CancelAsync(JournalEntry j, CancellationToken ct)
     {
         if (j.IsAuto) throw new BusinessRuleException($"{j.DocNo} was created automatically. Cancel {j.SourceNo} instead.");
-        await ledger.ReverseEntryAsync(j, db.Today, ct);
+        var id = j.Id;
+        // A journal that reversed itself is already undone; what is left to undo is nothing but the days in between, so both are taken back.
+        foreach (var reversal in await db.Set<JournalEntry>().AsNoTracking().Where(x => x.ReversalOfId == id && x.PostedAt != null).ToListAsync(ct)) await ledger.ReverseEntryAsync(reversal, reversal.Date, ct);
+        await ledger.ReverseEntryAsync(j, j.ReverseOn is null ? db.Today : j.Date, ct);
     }
 }
 
-public sealed class PaymentHandler(ErpDbContext db, ILedger ledger) : DocumentHandler<Payment>
+public sealed class PaymentHandler(ErpDbContext db, ILedger ledger, TaxService tax, NumberingService numbers) : DocumentHandler<Payment>
 {
+    protected override async Task BeforeSaveAsync(Payment p, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(p.WithholdingCode) || p.WithholdingBase <= 0) return;
+        // Their own slip has the last word when a customer withholds; only fill in what is empty.
+        if (p.Direction == PaymentDirection.Receive && p.Withholding != 0) return;
+        p.Withholding = (await tax.WithholdAsync(p.WithholdingCode, p.WithholdingBase, p.Date, p.Currency, p.Direction == PaymentDirection.Receive || await HasTaxIdAsync(p.PartnerId, ct), ct)).Tax;
+    }
+
+    private async Task<bool> HasTaxIdAsync(Guid partner, CancellationToken ct) => !string.IsNullOrWhiteSpace(await db.Set<Partner>().Where(x => x.Id == partner).Select(x => x.TaxId).FirstOrDefaultAsync(ct));
+
     protected override async Task ValidateAsync(Payment p, CancellationToken ct)
     {
         if (p.Amount <= 0 || p.Withholding < 0 || p.ExchangeRate <= 0) throw new ValidationException("The amount is not valid.");
@@ -80,12 +100,30 @@ public sealed class PaymentHandler(ErpDbContext db, ILedger ledger) : DocumentHa
         // What remains is the realised exchange difference between invoice and payment rates.
         lines.Add(new(AccountKeys.FxGainLoss, -lines.Sum(l => l.Amount)));
         await ledger.PostAsync(new("payments", p.Id, p.DocNo, p.Date, $"{(receive ? "Receipt" : "Payment")} {p.DocNo}", lines), ct);
+        if (p.Withholding > 0 && !string.IsNullOrEmpty(p.WithholdingCode)) await AddSlipAsync(p, receive, ct);
+    }
+
+    private async Task AddSlipAsync(Payment p, bool receive, CancellationToken ct)
+    {
+        if (p.WithholdingBase <= 0) throw new ValidationException("Enter the base of the withholding tax.");
+        var partner = await db.Set<Partner>().AsNoTracking().FirstAsync(x => x.Id == p.PartnerId, ct);
+        var rule = await tax.RuleAsync(p.WithholdingCode!, ct);
+        var @base = Money.Round(p.WithholdingBase * p.ExchangeRate, 0);
+        var amount = Money.Round(p.Withholding * p.ExchangeRate, 0);
+        db.Add(new WithholdingSlip
+        {
+            CompanyId = p.CompanyId, Code = await numbers.NextAsync("withholding-slips", receive ? "BPR" : "BPU", p.Date, ct), Name = partner.Name, Issued = !receive, Date = p.Date, PartnerId = p.PartnerId,
+            TaxCode = rule.Code, ObjectCode = rule.TransactionCode, Base = @base, Tax = amount, Rate = Money.Round(amount / @base * 100, 4), PaymentNo = p.DocNo, PaymentId = p.Id
+        });
+        await db.SaveChangesAsync(ct);
     }
 
     protected override async Task CancelAsync(Payment p, CancellationToken ct)
     {
         var items = await ItemsAsync(p, ct);
         foreach (var l in p.Lines) { var i = items[l.OpenItemId]; i.Paid -= l.Amount; i.Active = true; }
+        var id = p.Id;
+        foreach (var slip in await db.Set<WithholdingSlip>().Where(s => s.PaymentId == id).ToListAsync(ct)) slip.Active = false;
         await ledger.ReverseAsync("payments", p.Id, db.Today, ct);
     }
 }
@@ -137,7 +175,7 @@ public sealed class TaxRuleRule : IRecordRule
     {
         var t = (TaxRule)record;
         if (t.Lines.Count == 0) throw new ValidationException("Add at least one line.");
-        if (t.Lines.Any(l => l.Rate is < 0 or > 100 || l.BaseNumerator <= 0 || l.BaseDenominator <= 0)) throw new ValidationException("A tax rate is not valid.");
+        if (t.Lines.Any(l => l.Rate is < 0 or > 100 || l.LuxuryRate is < 0 or > 200 || l.NoTaxIdSurcharge is < 0 or > 100 || l.BaseNumerator <= 0 || l.BaseDenominator <= 0)) throw new ValidationException("A tax rate is not valid.");
         if (t.Lines.Select(l => l.EffectiveFrom).Distinct().Count() != t.Lines.Count) throw new ValidationException("Each effective date can appear only once.");
         return Task.CompletedTask;
     }
@@ -181,4 +219,85 @@ public sealed class DepreciationService(ErpDbContext db, ErpContext ctx, Ledger 
             return posted;
         }, ct);
     }
+}
+
+public sealed class WithholdingSlipRule : IRecordRule
+{
+    public Task CheckAsync(AuditableEntity record, CancellationToken ct) =>
+        ((WithholdingSlip)record).PaymentId == Guid.Empty ? throw new BusinessRuleException("A withholding slip is made by a payment with a withholding tax code.") : Task.CompletedTask;
+}
+
+public sealed class FxRevaluationHandler(ErpDbContext db, Ledger ledger) : DocumentHandler<FxRevaluation>
+{
+    private const string Type = "fx-revaluations";
+
+    /// <summary>
+    /// What was open on the day: today's balance plus what was paid since. A credit note settles an invoice without a date of its own, so one
+    /// made after the day counts as if it was there already.
+    /// </summary>
+    private async Task RefreshAsync(FxRevaluation doc, CancellationToken ct)
+    {
+        var home = await ledger.BaseCurrencyAsync(ct);
+        var date = doc.Date;
+        var rates = doc.Lines.Where(l => l.Rate > 0 && l.Currency.Length > 0).GroupBy(l => l.Currency.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().Rate);
+        var latest = await db.Set<Currency>().AsNoTracking().ToDictionaryAsync(c => c.Code, c => c.Rate, ct);
+        decimal RateOf(string currency) => rates.TryGetValue(currency, out var r) ? r : latest.GetValueOrDefault(currency) is > 0 and var l ? l : throw new ValidationException($"Enter a rate for {currency}.");
+
+        var later = (await db.Set<Payment>().AsNoTracking().Where(p => p.Status == DocumentStatus.Posted && p.Date > date && p.Currency != home).SelectMany(p => p.Lines).Select(l => new { l.OpenItemId, l.Amount }).ToListAsync(ct))
+            .GroupBy(l => l.OpenItemId).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+        var paidLater = later.Keys.ToArray();
+        var items = await db.Set<OpenItem>().AsNoTracking().Where(i => i.Currency != home && i.Date <= date && (i.Active || paidLater.Contains(i.Id))).ToListAsync(ct);
+        var accounts = doc.Lines.Where(l => l.AccountId is not null).ToList();
+        if (doc.Lines.Find(l => l.AccountId is null && items.All(i => !i.Currency.Equals(l.Currency.Trim(), StringComparison.OrdinalIgnoreCase)) && l.Kind == RevaluationKind.Account) is { } bare) throw new ValidationException($"Line {bare.LineNo}: choose a bank account.");
+        foreach (var l in accounts)
+        {
+            l.Currency = l.Currency.Trim().ToUpperInvariant();
+            var account = l.AccountId;
+            l.Kind = RevaluationKind.Account;
+            if (l.Currency == home) throw new ValidationException($"Line {l.LineNo}: {home} is the base currency.");
+            l.Rate = RateOf(l.Currency);
+            l.BookValue = await db.Set<JournalEntry>().Where(j => j.PostedAt != null && j.Date <= date && (j.Book == Book.All || j.Book == Book.Commercial)).SelectMany(j => j.Lines).Where(x => x.AccountId == account).SumAsync(x => x.Debit - x.Credit, ct);
+        }
+        var open = items.GroupBy(i => (i.Kind, i.Currency)).OrderBy(g => g.Key.Currency).ThenBy(g => g.Key.Kind).Select(g => new FxRevaluationLine
+        {
+            Kind = g.Key.Kind == OpenItemKind.Receivable ? RevaluationKind.Receivable : RevaluationKind.Payable, Currency = g.Key.Currency, Rate = RateOf(g.Key.Currency),
+            ForeignAmount = g.Sum(i => i.Amount - i.Paid + later.GetValueOrDefault(i.Id)), BookValue = g.Sum(i => Money.RoundFor((i.Amount - i.Paid + later.GetValueOrDefault(i.Id)) * i.ExchangeRate, home))
+        }).Where(l => l.ForeignAmount != 0);
+        // Lines for invoices are made again each time; of what was sent only the rate counts.
+        var all = open.Concat(accounts).ToList();
+        doc.Lines.RemoveAll(l => l.AccountId is null);
+        doc.Lines.InsertRange(0, all.Except(accounts));
+        for (var i = 0; i < all.Count; i++)
+        {
+            var l = all[i];
+            l.LineNo = i + 1;
+            l.NewValue = Money.RoundFor(l.ForeignAmount * l.Rate, home);
+            // A higher value of a debt is a loss.
+            l.Difference = l.Kind == RevaluationKind.Payable ? l.BookValue - l.NewValue : l.NewValue - l.BookValue;
+        }
+        doc.Difference = all.Sum(l => l.Difference);
+    }
+
+    protected override Task BeforeSaveAsync(FxRevaluation doc, CancellationToken ct) => RefreshAsync(doc, ct);
+
+    protected override async Task ValidateAsync(FxRevaluation doc, CancellationToken ct)
+    {
+        if (doc.Lines.Count == 0) throw new BusinessRuleException("There are no open foreign balances on this date.");
+        var (id, date) = (doc.Id, doc.Date);
+        if (await db.Set<FxRevaluation>().AnyAsync(x => x.Id != id && x.Date == date && x.Status != DocumentStatus.Cancelled && x.Status != DocumentStatus.Draft, ct)) throw new BusinessRuleException($"There is already a revaluation for {date:yyyy-MM-dd}.");
+    }
+
+    protected override async Task PostAsync(FxRevaluation doc, CancellationToken ct)
+    {
+        var before = doc.Difference;
+        await RefreshAsync(doc, ct);
+        if (doc.Difference != before) throw new ConflictException("The open balances changed after this revaluation was saved. Open it and save it again.");
+        var gain = await ledger.KeyOrAsync(AccountKeys.FxUnrealised, AccountKeys.FxGainLoss, ct);
+        var lines = doc.Lines.Select(l => new PostingLine(l.Kind switch { RevaluationKind.Receivable => AccountKeys.Receivable, RevaluationKind.Payable => AccountKeys.Payable, _ => "" }, l.Difference, $"{l.Currency} {l.Rate:0.####}", null, l.AccountId)).ToList();
+        lines.Add(new(gain, -doc.Difference));
+        await ledger.PostAsync(new(Type, doc.Id, doc.DocNo, doc.Date, $"Revaluation {doc.DocNo}", lines), ct);
+        await ledger.PostAsync(new(Type, doc.Id, doc.DocNo, doc.Date.AddDays(1), $"Revaluation {doc.DocNo}, taken back", [.. lines.Select(l => l with { Amount = -l.Amount })]), ct);
+    }
+
+    protected override async Task CancelAsync(FxRevaluation doc, CancellationToken ct) => await ledger.ReverseAsync(Type, doc.Id, doc.Date, ct);
 }

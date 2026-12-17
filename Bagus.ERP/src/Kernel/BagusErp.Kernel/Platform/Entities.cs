@@ -54,6 +54,8 @@ public sealed class Partner : MasterEntity
     [Field("Payment terms (days)", Order = 8)] public int PaymentTermDays { get; set; } = 30;
     /// <summary>Zero means no limit.</summary>
     [Field("Credit limit", Order = 9)] public decimal CreditLimit { get; set; }
+    /// <summary>Set when this partner is another company of the group. Consolidation uses it to find what must be eliminated.</summary>
+    [Field("Company in the group", Order = 10, Ref = "companies")] public Guid? GroupCompanyId { get; set; }
 }
 
 [ErpType("currencies", "Currencies", Icon = "AttachMoney")]

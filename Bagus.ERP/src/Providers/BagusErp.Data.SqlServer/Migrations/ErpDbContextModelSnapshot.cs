@@ -841,6 +841,100 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.ToTable("fixed_assets", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Finance.Domain.FxRevaluation", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("BranchId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Difference")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("DocNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PostedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("SourceId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
+
+                    b.HasIndex("TenantId", "CompanyId", "DocNo")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "CompanyId", "Status", "Date");
+
+                    b.ToTable("fx_revaluations", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Finance.Domain.JournalEntry", b =>
                 {
                     b.Property<byte[]>("Id")
@@ -906,6 +1000,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("ReversalOfId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<DateOnly?>("ReverseOn")
+                        .HasColumnType("date");
 
                     b.Property<byte[]>("SourceId")
                         .HasColumnType("binary(16)");
@@ -1169,6 +1266,14 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
 
+                    b.Property<decimal>("WithholdingBase")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("WithholdingCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SourceId");
@@ -1220,8 +1325,8 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasColumnType("binary(16)");
 
                     b.Property<string>("TransactionCode")
-                        .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)");
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1292,6 +1397,108 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("tax_tables", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Finance.Domain.WithholdingSlip", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Base")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("Issued")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ObjectCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("OfficialNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("PartnerId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("PaymentId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("PaymentNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("Tax")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("TaxCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentId");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("withholding_slips", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Hr.Domain.AttendanceSheet", b =>
@@ -1501,6 +1708,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<string>("Position")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TaxId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("TaxStatus")
                         .IsRequired()
@@ -3956,6 +4167,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("GroupCompanyId")
+                        .HasColumnType("binary(16)");
 
                     b.Property<bool>("IsCustomer")
                         .HasColumnType("bit");
@@ -6523,6 +6737,66 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Navigation("Lines");
                 });
 
+            modelBuilder.Entity("BagusErp.Finance.Domain.FxRevaluation", b =>
+                {
+                    b.OwnsMany("BagusErp.Finance.Domain.FxRevaluationLine", "Lines", b1 =>
+                        {
+                            b1.Property<byte[]>("Id")
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<byte[]>("AccountId")
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<decimal>("BookValue")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("nvarchar(3)");
+
+                            b1.Property<decimal>("Difference")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<byte[]>("DocumentId")
+                                .IsRequired()
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<decimal>("ForeignAmount")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("nvarchar(32)");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("int");
+
+                            b1.Property<decimal>("NewValue")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("Rate")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("fx_revaluations_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("BagusErp.Finance.Domain.JournalEntry", b =>
                 {
                     b.OwnsMany("BagusErp.Finance.Domain.JournalLine", "Lines", b1 =>
@@ -6627,6 +6901,14 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                             b1.Property<int>("LineNo")
                                 .HasColumnType("int");
+
+                            b1.Property<decimal>("LuxuryRate")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("NoTaxIdSurcharge")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
 
                             b1.Property<decimal>("Rate")
                                 .HasPrecision(19, 4)
@@ -7044,6 +7326,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<decimal>("LuxuryTax")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -7121,6 +7407,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasColumnType("int");
 
                             b1.Property<decimal>("LineTotal")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("LuxuryTax")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
@@ -7204,6 +7494,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<decimal>("LuxuryTax")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -7281,6 +7575,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasColumnType("int");
 
                             b1.Property<decimal>("LineTotal")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("LuxuryTax")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
@@ -7403,6 +7701,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<decimal>("LuxuryTax")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -7480,6 +7782,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasColumnType("int");
 
                             b1.Property<decimal>("LineTotal")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("LuxuryTax")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
@@ -7563,6 +7869,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<decimal>("LuxuryTax")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -7640,6 +7950,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasColumnType("int");
 
                             b1.Property<decimal>("LineTotal")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("LuxuryTax")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
@@ -7762,6 +8076,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<decimal>("LuxuryTax")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -7839,6 +8157,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasColumnType("int");
 
                             b1.Property<decimal>("LineTotal")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("LuxuryTax")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
@@ -7922,6 +8244,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 
+                            b1.Property<decimal>("LuxuryTax")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
                             b1.Property<decimal>("Qty")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
@@ -7999,6 +8325,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                                 .HasColumnType("int");
 
                             b1.Property<decimal>("LineTotal")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("LuxuryTax")
                                 .HasPrecision(19, 4)
                                 .HasColumnType("decimal(19,4)");
 

@@ -20,9 +20,9 @@ public sealed class FinanceModule : IErpModule
     {
         s.AddScoped<Ledger>().AddScoped<ILedger>(sp => sp.GetRequiredService<Ledger>()).AddScoped<ISubledger, Subledger>().AddScoped<PeriodService>().AddScoped<DepreciationService>();
         s.AddScoped<TaxService>().AddScoped<ITaxCalculator>(sp => sp.GetRequiredService<TaxService>()).AddScoped<ITaxTables>(sp => sp.GetRequiredService<TaxService>());
-        s.AddScoped<FinanceReports>().AddScoped<IFinanceQueries>(sp => sp.GetRequiredService<FinanceReports>());
-        s.AddDocumentHandler<JournalEntry, JournalHandler>().AddDocumentHandler<Payment, PaymentHandler>().AddDocumentHandler<BankStatement, BankStatementHandler>();
-        s.AddRecordRule<FixedAsset, AssetRule>().AddRecordRule<TaxRule, TaxRuleRule>();
+        s.AddScoped<FinanceReports>().AddScoped<IFinanceQueries>(sp => sp.GetRequiredService<FinanceReports>()).AddScoped<IWithholdingQueries>(sp => sp.GetRequiredService<FinanceReports>()).AddScoped<ConsolidationService>();
+        s.AddDocumentHandler<JournalEntry, JournalHandler>().AddDocumentHandler<Payment, PaymentHandler>().AddDocumentHandler<BankStatement, BankStatementHandler>().AddDocumentHandler<FxRevaluation, FxRevaluationHandler>();
+        s.AddRecordRule<FixedAsset, AssetRule>().AddRecordRule<TaxRule, TaxRuleRule>().AddRecordRule<WithholdingSlip, WithholdingSlipRule>();
         const string read = "finance.reports.read";
         s.AddFunction<PartnerBalanceFunction>();
         s.AddReport<FinanceReports>("profit-loss", "Profit and loss", read, (r, f, t, c) => r.ProfitLossAsync(f, t, c));
@@ -31,6 +31,10 @@ public sealed class FinanceModule : IErpModule
         s.AddReport<FinanceReports>("equity-changes", "Changes in equity", read, (r, f, t, c) => r.EquityAsync(f, t, c));
         s.AddReport<FinanceReports>("trial-balance", "Trial balance", read, (r, f, t, c) => r.TrialBalanceAsync(f, t, c));
         s.AddReport<FinanceReports>("consolidated-trial-balance", "Consolidated trial balance", "finance.consolidation.read", (r, f, t, c) => r.ConsolidatedAsync(f, t, c));
+        s.AddReport<FinanceReports>("consolidated-profit-loss", "Consolidated profit and loss", "finance.consolidation.read", (r, f, t, c) => r.ConsolidatedProfitLossAsync(f, t, c));
+        s.AddReport<FinanceReports>("consolidated-balance-sheet", "Consolidated balance sheet", "finance.consolidation.read", (r, f, t, c) => r.ConsolidatedBalanceSheetAsync(f, t, c));
+        s.AddReport<ConsolidationService>("intercompany", "Intercompany balances", "finance.consolidation.read", (r, f, t, c) => r.IntercompanyAsync(f, t, c));
+        s.AddReport<FinanceReports>("withholding-tax", "Withholding tax", read, (r, f, t, c) => r.WithholdingAsync(f, t, c));
         s.AddReport<FinanceReports>("general-ledger", "General ledger", read, (r, f, t, c) => r.GeneralLedgerAsync(f, t, c));
         s.AddReport<FinanceReports>("ar-aging", "Receivables aging", read, (r, _, t, c) => r.AgingTableAsync(OpenItemKind.Receivable, t, c));
         s.AddReport<FinanceReports>("ap-aging", "Payables aging", read, (r, _, t, c) => r.AgingTableAsync(OpenItemKind.Payable, t, c));
@@ -44,6 +48,7 @@ public sealed class FinanceModule : IErpModule
         m.Entity<FiscalPeriod>(b => { b.ToTable("fiscal_periods"); b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Year, x.Month }).IsUnique(); });
         m.Entity<JournalEntry>(b => { b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Date }); b.OwnsMany(x => x.Lines, l => l.HasIndex(x => x.AccountId)); });
         m.Entity<OpenItem>(b => { b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Kind, x.Active }); b.HasIndex(x => x.DocId); });
+        m.Entity<WithholdingSlip>().HasIndex(x => x.PaymentId);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder r)
@@ -52,6 +57,7 @@ public sealed class FinanceModule : IErpModule
         g.MapPost("/depreciation/{year:int}/{month:int}", async (DepreciationService s, int year, int month, CancellationToken ct) => new { Posted = await s.RunAsync(year, month, ct) }).WithSummary("Post depreciation up to a month");
         g.MapPost("/periods/{year:int}/{month:int}/close", async (PeriodService s, int year, int month, CancellationToken ct) => { await s.CloseAsync(year, month, ct); return Results.NoContent(); });
         g.MapPost("/periods/{year:int}/{month:int}/reopen", async (PeriodService s, int year, int month, CancellationToken ct) => { await s.ReopenAsync(year, month, ct); return Results.NoContent(); });
+        g.MapPost("/consolidation/eliminations", async (ConsolidationService s, DateOnly from, DateOnly to, CancellationToken ct) => new { Journals = await s.ProposeAsync(from, to, ct) }).WithSummary("Draft journals that eliminate what the companies of the group owe and sold each other");
         g.MapGet("/tax/{code}", (ITaxCalculator t, ErpContext c, string code, decimal amount, DateOnly? date, CancellationToken ct) => t.CalculateAsync(code, amount, date ?? c.Today, "IDR", ct)).WithSummary("Calculate tax for an amount and date");
     }
 

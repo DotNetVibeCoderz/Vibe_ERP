@@ -7,31 +7,60 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BagusErp.Finance.Application;
 
-public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQueries
+public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQueries, IWithholdingQueries
 {
+    public async Task<IReadOnlyList<WithholdingInfo>> SlipsAsync(DateOnly from, DateOnly to, bool issued, CancellationToken ct = default)
+    {
+        ctx.Require("finance.withholding-slips.read");
+        return [.. (await db.Set<WithholdingSlip>().AsNoTracking().Where(s => s.Active && s.Issued == issued && s.Date >= from && s.Date <= to).OrderBy(s => s.Code).ToListAsync(ct))
+            .Select(s => new WithholdingInfo(s.Code, s.Issued, s.Date, s.PartnerId, s.TaxCode, s.ObjectCode, s.Base, s.Rate, s.Tax, s.PaymentNo, s.OfficialNo))];
+    }
+
+    public async Task<TableModel> WithholdingAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var slips = await db.Set<WithholdingSlip>().AsNoTracking().Where(s => s.Active && s.Date >= from && s.Date <= to).OrderBy(s => s.Issued ? 0 : 1).ThenBy(s => s.TaxCode).ThenBy(s => s.Code).ToListAsync(ct);
+        var rows = slips.Select(s => new object?[] { s.Issued ? "Issued" : "Received", s.TaxCode, s.Code, s.OfficialNo, s.Date, s.Name, s.PaymentNo, s.Base, s.Rate, s.Tax }).ToList();
+        rows.Add(["", "", "", "", null, "Total issued", "", slips.Where(s => s.Issued).Sum(s => s.Base), null, slips.Where(s => s.Issued).Sum(s => s.Tax)]);
+        rows.Add(["", "", "", "", null, "Total received", "", slips.Where(s => !s.Issued).Sum(s => s.Base), null, slips.Where(s => !s.Issued).Sum(s => s.Tax)]);
+        return new("", Cols("Kind", "Tax code", "Number", "Official number", "Date", "Partner", "Payment", "#Base", "#Rate %", "#Tax"), rows);
+    }
+
     private sealed record Balance(Guid AccountId, decimal Debit, decimal Credit) { public decimal Net => Debit - Credit; }
 
-    private async Task<Dictionary<Guid, Balance>> BalancesAsync(DateOnly? from, DateOnly to, Book book = Book.Commercial, bool allCompanies = false, CancellationToken ct = default)
+    /// <summary>Value of one unit of each company's currency in the currency of the current company, at the latest rates.</summary>
+    internal async Task<Dictionary<Guid, decimal>> CompanyRatesAsync(CancellationToken ct)
+    {
+        var companies = await db.Set<Company>().AsNoTracking().Select(c => new { c.Id, c.Currency }).ToListAsync(ct);
+        var home = companies.First(c => c.Id == ctx.CompanyId).Currency;
+        var rates = await db.Set<Currency>().AsNoTracking().ToDictionaryAsync(c => c.Code, c => c.Rate, ct);
+        decimal Rate(string code) => rates.GetValueOrDefault(code) is > 0 and var r ? r : throw new BusinessRuleException($"Enter a rate for {code}.");
+        return companies.ToDictionary(c => c.Id, c => c.Currency == home ? 1m : Rate(c.Currency) / Rate(home));
+    }
+
+    /// <param name="group">All companies together, in the currency of the current one and with consolidation journals when <paramref name="book"/> is that book.</param>
+    private async Task<Dictionary<Guid, Balance>> BalancesAsync(DateOnly? from, DateOnly to, Book book = Book.Commercial, bool group = false, CancellationToken ct = default)
     {
         IQueryable<JournalEntry> q = db.Set<JournalEntry>().AsNoTracking();
-        if (allCompanies) q = q.IgnoreQueryFilters([ErpDbContext.CompanyFilter]);
+        if (group) q = q.IgnoreQueryFilters([ErpDbContext.CompanyFilter]);
         // PostedAt, not Status: a cancelled journal stays in the ledger next to its reversal.
-        q = q.Where(j => j.PostedAt != null && j.Date <= to && (j.Book == Book.All || j.Book == book));
+        q = q.Where(j => j.PostedAt != null && j.Date <= to && (book == Book.Consolidation ? j.Book == Book.Consolidation : j.Book == Book.All || j.Book == book));
         if (from is { } f) q = q.Where(j => j.Date >= f);
-        return await q.SelectMany(j => j.Lines).GroupBy(l => l.AccountId).Select(g => new Balance(g.Key, g.Sum(x => x.Debit), g.Sum(x => x.Credit))).ToDictionaryAsync(b => b.AccountId, ct);
+        if (!group) return await q.SelectMany(j => j.Lines).GroupBy(l => l.AccountId).Select(g => new Balance(g.Key, g.Sum(x => x.Debit), g.Sum(x => x.Credit))).ToDictionaryAsync(b => b.AccountId, ct);
+        var rates = await CompanyRatesAsync(ct);
+        // One rate for everything keeps debit and credit equal. Average rates for the year and a translation reserve are not calculated.
+        return (await q.SelectMany(j => j.Lines, (j, l) => new { j.CompanyId, l.AccountId, l.Debit, l.Credit }).GroupBy(x => new { x.CompanyId, x.AccountId })
+                .Select(g => new { g.Key.CompanyId, g.Key.AccountId, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) }).ToListAsync(ct))
+            .GroupBy(x => x.AccountId).ToDictionary(g => g.Key, g => new Balance(g.Key, g.Sum(x => x.Debit * rates[x.CompanyId]), g.Sum(x => x.Credit * rates[x.CompanyId])));
     }
 
     private Task<List<Account>> AccountsAsync(CancellationToken ct) => db.Set<Account>().AsNoTracking().OrderBy(a => a.Code).ToListAsync(ct);
 
     private static TableColumn[] Cols(params string[] c) => [.. c.Select(x => x.StartsWith('#') ? new TableColumn(x[1..], x[1..], true) : new TableColumn(x, x))];
 
-    public Task<TableModel> TrialBalanceAsync(DateOnly from, DateOnly to, CancellationToken ct) => TrialAsync(from, to, false, ct);
-    public Task<TableModel> ConsolidatedAsync(DateOnly from, DateOnly to, CancellationToken ct) => TrialAsync(from, to, true, ct);
-
-    private async Task<TableModel> TrialAsync(DateOnly from, DateOnly to, bool all, CancellationToken ct)
+    public async Task<TableModel> TrialBalanceAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var open = await BalancesAsync(null, from.AddDays(-1), allCompanies: all, ct: ct);
-        var move = await BalancesAsync(from, to, allCompanies: all, ct: ct);
+        var open = await BalancesAsync(null, from.AddDays(-1), ct: ct);
+        var move = await BalancesAsync(from, to, ct: ct);
         var rows = new List<object?[]>();
         decimal o = 0, d = 0, c = 0;
         foreach (var a in await AccountsAsync(ct))
@@ -46,9 +75,58 @@ public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQu
         return new("", Cols("Code", "Account", "#Opening", "#Debit", "#Credit", "#Closing"), rows);
     }
 
-    public async Task<TableModel> ProfitLossAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    /// <summary>Balances on the last day: the sum of the companies, what is eliminated, and what remains.</summary>
+    public async Task<TableModel> ConsolidatedAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var b = await BalancesAsync(from, to, ct: ct);
+        var sum = await BalancesAsync(null, to, group: true, ct: ct);
+        var gone = await BalancesAsync(null, to, Book.Consolidation, true, ct);
+        var rows = new List<object?[]>();
+        decimal s = 0, g = 0;
+        foreach (var a in await AccountsAsync(ct))
+        {
+            decimal x = Money.Round(sum.GetValueOrDefault(a.Id)?.Net ?? 0), y = Money.Round(gone.GetValueOrDefault(a.Id)?.Net ?? 0);
+            if (x == 0 && y == 0) continue;
+            rows.Add([a.Code, a.Name, x, y, x + y]);
+            s += x; g += y;
+        }
+        rows.Add(["", "Total", s, g, s + g]);
+        return new("", Cols("Code", "Account", "#All companies", "#Eliminations", "#Consolidated"), rows);
+    }
+
+    public async Task<TableModel> ConsolidatedProfitLossAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
+        Side((await ProfitLossAsync(await BalancesAsync(from, to, group: true, ct: ct), ct)).Rows, (await ProfitLossAsync(await BalancesAsync(from, to, Book.Consolidation, true, ct), ct)).Rows);
+
+    public async Task<TableModel> ConsolidatedBalanceSheetAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
+        Side((await BalanceSheetAsync(await BalancesAsync(null, to, group: true, ct: ct), ct)).Rows, (await BalanceSheetAsync(await BalancesAsync(null, to, Book.Consolidation, true, ct), ct)).Rows);
+
+    /// <summary>Puts two statements with the same shape next to each other. A row that only one of them has keeps its place before the next total.</summary>
+    private static TableModel Side(IReadOnlyList<object?[]> sum, IReadOnlyList<object?[]> gone)
+    {
+        static List<(List<object?[]> Lines, object?[] Total)> Sections(IReadOnlyList<object?[]> rows)
+        {
+            var result = new List<(List<object?[]>, object?[])>();
+            var lines = new List<object?[]>();
+            foreach (var r in rows) if ((string)r[0]! == "" && (string)r[1]! != "Accumulated profit") { result.Add((lines, r)); lines = []; } else lines.Add(r);
+            return result;
+        }
+        var all = new List<object?[]>();
+        foreach (var (a, b) in Sections(sum).Zip(Sections(gone)))
+        {
+            foreach (var key in a.Lines.Concat(b.Lines).Select(r => (Code: (string)r[0]!, Name: (string)r[1]!)).Distinct().OrderBy(k => k.Code == "").ThenBy(k => k.Code, StringComparer.Ordinal))
+            {
+                decimal Of(List<object?[]> rows) => Money.Round(rows.Where(r => (string)r[0]! == key.Code && (string)r[1]! == key.Name).Sum(r => (decimal)r[2]!));
+                all.Add([key.Code, key.Name, Of(a.Lines), Of(b.Lines), Of(a.Lines) + Of(b.Lines)]);
+            }
+            decimal x = Money.Round((decimal)a.Total[2]!), y = Money.Round((decimal)b.Total[2]!);
+            all.Add(["", a.Total[1], x, y, x + y]);
+        }
+        return new("", Cols("Code", "Account", "#All companies", "#Eliminations", "#Consolidated"), all);
+    }
+
+    public async Task<TableModel> ProfitLossAsync(DateOnly from, DateOnly to, CancellationToken ct) => await ProfitLossAsync(await BalancesAsync(from, to, ct: ct), ct);
+
+    private async Task<TableModel> ProfitLossAsync(Dictionary<Guid, Balance> b, CancellationToken ct)
+    {
         var rows = new List<object?[]>();
         var net = 0m;
         var accounts = await AccountsAsync(ct);
@@ -63,9 +141,10 @@ public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQu
         return new("", Cols("Code", "Account", "#Amount"), rows);
     }
 
-    public async Task<TableModel> BalanceSheetAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    public async Task<TableModel> BalanceSheetAsync(DateOnly from, DateOnly to, CancellationToken ct) => await BalanceSheetAsync(await BalancesAsync(null, to, ct: ct), ct);
+
+    private async Task<TableModel> BalanceSheetAsync(Dictionary<Guid, Balance> b, CancellationToken ct)
     {
-        var b = await BalancesAsync(null, to, ct: ct);
         var accounts = await AccountsAsync(ct);
         var rows = new List<object?[]>();
         decimal Section(AccountType type, int sign, string label, decimal extra = 0)
@@ -90,7 +169,7 @@ public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQu
     {
         var accounts = (await AccountsAsync(ct)).ToDictionary(a => a.Id);
         var cash = accounts.Values.Where(a => a.IsCash).Select(a => a.Id).ToArray();
-        var journals = await db.Set<JournalEntry>().AsNoTracking().Where(j => j.PostedAt != null && j.Book != Book.Fiscal && j.Date >= from && j.Date <= to && j.Lines.Any(l => cash.Contains(l.AccountId))).ToListAsync(ct);
+        var journals = await db.Set<JournalEntry>().AsNoTracking().Where(j => j.PostedAt != null && (j.Book == Book.All || j.Book == Book.Commercial) && j.Date >= from && j.Date <= to && j.Lines.Any(l => cash.Contains(l.AccountId))).ToListAsync(ct);
         var flows = new Dictionary<(CashFlowClass, string), decimal>();
         foreach (var j in journals)
         {
@@ -222,7 +301,7 @@ public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQu
 
     private async Task<List<(string Label, decimal Revenue, decimal Expense)>> MonthlyAsync(DateOnly from, DateOnly to, Dictionary<Guid, Account> accounts, CancellationToken ct)
     {
-        var data = await db.Set<JournalEntry>().AsNoTracking().Where(j => j.PostedAt != null && j.Book != Book.Fiscal && j.Date >= from && j.Date <= to)
+        var data = await db.Set<JournalEntry>().AsNoTracking().Where(j => j.PostedAt != null && (j.Book == Book.All || j.Book == Book.Commercial) && j.Date >= from && j.Date <= to)
             .SelectMany(j => j.Lines, (j, l) => new { j.Date.Year, j.Date.Month, l.AccountId, l.Debit, l.Credit })
             .GroupBy(x => new { x.Year, x.Month, x.AccountId }).Select(g => new { g.Key.Year, g.Key.Month, g.Key.AccountId, Net = g.Sum(x => x.Debit) - g.Sum(x => x.Credit) }).ToListAsync(ct);
         var result = new List<(string, decimal, decimal)>();
