@@ -154,7 +154,7 @@ public sealed class IotQueries(ErpDbContext db, ErpContext ctx)
 
 public sealed class IotModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("iot", "Internet of things", "0.7.0", "crm") { Icon = "Sensors", Order = 100 };
+    public ModuleManifest Manifest { get; } = new("iot", "Internet of things", "0.8.0", "crm") { Icon = "Sensors", Order = 100 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config) =>
         s.AddRecordRule<Device, DeviceRule>().AddSingleton<TelemetryService>().AddScoped<IotQueries>().AddHostedService<MqttGateway>();

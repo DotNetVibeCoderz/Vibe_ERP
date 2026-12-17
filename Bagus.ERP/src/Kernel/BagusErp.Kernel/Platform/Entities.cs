@@ -57,6 +57,8 @@ public sealed class Partner : MasterEntity
     /// <summary>E-mails this customer about late invoices, when reminders are switched on.</summary>
     [Field("Send payment reminders", Order = 9)] public bool SendReminders { get; set; } = true;
     [Field("Sales territory", Order = 14, Ref = "territories")] public Guid? TerritoryId { get; set; }
+    /// <summary>Agreed to receive e-mail campaigns. Each campaign mail can take it back.</summary>
+    [Field("Accepts newsletters", Order = 15)] public bool Newsletter { get; set; }
     /// <summary>Zero means no limit.</summary>
     [Field("Credit limit", Order = 9)] public decimal CreditLimit { get; set; }
     /// <summary>Set when this partner is another company of the group. Consolidation uses it to find what must be eliminated.</summary>

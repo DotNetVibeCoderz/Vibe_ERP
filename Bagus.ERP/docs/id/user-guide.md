@@ -136,6 +136,16 @@ Kasir membuka sif dengan uang di laci. Penjualan di kasir dihitung untuk sif ter
 - **Penyewaan** meminjamkan barang dengan tarif harian, sejauh gudang masih punya yang bebas; **Terima kembali dan fakturkan** membuat draf faktur sesuai hari pemakaian.
 - **Tanda tangan**: pada dokumen apa pun, **Minta tanda tangan** memberi tautan. Penanda tangan melihat dokumen, menggambar tanda tangan, lalu menandatangani; hash dokumen disimpan, dan tautan untuk dokumen yang berubah sesudahnya menolak ditandatangani. Ini tanda tangan elektronik, bukan tanda tangan tersertifikasi (PSrE).
 
+## Ke luar perusahaan
+
+- **Portal**: beri pelanggan atau pemasok pengguna dengan peran *Portal pelanggan* lalu pilih mitranya di *Portal untuk mitra* (Pengguna dan peran). Mereka melihat faktur, pesanan, dan tiket mereka, mengunduh masing-masing sebagai PDF, membayar faktur terbuka lewat tautan, dan membuka tiket. Pemasok melihat pesanan pembelian mereka dan mengonfirmasi tanggal kirim. Selain itu mereka tidak melihat apa-apa; demo punya pengguna `pelanggan`.
+- **Toko daring**: barang yang ditandai *Di toko daring* ditawarkan di portal dengan harga jualnya. Pesanan masuk sebagai pesanan penjualan yang diajukan, dihitung harga dan pajaknya seperti pesanan lain.
+- **Kampanye email** dikirim ke mitra yang *menerima buletin*, bisa hanya pelanggan atau satu kota. Posting akan mengirimnya, paling banyak 5.000 sekaligus. Setiap email diakhiri tautan untuk berhenti berlangganan.
+- **Survei** punya pertanyaan nilai, pilihan, dan teks. Setelah disimpan, survei mendapat tautan yang bisa dijawab siapa saja tanpa masuk; *Hasil survei* menampilkan jawaban per pertanyaan.
+- **WhatsApp**: buat koneksi dengan kode `whatsapp`, alamat `https://graph.facebook.com/v21.0/`, dan token akses sebagai *Bearer*, lalu isi parameter `crm.whatsapp-phone-id` dengan id nomor pengirim. Fungsi *Kirim pesan WhatsApp* lalu bisa dipakai di alur kerja dan lewat API. WhatsApp hanya mengantar teks bebas dalam 24 jam sejak pesan terakhir pelanggan.
+- **Dokumen** menyimpan kontrak, sertifikat, dan prosedur dengan folder, tag, mitra, dan masa berlaku; berkasnya adalah lampiran data itu, yang terbaru di atas.
+- **Basis pengetahuan** (Administrasi): artikel dengan tanda sederhana (`#` judul, `-` daftar, `**tebal**`). Artikel yang terbit bisa dicari staf; artikel untuk pelanggan ditujukan bagi portal.
+
 ## Dasbor dan laporan
 
 - Dasbor bisa diekspor ke **PDF** atau **Excel** untuk periode yang sedang tampil. Ikon tabel kecil pada grafik menampilkan angkanya.

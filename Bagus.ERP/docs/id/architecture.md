@@ -82,6 +82,8 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](../../solution-des
 | Varian adalah barang biasa yang menyebut barang aslinya | Semua laporan, daftar harga, dan dokumen bekerja dengan varian tanpa perubahan |
 | Layar barcode, kasir, dan halaman tanda tangan adalah halaman biasa | Bisa dipakai di ponsel tanpa koneksi langsung Blazor, dan halaman tanda tangan tanpa masuk |
 | Tanda tangan menyimpan hash dokumen seperti yang dilihat penanda tangan | Membuktikan apa yang ditandatangani tanpa menyimpan salinan; dokumen yang berubah tidak bisa ditandatangani dengan tautan lama |
+| Portal adalah layanan di lapisan komposisi | Portal membaca beberapa modul untuk satu mitra; modul tidak perlu tahu, dan kuerinya tidak pernah keluar dari mitra itu |
+| Halaman survei dan berhenti berlangganan publik dengan token | Orang luar menjawab tanpa akun; tautan berhenti berlangganan ditandatangani sehingga tak ada yang bisa mengeluarkan orang lain dari daftar |
 | Tanpa Rust | Tidak ada hasil ukur yang membutuhkannya. Sebagian besar waktu ada di EF Core dan basis data |
 
 ## Tes

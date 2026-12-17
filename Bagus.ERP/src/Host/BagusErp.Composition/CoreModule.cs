@@ -14,7 +14,7 @@ namespace BagusErp.Composition;
 /// <summary>Cross-module pieces: the executive dashboard, roles and demo data.</summary>
 public sealed class CoreModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("core", "Overview", "0.7.0") { Order = 0 };
+    public ModuleManifest Manifest { get; } = new("core", "Overview", "0.8.0") { Order = 0 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
@@ -33,8 +33,6 @@ public sealed class CoreModule : IErpModule
         g.MapGet("/shop", (PortalService p, CancellationToken ct) => p.ShopAsync(ct)).WithSummary("Items in the web shop with their prices");
         g.MapPost("/purchase-orders/{id:guid}/confirm", async (PortalService p, Guid id, DateOnly deliverOn, CancellationToken ct) => { await p.ConfirmAsync(id, deliverOn, ct); return Results.NoContent(); }).WithSummary("The supplier confirms a purchase order");
     }
-
-    public void ContributeUi(IUiRegistry ui) => ui.AddMenu(new("core", "Portal", "/portal", "Storefront", PortalService.Use, 1));
 }
 
 public sealed class ExecutiveDashboard(IFinanceQueries finance, ISalesQueries sales, IStockQueries stock)

@@ -82,6 +82,8 @@ Where the build differs from [solution-design.md](../../solution-design.md), thi
 | A variant is an ordinary item that names its original | Every report, price list and document works with variants without change |
 | The barcode screen, the till and the signing page are plain pages | They work on a phone without the live connection of Blazor, and the signing page without signing in |
 | A signature stores a hash of the document as the signer saw it | Proves what was signed without keeping a copy; a changed document cannot be signed with an old link |
+| The portal is a service in the composition layer | It reads several modules for one partner; the modules stay unaware of it, and its queries never leave that partner |
+| Survey and unsubscribe pages are public with a token | People outside answer without an account; an unsubscribe link is signed so nobody can take someone else off the list |
 | No Rust | Nothing measured needed it. EF Core and the database take most of the time |
 
 ## Tests

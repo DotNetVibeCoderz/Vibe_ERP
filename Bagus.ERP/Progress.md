@@ -1,6 +1,6 @@
 # Progress · Perkembangan
 
-Last update · Pembaruan terakhir: 2026-12-17. Version 0.7.0.
+Last update · Pembaruan terakhir: 2026-12-17. Version 0.8.0.
 
 Add a row to the log at the bottom when work lands, and move items between the tables. Tambahkan baris log saat pekerjaan selesai.
 
@@ -23,12 +23,13 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Finance and sales (0.5) | Cost centers, recurring documents, deferrals, instalments, reminders, payment links, bank rules, loans, expense claims, promotions, contracts, bundles, territories, targets, cashier shifts | One test class each (`DimensionTests` … `ShiftTests`); every new form opened in the browser |
 | Supply chain (0.6) | Batches and expiry, units, variants, reservations, pick and put-away lists, quotation comparison, by-products, disassembly, maintenance, non-conformances | `BatchTests` … `ByProductTests` |
 | People and service (0.7) | Payroll extras, recruitment to exit, appraisals, training, self-service, service levels, appointments, visits, warranties, vehicles, rentals, signatures | `PayTests` … `SignatureTests` (signing over HTTP); browser check of signing, My page and all new forms |
+| Outside the company (0.8) | Portal, web shop, campaigns, unsubscribe, surveys, WhatsApp, documents, knowledge base | `PortalTests` (a partner sees nothing of another), `MarketingTests`, `SurveyTests` over HTTP; browser check as the demo user `pelanggan` |
 | Print templates, PDF, views, calendar | Values cannot carry markup, endless templates stop | `PresentationTests`, browser test |
 | Manufacturing | BOM, routing, work orders, MRP, quality | Flow tests |
 | HR, CRM | Attendance, leave, payroll with PPh 21 and BPJS; leads, projects, timesheets, tickets | Unit and flow tests |
 | Import and export | Excel and CSV for every master type; dashboards and reports to PDF and Excel | Test over every type |
 | Cache | None, Hybrid, Fusion, each with and without Redis protocol | Tests with an embedded Garnet server |
-| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 282 tests, 275 passed, 7 skipped (they need outside services) |
+| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 289 tests, 282 passed, 7 skipped (they need outside services) |
 | AI | Assistant with tools, permission limits, draft only after confirmation | 3 live tests against gpt-5-mini |
 | API | REST, gRPC, SignalR, webhooks, idempotency, CSRF guard | Host tests |
 | IoT | HTTP and MQTT, alarm opens a ticket | Test with a real MQTT broker in process |
@@ -49,6 +50,8 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | Helm chart | `helm lint` and render only |
 | Electronic signatures | Not a certified signature (PSrE); nobody checked them against legal requirements |
 | Payment providers (QRIS, virtual account, cards) | Only the signed confirmation of Bagus ERP itself; no provider is included or tested |
+| WhatsApp | Tested against a fake server shaped like the Cloud API; never sent through Meta |
+| E-mail campaigns | Tested with a fake mail sender; no bounce handling, and a large list goes out in one posting |
 | Payment reminders | Tested with a fake mail sender; the wording has not been checked with customers |
 | Offline till on real tablets and receipt printers | Only Chromium on Windows was tried |
 | Performance | 300 simulated people meet the targets, but on one laptop that also ran the database and the load, with a small database and over REST. Screens hold a live connection each; 300 open browsers were not tried |
@@ -89,21 +92,22 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 | Area | Missing · Belum ada |
 | --- | --- |
 | Finance | Accounting dimensions beyond cost centers, payment providers, bank-specific files |
-| Sales | Loyalty in the core, restaurant, rental |
+| Sales | Loyalty in the core, restaurant |
 | Supply chain | Packing step, consignment |
 | Production | Procedures (documents of how work is done) |
 | People | Mobile app of its own (the web pages fit a phone) |
 | Services | Working-hour calendars for service levels |
-| Outside | Portal, web shop, campaigns, surveys, WhatsApp, document management, knowledge base, e-signature |
+| Outside | Website builder, blog, forum, SMS, events, live chat |
 
 ## Published · Sudah diterbitkan
 
-NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.7.0). From 0.6.0 the Python client is on [PyPI](https://pypi.org/project/bagus-erp/) and the JavaScript client on [npm](https://www.npmjs.com/package/bagus-erp), both as `bagus-erp`. Not on Maven Central (the namespace `com.gravicode` is not verified for the account) or a container registry.
+NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v0.8.0). From 0.6.0 the Python client is on [PyPI](https://pypi.org/project/bagus-erp/) and the JavaScript client on [npm](https://www.npmjs.com/package/bagus-erp), both as `bagus-erp`. The Java client is on [Maven Central](https://central.sonatype.com/artifact/com.gravicode/bagus-erp) as `com.gravicode:bagus-erp` from 0.6.0. Not on a container registry.
 
 ## Log
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | 0.8.0: outside the company. The portal is checked as a partner: their own documents only, 404 for another partner, 403 for the inside API |
 | 2026-12-17 | 0.7.0: people and service. A new test file had overwritten the storage and mail tests with the same name; the count of tests showed it and they are back |
 | 2026-12-17 | 0.6.0: supply chain and maintenance. The desktop gallery test hung on CI runners while capturing a frame; it now captures only when pictures are asked for |
 | 2026-12-17 | 0.5.0: finance and sales from the comparison. Writing the bank rules showed that a draft bank statement held the journals it matched; drafts now hold nothing |

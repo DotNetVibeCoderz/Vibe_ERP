@@ -108,7 +108,7 @@ public sealed class PurchasingModule : IErpModule
         g.MapPost("/purchase-orders/{id:guid}/shipped", async (DropShipService s, Guid id, CancellationToken ct) => new { Delivery = await s.ShippedAsync(id, ct) }).WithSummary("Record that the supplier delivered a drop shipment");
     }
 
-    public ModuleManifest Manifest { get; } = new("purchasing", "Purchasing", "0.7.0", "finance", "inventory") { Icon = "ShoppingBag", Order = 30 };
+    public ModuleManifest Manifest { get; } = new("purchasing", "Purchasing", "0.8.0", "finance", "inventory") { Icon = "ShoppingBag", Order = 30 };
 
     private static DocumentConversion FromRequisition<T>(string to, string label) where T : TradeDocument, new() => new("purchase-requisitions", to, label, (_, doc, _) =>
     {

@@ -11,7 +11,7 @@ namespace BagusErp.Kernel.Platform;
 public enum ArticleAudience { Staff, Customers, Everyone }
 
 /// <summary>A how-to or an answer. Articles for customers or everyone are on the public knowledge base page once published.</summary>
-[ErpType("articles", "Knowledge base", Icon = "MenuBook")]
+[ErpType("articles", "Articles", Icon = "MenuBook")]
 public sealed class Article : MasterEntity
 {
     [Field("Category", Order = 1, List = true), MaxLength(128)] public string? Category { get; set; }
@@ -58,7 +58,11 @@ public sealed partial class KnowledgeService(ErpDbContext db, ErpContext ctx)
         return sb.ToString();
     }
 
-    private static ArticleView View(Article a) => new(a.Id, a.Code, a.Name, a.Category, Html(a.Body), a.Body.Length > 160 ? a.Body[..160].Replace('\n', ' ') + "…" : a.Body.Replace('\n', ' '));
+    private static ArticleView View(Article a)
+    {
+        var plain = string.Join(' ', a.Body.Replace("\r", "").Split('\n').Select(l => l.TrimStart('#', '-', ' ').Replace("**", "")).Where(l => l.Length > 0));
+        return new(a.Id, a.Code, a.Name, a.Category, Html(a.Body), plain.Length > 160 ? plain[..160] + "…" : plain);
+    }
 
     /// <summary>Published articles matching every word, title matches first. Staff see staff articles too; outside readers only theirs.</summary>
     public async Task<List<ArticleView>> SearchAsync(string? text, bool outside, CancellationToken ct = default)

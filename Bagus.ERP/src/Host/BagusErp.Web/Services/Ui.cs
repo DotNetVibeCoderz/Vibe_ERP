@@ -46,6 +46,8 @@ public sealed class Ui(ErpScopeFactory scopes, AuthService auth, AuthenticationS
     public string T(string text, params object[] args) => _l[text, args];
     public string Error(Exception e) => _l.Error(e);
     public bool Can(string permission) => Ctx.Can(permission);
+    /// <summary>A customer or supplier in the portal: may use it and reads nothing of the inside.</summary>
+    public bool Outside => Can(BagusErp.Composition.PortalService.Use) && !Can("sales.sales-invoices.read") && !Can("purchasing.purchase-orders.read");
     public void Notify(string text, Severity severity = Severity.Success) => snackbar.Add(text, severity);
 
     public async Task<T> Run<T>(Func<IServiceProvider, Task<T>> work)

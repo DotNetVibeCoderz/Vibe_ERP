@@ -136,6 +136,16 @@ A **cash advance** gives an employee money for costs to come. An **expense claim
 - **Rentals** lend items for a daily rate, as far as the warehouse has them free; **Take back and invoice** drafts the invoice for the days used.
 - **Signatures**: on any document, **Ask for a signature** gives a link. The signer sees the document, draws a signature and signs; the hash of the document is kept, and a link to a document that changed afterwards refuses to sign. This is an electronic signature, not a certified one (PSrE).
 
+## Outside the company
+
+- **Portal**: give a customer or supplier a user with the role *Customer portal* and choose their partner in *Portal for partner* (Users and roles). They see their invoices, orders and tickets, download each as PDF, pay an open invoice by link and open tickets. Suppliers see their purchase orders and confirm the delivery day. They see nothing else; the demo has the user `pelanggan`.
+- **Web shop**: items marked *In the web shop* are offered in the portal at their sales price. An order arrives as a submitted sales order, priced and taxed like any other.
+- **E-mail campaigns** go to partners who *accept newsletters*, optionally only customers or one city. Posting sends them, at most 5,000 at a time. Each mail ends with a link that takes the partner off the list.
+- **Surveys** have rating, choice and text questions. Saving gives a link anyone can answer without signing in; *Survey results* shows the answers per question.
+- **WhatsApp**: make a connection with the code `whatsapp`, the address `https://graph.facebook.com/v21.0/` and the access token as *Bearer*, and set the parameter `crm.whatsapp-phone-id` to the id of the sending number. The function *Send a WhatsApp message* then works in workflows and over the API. WhatsApp only delivers free text within 24 hours of the customer's last message.
+- **Documents** keep contracts, certificates and procedures with folder, tags, partner and expiry; the files are attachments of the record, the newest first.
+- **Knowledge base** (Administration): articles with simple marks (`#` heading, `-` list, `**bold**`). Published articles can be searched by staff; those for customers are meant for the portal.
+
 ## Dashboards and reports
 
 - Dashboards can be exported to **PDF** or **Excel** for the period shown. The small table icon on a chart shows its figures.

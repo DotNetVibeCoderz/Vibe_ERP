@@ -15,7 +15,7 @@ namespace BagusErp.Finance;
 
 public sealed class FinanceModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("finance", "Finance", "0.7.0") { Icon = "AccountBalance", Order = 10 };
+    public ModuleManifest Manifest { get; } = new("finance", "Finance", "0.8.0") { Icon = "AccountBalance", Order = 10 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {

@@ -78,9 +78,9 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Projects, tasks, timesheets, tickets | ✅ | ✅ | ✅ |  |
 | Service level agreements, warranty claims | ✅ | ✅ | ✅ | Calendar hours, not working hours |
 | Staff planning, appointments, field service | ✅ | 🔶 | ✅ | |
-| Customer and supplier portal | ✅ | ✅ | ⬜ | 0.8 |
-| Website, shop, blog, forum, e-learning, live chat | ✅ | 🔶 | ⬜ | 0.8: shop and portal. A site builder is not planned; connect one through the API |
-| E-mail, SMS, social and event marketing, surveys | ✅ | 🔶 | ⬜ | 0.8: campaigns and surveys |
+| Customer and supplier portal | ✅ | ✅ | ✅ | Invoices, orders, payment links, tickets; suppliers confirm orders |
+| Website, shop, blog, forum, e-learning, live chat | ✅ | 🔶 | 🔶 | A shop in the portal for customers who sign in. No site builder, blog or forum; connect one through the API |
+| E-mail, SMS, social and event marketing, surveys | ✅ | 🔶 | 🔶 | E-mail campaigns with unsubscribe links and surveys; no SMS or events |
 ## Platform
 
 | Feature | Odoo | ERPNext | Bagus ERP | Plan or note |
@@ -90,8 +90,8 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Saved views, calendar, print designer | ✅ | ✅ | ✅ | |
 | User-built workflow automation | ✅ | ✅ | ✅ | Canvas with branches, loops, waiting, tasks for people, web services and incoming webhooks; see [Workflows](workflows.md) |
 | Attachments and comments | ✅ | ✅ | ✅ |  |
-| Document management, knowledge base, spreadsheets | ✅ | 🔶 | ⬜ | 0.8 |
-| Team chat, telephone, WhatsApp | ✅ | 🔶 | ⬜ | 0.8: WhatsApp and chat through connectors |
+| Document management, knowledge base, spreadsheets | ✅ | 🔶 | 🔶 | Documents with versions and expiry, articles for staff and customers; no spreadsheets |
+| Team chat, telephone, WhatsApp | ✅ | 🔶 | 🔶 | WhatsApp messages through the Cloud API; no chat or telephone |
 | AI assistant | ✅ | ? | ✅ |  |
 | IoT | ✅ | ? | ✅ | HTTP and MQTT |
 | 3D warehouse | ? | ? | ✅ |  |

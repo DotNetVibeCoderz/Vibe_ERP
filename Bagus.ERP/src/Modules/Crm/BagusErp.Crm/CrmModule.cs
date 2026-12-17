@@ -74,7 +74,7 @@ public sealed record MoveRequest(LeadStage Stage);
 
 public sealed class CrmModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("crm", "CRM and projects", "0.7.0") { Icon = "Groups", Order = 70 };
+    public ModuleManifest Manifest { get; } = new("crm", "CRM and projects", "0.8.0") { Icon = "Groups", Order = 70 };
 
     /// <summary>Bills hours at the project rate. The invoice type belongs to Sales, so it is created through the type registry.</summary>
     private static async Task<Document> BillAsync(IServiceProvider sp, Document doc, CancellationToken ct)
@@ -93,6 +93,9 @@ public sealed class CrmModule : IErpModule
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
+        s.AddFunction<WhatsAppFunction>();
+        s.AddSingleton<Unsubscribe>().AddSingleton<MarketingPages>().AddDocumentHandler<Campaign, CampaignHandler>().AddRecordRule<Survey, SurveyRule>().AddScoped<SurveyQueries>();
+        s.AddReport<SurveyQueries>("survey-results", "Survey results", "crm.reports.read", (r, f, t, c) => r.ResultsAsync(f, t, c));
         s.AddRecordRule<Ticket, TicketRule>().AddRecordRule<Appointment, AppointmentRule>().AddDocumentHandler<ServiceVisit, ServiceVisitHandler>().AddScoped<ServiceQueries>();
         s.AddReport<ServiceQueries>("service-levels", "Service levels reached", "crm.reports.read", (r, f, t, c) => r.LevelsAsync(f, t, c));
         s.AddReport<ServiceQueries>("staff-load", "Planned hours per person", "crm.reports.read", (r, f, _, c) => r.LoadAsync(f, c));
@@ -107,8 +110,14 @@ public sealed class CrmModule : IErpModule
         m.Entity<ProjectTask>().HasIndex(t => t.ProjectId);
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder r) =>
+    public void MapEndpoints(IEndpointRouteBuilder r)
+    {
         r.MapPost("/leads/{id:guid}/move", async (CrmService s, Guid id, MoveRequest body, CancellationToken ct) => { await s.MoveAsync(id, body.Stage, ct); return Results.NoContent(); }).WithTags("Leads and opportunities").WithSummary("Move a lead to another stage");
+        // Public: people outside answer surveys and leave the newsletter. The token is the key.
+        r.MapGet("/survey/{token}", (MarketingPages p, string token, CancellationToken ct) => p.SurveyPageAsync(token, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
+        r.MapPost("/survey/{token}", (MarketingPages p, string token, HttpRequest request, CancellationToken ct) => p.SurveyAnswerAsync(token, request, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
+        r.MapGet("/unsubscribe/{token}", (MarketingPages p, string token, CancellationToken ct) => p.UnsubscribeAsync(token, ct)).AllowAnonymous().RequireRateLimiting("login").ExcludeFromDescription();
+    }
 
     public void ContributeUi(IUiRegistry ui)
     {

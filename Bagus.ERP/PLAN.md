@@ -113,9 +113,9 @@ Yang ada di Odoo atau ERPNext dan belum ada di sini, dari [perbandingan](docs/id
 
 ### 0.8 Outside the company · Ke luar perusahaan
 
-- ⬜ Customer and supplier portal, web shop · Portal pelanggan dan pemasok, toko daring
-- ⬜ Campaigns by e-mail, surveys, WhatsApp connector · Kampanye email, survei, konektor WhatsApp
-- ⬜ Document management, knowledge base · Manajemen dokumen, basis pengetahuan
+- ✅ Customer and supplier portal, web shop · Portal pelanggan dan pemasok, toko daring
+- ✅ Campaigns by e-mail, surveys, WhatsApp connector · Kampanye email, survei, konektor WhatsApp
+- ✅ Document management, knowledge base · Manajemen dokumen, basis pengetahuan
 
 Not planned · Tidak direncanakan: website builder, blog, forum, e-learning, telephone exchange, spreadsheet editor. Connect existing products through the API · Hubungkan produk yang ada lewat API.
 

@@ -78,9 +78,9 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Proyek, tugas, timesheet, tiket | ✅ | ✅ | ✅ |  |
 | Perjanjian tingkat layanan, klaim garansi | ✅ | ✅ | ✅ | Jam kalender, bukan jam kerja |
 | Perencanaan staf, janji temu, layanan lapangan | ✅ | 🔶 | ✅ | |
-| Portal pelanggan dan pemasok | ✅ | ✅ | ⬜ | 0.8 |
-| Situs web, toko, blog, forum, e-learning, live chat | ✅ | 🔶 | ⬜ | 0.8: toko dan portal. Pembuat situs tidak direncanakan; hubungkan lewat API |
-| Pemasaran email, SMS, sosial, acara, survei | ✅ | 🔶 | ⬜ | 0.8: kampanye dan survei |
+| Portal pelanggan dan pemasok | ✅ | ✅ | ✅ | Faktur, pesanan, tautan bayar, tiket; pemasok mengonfirmasi pesanan |
+| Situs web, toko, blog, forum, e-learning, live chat | ✅ | 🔶 | 🔶 | Toko di portal untuk pelanggan yang masuk. Tanpa pembuat situs, blog, atau forum; hubungkan lewat API |
+| Pemasaran email, SMS, sosial, acara, survei | ✅ | 🔶 | 🔶 | Kampanye email dengan tautan berhenti berlangganan, dan survei; tanpa SMS atau acara |
 ## Platform
 
 | Fitur | Odoo | ERPNext | Bagus ERP | Rencana atau catatan |
@@ -90,8 +90,8 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Tampilan tersimpan, kalender, perancang cetak | ✅ | ✅ | ✅ | |
 | Otomasi alur kerja buatan pengguna | ✅ | ✅ | ✅ | Kanvas dengan cabang, perulangan, penantian, tugas orang, layanan web, dan webhook masuk; lihat [Alur kerja](workflows.md) |
 | Lampiran dan komentar | ✅ | ✅ | ✅ |  |
-| Manajemen dokumen, basis pengetahuan, spreadsheet | ✅ | 🔶 | ⬜ | 0.8 |
-| Obrolan tim, telepon, WhatsApp | ✅ | 🔶 | ⬜ | 0.8: WhatsApp dan obrolan lewat konektor |
+| Manajemen dokumen, basis pengetahuan, spreadsheet | ✅ | 🔶 | 🔶 | Dokumen dengan versi dan masa berlaku, artikel untuk staf dan pelanggan; tanpa spreadsheet |
+| Obrolan tim, telepon, WhatsApp | ✅ | 🔶 | 🔶 | Pesan WhatsApp lewat Cloud API; tanpa obrolan atau telepon |
 | Asisten AI | ✅ | ? | ✅ |  |
 | IoT | ✅ | ? | ✅ | HTTP dan MQTT |
 | Gudang 3D | ? | ? | ✅ |  |

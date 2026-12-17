@@ -2,6 +2,21 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com), versions follow [Semantic Versioning](https://semver.org).
 
+## [0.8.0] - 2026-12-17
+
+### Added
+- Portal for customers and suppliers: invoices, orders and tickets of their own, documents as PDF, payment links, a web shop that makes sales orders, confirmation of purchase orders.
+- E-mail campaigns to partners who accept newsletters, with a signed unsubscribe link; surveys with a public link and their results.
+- A function that sends WhatsApp messages through the WhatsApp Business Cloud API.
+- Stored documents and a knowledge base.
+- The Java client is on Maven Central as `com.gravicode:bagus-erp` (0.6.0 onwards).
+
+### Upgrade
+- Migrations run at start. New columns: `Partner.Newsletter` (off for everyone), `Item.InShop`, `User.PartnerId`, `PurchaseOrder.SupplierConfirmedOn`.
+- A role *Customer portal* is added to new databases; in an existing one, make a role with the permission `portal.use`.
+- New built-in types: `articles`, `documents`, `campaigns`, `surveys`, `survey-responses`. A custom entity with one of these keys must be renamed before upgrading.
+- Set `App:BaseUrl` so links in campaign mails and surveys point to the server.
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

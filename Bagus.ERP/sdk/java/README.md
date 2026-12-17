@@ -1,6 +1,10 @@
 # Bagus ERP client for Java
 
-No dependencies, Java 17 or later.
+No dependencies, Java 17 or later. On Maven Central:
+
+```xml
+<dependency><groupId>com.gravicode</groupId><artifactId>bagus-erp</artifactId><version>0.8.0</version></dependency>
+```
 
 ```java
 BagusClient erp = BagusClient.withClient("https://erp.example.com", id, secret);

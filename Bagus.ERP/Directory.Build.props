@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <InvariantGlobalization>false</InvariantGlobalization>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <Authors>Gravicode Studios</Authors>
     <Company>Gravicode Studios</Company>
     <Copyright>Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil</Copyright>

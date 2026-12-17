@@ -147,6 +147,8 @@
     private async Task BuildMenuAsync(IServiceProvider sp)
     {
         var groups = new List<Group> { new("Overview", "Dashboard", 0, [.. (await sp.GetRequiredService<DashboardService>().ListAsync()).Select(d => new MenuItem("core", d.Title, "/dashboards/" + d.Key, "")), new("core", "Approvals", "/approvals", ""), new("core", "Tasks", "/tasks", ""), new("core", "Reports", "/reports", "")]) };
+        // Customers and suppliers in the portal see the portal and nothing of the inside.
+        if (Ui.Can(BagusErp.Composition.PortalService.Use)) groups[0] = groups[0] with { Items = Ui.Outside ? new List<MenuItem> { new("core", "Portal", "/portal", "") } : [.. groups[0].Items, new("core", "Portal", "/portal", "")] };
         foreach (var m in Modules.Modules.Select(m => m.Manifest).Append(new("platform", "Administration", "") { Icon = "Settings", Order = 200 }))
         {
             var items = Registry.Menu.Where(i => i.Module == m.Id && (i.Permission is null || Ui.Can(i.Permission))).OrderBy(i => i.Order).ToList();

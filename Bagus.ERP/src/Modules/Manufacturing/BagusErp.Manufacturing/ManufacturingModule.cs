@@ -12,7 +12,7 @@ namespace BagusErp.Manufacturing;
 
 public sealed class ManufacturingModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("manufacturing", "Manufacturing", "0.7.0", "finance", "inventory", "sales", "purchasing") { Icon = "Factory", Order = 50 };
+    public ModuleManifest Manifest { get; } = new("manufacturing", "Manufacturing", "0.8.0", "finance", "inventory", "sales", "purchasing") { Icon = "Factory", Order = 50 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
