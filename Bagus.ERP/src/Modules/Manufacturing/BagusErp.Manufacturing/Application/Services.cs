@@ -59,7 +59,7 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
     }
 }
 
-public sealed class InspectionHandler : DocumentHandler<Inspection>
+public sealed class InspectionHandler(IServiceProvider sp) : DocumentHandler<Inspection>
 {
     protected override Task BeforeSaveAsync(Inspection i, CancellationToken ct)
     {
@@ -67,6 +67,11 @@ public sealed class InspectionHandler : DocumentHandler<Inspection>
         i.Result = i.Defects <= i.Allowed ? InspectionResult.Pass : InspectionResult.Fail;
         return Task.CompletedTask;
     }
+
+    /// <summary>A failed inspection opens a non-conformance to find the cause.</summary>
+    protected override Task PostAsync(Inspection i, CancellationToken ct) => i.Result == InspectionResult.Fail
+        ? sp.GetRequiredService<DocumentService>().InsertAsync(new NonConformance { Date = i.Date, InspectionId = i.Id, Qty = i.Defects, Description = $"{i.DocNo}: {i.Defects} of {i.SampleSize} defective, {i.Allowed} allowed." }, ct)
+        : Task.CompletedTask;
 }
 
 public sealed class BomRule(ErpDbContext db) : IRecordRule
