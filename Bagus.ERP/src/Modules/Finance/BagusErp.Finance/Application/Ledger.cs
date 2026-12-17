@@ -19,18 +19,23 @@ public sealed class Ledger(ErpDbContext db, ErpContext ctx, NumberingService num
         var accounts = (await db.Set<Account>().AsNoTracking().Where(a => a.Active && a.SystemKey != null && keys.Contains(a.SystemKey)).ToListAsync(ct)).GroupBy(a => a.SystemKey!).ToDictionary(g => g.Key, g => g.First().Id);
         Guid Resolve(string key) => accounts.TryGetValue(key, out var id) ? id : throw new BusinessRuleException($"No account has the posting key '{key}'. Set it in the chart of accounts.");
 
-        var lines = r.Lines.GroupBy(l => (Account: l.AccountId ?? Resolve(l.AccountKey), l.PartnerId, l.Description))
-            .Select(g => (g.Key.Account, g.Key.PartnerId, g.Key.Description, Amount: Money.RoundFor(g.Sum(x => x.Amount), currency))).Where(l => l.Amount != 0).ToList();
+        var resolved = r.Lines.Select(l => (Line: l, Account: l.AccountId ?? Resolve(l.AccountKey))).ToList();
+        var ids = resolved.Select(x => x.Account).Distinct().ToArray();
+        var info = await db.Set<Account>().AsNoTracking().Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id, ct);
+        bool Result(Guid account) => info.TryGetValue(account, out var a) && a.Type is AccountType.Revenue or AccountType.Expense;
+        var lines = resolved.GroupBy(x => (x.Account, x.Line.PartnerId, x.Line.Description, CostCenter: x.Line.CostCenterId ?? (Result(x.Account) ? r.CostCenterId : null)))
+            .Select(g => (g.Key.Account, g.Key.PartnerId, g.Key.Description, g.Key.CostCenter, Amount: Money.RoundFor(g.Sum(x => x.Line.Amount), currency))).Where(l => l.Amount != 0).ToList();
+        if (lines.Where(l => l.CostCenter is null && info.GetValueOrDefault(l.Account)?.RequireCostCenter == true).Select(l => (Guid?)l.Account).FirstOrDefault() is { } bare) throw new BusinessRuleException($"Account {info[bare].Code} needs a cost center. Choose one on {r.SourceNo}.");
         if (lines.Count == 0) return;
         var difference = lines.Sum(l => l.Amount);
         if (difference != 0)
         {
             // Converting each line separately can leave a few units of rounding; anything larger is a bug in the caller.
             if (Math.Abs(difference) > r.Lines.Count * (Money.Decimals(currency) == 0 ? 1m : 0.01m)) throw new BusinessRuleException($"The journal for {r.SourceNo} does not balance ({difference:N2}).");
-            lines.Add((Resolve(AccountKeys.FxGainLoss), null, "Rounding", -difference));
+            lines.Add((Resolve(AccountKeys.FxGainLoss), null, "Rounding", null, -difference));
         }
         await AddAsync(r.Date, r.Description, r.SourceType, r.SourceId, r.SourceNo, null, Book.All,
-            lines.Select(l => new JournalLine { AccountId = l.Account, PartnerId = l.PartnerId, Description = l.Description, Debit = Math.Max(l.Amount, 0), Credit = Math.Max(-l.Amount, 0) }), ct);
+            lines.Select(l => new JournalLine { AccountId = l.Account, PartnerId = l.PartnerId, Description = l.Description, CostCenterId = l.CostCenter, Debit = Math.Max(l.Amount, 0), Credit = Math.Max(-l.Amount, 0) }), ct);
     }
 
     public async Task ReverseAsync(string sourceType, Guid sourceId, DateOnly date, CancellationToken ct = default)
@@ -49,7 +54,7 @@ public sealed class Ledger(ErpDbContext db, ErpContext ctx, NumberingService num
         if (date < j.Date) date = j.Date;
         await CheckPeriodAsync(date, ct);
         await AddAsync(date, $"Reversal of {j.DocNo}", j.SourceType, j.SourceId, j.SourceNo ?? j.DocNo, j.Id, j.Book,
-            j.Lines.OrderBy(l => l.LineNo).Select(l => new JournalLine { AccountId = l.AccountId, PartnerId = l.PartnerId, Description = l.Description, Debit = l.Credit, Credit = l.Debit }), ct);
+            j.Lines.OrderBy(l => l.LineNo).Select(l => new JournalLine { AccountId = l.AccountId, PartnerId = l.PartnerId, Description = l.Description, CostCenterId = l.CostCenterId, Debit = l.Credit, Credit = l.Debit }), ct);
     }
 
     private async Task AddAsync(DateOnly date, string description, string? type, Guid? id, string? no, Guid? reversalOf, Book book, IEnumerable<JournalLine> lines, CancellationToken ct)

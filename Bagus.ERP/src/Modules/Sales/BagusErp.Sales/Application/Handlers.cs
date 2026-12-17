@@ -102,7 +102,7 @@ public sealed class DeliveryHandler(ErpDbContext db, IItemCatalog items, ITaxCal
         await stock.PrepareAsync(goods.Select(l => (l.ItemId!.Value, doc.WarehouseId!.Value)), ct);
         foreach (var l in goods)
             cost += await stock.IssueAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, l.ItemId!.Value, doc.WarehouseId!.Value, l.Qty, l.BatchNo, l.Serials), ct);
-        await ledger.PostAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, $"Delivery {doc.DocNo}", [new(AccountKeys.Cogs, cost), new(AccountKeys.Inventory, -cost)]), ct);
+        await ledger.PostAsync(new("deliveries", doc.Id, doc.DocNo, doc.Date, $"Delivery {doc.DocNo}", [new(AccountKeys.Cogs, cost), new(AccountKeys.Inventory, -cost)], doc.CostCenterId), ct);
     }
 
     protected override async Task CancelAsync(Delivery doc, CancellationToken ct)
@@ -139,7 +139,7 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
         var rate = doc.ExchangeRate;
         var lines = new List<PostingLine> { new(AccountKeys.Receivable, doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatOut, -doc.VatTotal * rate), new(AccountKeys.LuxuryTaxPayable, -doc.LuxuryTotal * rate) };
         lines.AddRange(doc.Lines.Select(l => new PostingLine(l.ItemId is { } id && found[id].IsStock ? AccountKeys.Sales : AccountKeys.ServiceRevenue, -l.LineTotal * rate)));
-        await ledger.PostAsync(new("sales-invoices", doc.Id, doc.DocNo, doc.Date, $"Sales invoice {doc.DocNo}", lines), ct);
+        await ledger.PostAsync(new("sales-invoices", doc.Id, doc.DocNo, doc.Date, $"Sales invoice {doc.DocNo}", lines, doc.CostCenterId), ct);
         await subledger.OpenAsync(new(OpenItemKind.Receivable, doc.PartnerId, "sales-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total), ct);
     }
 

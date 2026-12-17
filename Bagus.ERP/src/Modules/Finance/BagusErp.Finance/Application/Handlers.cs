@@ -24,7 +24,9 @@ public sealed class JournalHandler(ErpDbContext db, Ledger ledger) : DocumentHan
         if (difference != 0) throw new ValidationException($"Debit and credit differ by {difference:N2}.");
         if (j.ReverseOn <= j.Date) throw new ValidationException("The reversal must be after the journal.");
         var ids = j.Lines.Select(l => l.AccountId).Distinct().ToArray();
-        if (await db.Set<Account>().CountAsync(a => ids.Contains(a.Id) && a.Active, ct) != ids.Length) throw new ValidationException("An account is missing or inactive.");
+        var accounts = await db.Set<Account>().AsNoTracking().Where(a => ids.Contains(a.Id) && a.Active).ToDictionaryAsync(a => a.Id, ct);
+        if (accounts.Count != ids.Length) throw new ValidationException("An account is missing or inactive.");
+        if (j.Lines.Find(l => l.CostCenterId is null && accounts[l.AccountId].RequireCostCenter) is { } bare) throw new ValidationException($"Line {bare.LineNo}: account {accounts[bare.AccountId].Code} needs a cost center.");
     }
 
     protected override async Task PostAsync(JournalEntry j, CancellationToken ct)

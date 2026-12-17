@@ -17,6 +17,15 @@ public sealed class Account : MasterEntity
     [Field("Cash flow class", Order = 3)] public CashFlowClass CashFlow { get; set; }
     /// <summary>Logical account this one serves, see <see cref="AccountKeys"/>.</summary>
     [Field("Posting key", Order = 4, List = true), MaxLength(64)] public string? SystemKey { get; set; }
+    /// <summary>Refuses postings to this account without a cost center.</summary>
+    [Field("Needs a cost center", Order = 5)] public bool RequireCostCenter { get; set; }
+}
+
+/// <summary>A part of the company that answers for its own revenue and costs, such as a branch, a department or a product line.</summary>
+[ErpType("cost-centers", "Cost centers", Icon = "AccountTree")]
+public sealed class CostCenter : MasterEntity
+{
+    [Field("Part of", Order = 1, List = true, Ref = "cost-centers")] public Guid? ParentId { get; set; }
 }
 
 /// <summary>Which ledger a journal belongs to. "All" journals count in every book; consolidation journals only in consolidated reports.</summary>
@@ -44,6 +53,7 @@ public sealed class JournalLine : DocumentLine
     [Field("Partner", Order = 3, Ref = "partners")] public Guid? PartnerId { get; set; }
     [Field("Debit", Order = 4)] public decimal Debit { get; set; }
     [Field("Credit", Order = 5)] public decimal Credit { get; set; }
+    [Field("Cost center", Order = 6, Ref = "cost-centers")] public Guid? CostCenterId { get; set; }
 }
 
 public sealed class FiscalPeriod : TenantEntity, ICompanyOwned
@@ -159,6 +169,8 @@ public sealed class Budget : MasterEntity, ICompanyOwned
     [Field("Account", Order = 1, List = true, Required = true, Ref = "accounts")] public Guid AccountId { get; set; }
     [Field("Year", Order = 2, List = true)] public int Year { get; set; } = DateTime.UtcNow.Year;
     [Field("Annual amount", Order = 3, List = true)] public decimal Amount { get; set; }
+    /// <summary>Without one, the budget is for the whole company.</summary>
+    [Field("Cost center", Order = 4, List = true, Ref = "cost-centers")] public Guid? CostCenterId { get; set; }
 }
 
 [ErpType("bank-statements", "Bank statements", Prefix = "BST", Icon = "AccountBalance")]

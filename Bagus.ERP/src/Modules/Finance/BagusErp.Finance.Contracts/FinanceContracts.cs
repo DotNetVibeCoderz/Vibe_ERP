@@ -13,9 +13,11 @@ public static class AccountKeys
 }
 
 /// <summary>One journal line in base currency. Positive is debit, negative is credit.</summary>
-public sealed record PostingLine(string AccountKey, decimal Amount, string? Description = null, Guid? PartnerId = null, Guid? AccountId = null);
+/// <param name="CostCenterId">For revenue and expense; without it the cost center of the request is used.</param>
+public sealed record PostingLine(string AccountKey, decimal Amount, string? Description = null, Guid? PartnerId = null, Guid? AccountId = null, Guid? CostCenterId = null);
 
-public sealed record PostingRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, string Description, IReadOnlyList<PostingLine> Lines);
+/// <param name="CostCenterId">Given to every revenue and expense line that has none of its own.</param>
+public sealed record PostingRequest(string SourceType, Guid SourceId, string SourceNo, DateOnly Date, string Description, IReadOnlyList<PostingLine> Lines, Guid? CostCenterId = null);
 
 /// <summary>Posting engine. Must be called inside the document's transaction.</summary>
 public interface ILedger

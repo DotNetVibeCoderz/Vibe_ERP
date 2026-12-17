@@ -54,7 +54,7 @@ public sealed class SalesReturnHandler(ErpDbContext db, IItemCatalog items, ITax
             source.ReturnedQty += l.Qty;
             if (source.ReturnedQty > source.Qty) throw new BusinessRuleException($"Line {l.LineNo}: {source.ReturnedQty:0.####} is more than the {source.Qty:0.####} on {d.DocNo}.");
         }
-        await ledger.PostAsync(new("sales-returns", doc.Id, doc.DocNo, doc.Date, $"Sales return {doc.DocNo}", [new(AccountKeys.Inventory, cost), new(AccountKeys.Cogs, -cost)]), ct);
+        await ledger.PostAsync(new("sales-returns", doc.Id, doc.DocNo, doc.Date, $"Sales return {doc.DocNo}", [new(AccountKeys.Inventory, cost), new(AccountKeys.Cogs, -cost)], doc.CostCenterId), ct);
     }
 
     protected override async Task CancelAsync(SalesReturn doc, CancellationToken ct)
@@ -108,7 +108,7 @@ public sealed class CreditNoteHandler(ErpDbContext db, IItemCatalog items, ITaxC
             new(AccountKeys.Receivable, -doc.Applied * rate, null, doc.PartnerId), new(AccountKeys.Payable, -refund * rate, null, doc.PartnerId), new(AccountKeys.VatOut, doc.VatTotal * rate), new(AccountKeys.LuxuryTaxPayable, doc.LuxuryTotal * rate)
         };
         lines.AddRange(doc.Lines.Select(l => new PostingLine(l.ItemId is { } id && !found[id].IsStock ? AccountKeys.ServiceRevenue : AccountKeys.Sales, l.LineTotal * rate)));
-        await ledger.PostAsync(new("credit-notes", doc.Id, doc.DocNo, doc.Date, $"Credit note {doc.DocNo}", lines), ct);
+        await ledger.PostAsync(new("credit-notes", doc.Id, doc.DocNo, doc.Date, $"Credit note {doc.DocNo}", lines, doc.CostCenterId), ct);
         if (refund > 0) await subledger.OpenAsync(new(OpenItemKind.Payable, doc.PartnerId, "credit-notes", doc.Id, doc.DocNo, doc.Date, doc.Date, doc.Currency, rate, refund), ct);
     }
 

@@ -39,6 +39,7 @@ public sealed class FinanceModule : IErpModule
         s.AddReport<FinanceReports>("ar-aging", "Receivables aging", read, (r, _, t, c) => r.AgingTableAsync(OpenItemKind.Receivable, t, c));
         s.AddReport<FinanceReports>("ap-aging", "Payables aging", read, (r, _, t, c) => r.AgingTableAsync(OpenItemKind.Payable, t, c));
         s.AddReport<FinanceReports>("fiscal-reconciliation", "Fiscal reconciliation", read, (r, f, t, c) => r.FiscalReconciliationAsync(f, t, c));
+        s.AddReport<FinanceReports>("profit-loss-by-cost-center", "Profit and loss by cost center", read, (r, f, t, c) => r.ProfitLossByCostCenterAsync(f, t, c));
         s.AddReport<FinanceReports>("budget-vs-actual", "Budget against actual", read, (r, f, t, c) => r.BudgetAsync(f, t, c));
         s.AddDashboard<FinanceReports>("finance", "Finance", read, 20, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }

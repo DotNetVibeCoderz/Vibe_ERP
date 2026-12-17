@@ -35,7 +35,7 @@ public static class TradeSupport
         var target = new T
         {
             PartnerId = source.PartnerId, Currency = source.Currency, ExchangeRate = source.ExchangeRate, WarehouseId = source.WarehouseId,
-            BranchId = source.BranchId, Reference = source.DocNo
+            BranchId = source.BranchId, Reference = source.DocNo, CostCenterId = source.CostCenterId
         };
         foreach (var l in source.Lines.OrderBy(l => l.LineNo))
         {

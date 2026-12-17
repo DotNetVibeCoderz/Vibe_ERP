@@ -12,6 +12,8 @@ public sealed class Employee : MasterEntity, ICompanyOwned
     public const string Sensitive = "hr.salary.read";
     public Guid CompanyId { get; set; }
     [Field("Department", Order = 1, List = true, Ref = "departments")] public Guid? DepartmentId { get; set; }
+    /// <summary>Salary and employer contributions are costs of this part of the company.</summary>
+    [Field("Cost center", Order = 8, Ref = "cost-centers")] public Guid? CostCenterId { get; set; }
     [Field("Position", Order = 2, List = true)] public string? Position { get; set; }
     [Field("Joined on", Order = 3, List = true)] public DateOnly JoinedOn { get; set; } = ErpClock.DefaultToday;
     [Field("Left on", Order = 4)] public DateOnly? LeftOn { get; set; }

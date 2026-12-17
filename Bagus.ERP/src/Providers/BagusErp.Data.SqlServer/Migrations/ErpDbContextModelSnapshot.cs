@@ -518,6 +518,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<bool>("RequireCostCenter")
+                        .HasColumnType("bit");
+
                     b.Property<string>("SystemKey")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -676,6 +679,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasColumnType("binary(16)");
 
+                    b.Property<byte[]>("CostCenterId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -716,6 +722,61 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("budgets", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Finance.Domain.CostCenter", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<byte[]>("ParentId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("cost_centers", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Finance.Domain.FiscalPeriod", b =>
@@ -1669,6 +1730,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -5196,6 +5260,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasColumnType("binary(16)");
 
+                    b.Property<byte[]>("CostCenterId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -5323,6 +5390,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -5557,6 +5627,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasColumnType("binary(16)");
 
+                    b.Property<byte[]>("CostCenterId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -5684,6 +5757,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -5907,6 +5983,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasColumnType("binary(16)");
 
+                    b.Property<byte[]>("CostCenterId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -6034,6 +6113,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -6268,6 +6350,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasColumnType("binary(16)");
 
+                    b.Property<byte[]>("CostCenterId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -6398,6 +6483,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -6589,6 +6677,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasColumnType("binary(16)");
 
+                    b.Property<byte[]>("CostCenterId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -6718,6 +6809,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -6850,6 +6944,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -7046,6 +7143,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -7312,6 +7412,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                             b1.Property<byte[]>("AccountId")
                                 .IsRequired()
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<byte[]>("CostCenterId")
                                 .HasColumnType("binary(16)");
 
                             b1.Property<decimal>("Credit")

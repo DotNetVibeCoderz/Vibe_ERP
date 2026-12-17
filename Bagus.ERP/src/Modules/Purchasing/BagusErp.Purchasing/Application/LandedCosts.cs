@@ -48,7 +48,7 @@ public sealed class LandedCostHandler(ErpDbContext db, IItemCatalog items, IStoc
         var lines = doc.Lines.Select(l => new PostingLine(l.AccountId is null ? AccountKeys.Expense : "", -l.Amount, l.Description, null, l.AccountId)).ToList();
         lines.Add(new(AccountKeys.Inventory, doc.ToStock));
         lines.Add(new(AccountKeys.Cogs, doc.Total - doc.ToStock));
-        await ledger.PostAsync(new(Type, doc.Id, doc.DocNo, doc.Date, $"Landed cost {doc.DocNo} for {receipt.DocNo}", lines), ct);
+        await ledger.PostAsync(new(Type, doc.Id, doc.DocNo, doc.Date, $"Landed cost {doc.DocNo} for {receipt.DocNo}", lines, receipt.CostCenterId), ct);
     }
 
     protected override async Task CancelAsync(LandedCost doc, CancellationToken ct)

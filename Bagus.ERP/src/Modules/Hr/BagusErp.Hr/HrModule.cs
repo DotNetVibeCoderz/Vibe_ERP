@@ -99,11 +99,18 @@ public sealed class PayrollHandler(ErpDbContext db, ILedger ledger, IPayrollCalc
 
     protected override Task ValidateAsync(PayrollRun run, CancellationToken ct) => run.Lines.Count == 0 ? throw new ValidationException("There are no active employees in this month.") : Task.CompletedTask;
 
-    protected override Task PostAsync(PayrollRun run, CancellationToken ct)
+    protected override async Task PostAsync(PayrollRun run, CancellationToken ct)
     {
         decimal employee = run.Lines.Sum(l => l.EmployeeBpjs), employer = run.Lines.Sum(l => l.EmployerBpjs);
-        return ledger.PostAsync(new("payrolls", run.Id, run.DocNo, new DateOnly(run.Year, run.Month, 1).AddMonths(1).AddDays(-1), $"Payroll {run.Year}-{run.Month:00}",
-            [new(AccountKeys.SalaryExpense, run.Gross), new(AccountKeys.BpjsExpense, employer), new(AccountKeys.BpjsPayable, -(employee + employer)), new(AccountKeys.Pph21Payable, -run.Tax), new(AccountKeys.SalaryPayable, -run.Net)]), ct);
+        var ids = run.Lines.Select(l => l.EmployeeId).Distinct().ToArray();
+        var centers = await db.Set<Employee>().AsNoTracking().Where(e => ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.CostCenterId, ct);
+        // The costs per cost center of the employees; the debts are one amount each.
+        var lines = run.Lines.GroupBy(l => centers.GetValueOrDefault(l.EmployeeId)).SelectMany(g => new PostingLine[]
+        {
+            new(AccountKeys.SalaryExpense, g.Sum(l => l.BaseSalary + l.Allowance + l.Overtime - l.Deduction), CostCenterId: g.Key), new(AccountKeys.BpjsExpense, g.Sum(l => l.EmployerBpjs), CostCenterId: g.Key)
+        }).ToList();
+        lines.AddRange([new(AccountKeys.BpjsPayable, -(employee + employer)), new(AccountKeys.Pph21Payable, -run.Tax), new(AccountKeys.SalaryPayable, -run.Net)]);
+        await ledger.PostAsync(new("payrolls", run.Id, run.DocNo, new DateOnly(run.Year, run.Month, 1).AddMonths(1).AddDays(-1), $"Payroll {run.Year}-{run.Month:00}", lines), ct);
     }
 
     protected override Task CancelAsync(PayrollRun run, CancellationToken ct) => ledger.ReverseAsync("payrolls", run.Id, db.Today, ct);

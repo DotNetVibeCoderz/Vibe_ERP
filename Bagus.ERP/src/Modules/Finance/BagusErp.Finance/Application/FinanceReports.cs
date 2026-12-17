@@ -235,18 +235,46 @@ public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQu
         return new("", Cols("Code", "Account", "#Commercial", "#Correction", "#Fiscal"), rows);
     }
 
+    /// <summary>Revenue and expense per account and cost center, in the commercial book.</summary>
+    private async Task<List<(Guid Account, Guid? Center, decimal Net)>> ByCenterAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
+        [.. (await db.Set<JournalEntry>().AsNoTracking().Where(j => j.PostedAt != null && j.Date >= from && j.Date <= to && (j.Book == Book.All || j.Book == Book.Commercial))
+            .SelectMany(j => j.Lines).GroupBy(l => new { l.AccountId, l.CostCenterId }).Select(g => new { g.Key.AccountId, g.Key.CostCenterId, Net = g.Sum(x => x.Debit - x.Credit) }).ToListAsync(ct))
+            .Select(x => (x.AccountId, x.CostCenterId, x.Net))];
+
+    public async Task<TableModel> ProfitLossByCostCenterAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var accounts = (await AccountsAsync(ct)).Where(a => a.Type is AccountType.Revenue or AccountType.Expense).ToDictionary(a => a.Id);
+        var data = (await ByCenterAsync(from, to, ct)).Where(x => accounts.ContainsKey(x.Account) && x.Net != 0).ToList();
+        var centers = await db.Set<CostCenter>().AsNoTracking().OrderBy(c => c.Code).ToListAsync(ct);
+        var shown = centers.Where(c => data.Any(x => x.Center == c.Id)).Select(c => (Id: (Guid?)c.Id, c.Name)).ToList();
+        if (data.Any(x => x.Center is null)) shown.Add((null, "No cost center"));
+        decimal Value(Account a, Guid? center) => (a.Type == AccountType.Revenue ? -1 : 1) * data.Where(x => x.Account == a.Id && x.Center == center).Sum(x => x.Net);
+        var rows = new List<object?[]>();
+        foreach (var (type, label) in new[] { (AccountType.Revenue, "Total revenue"), (AccountType.Expense, "Total expense") })
+        {
+            var mine = accounts.Values.Where(a => a.Type == type && data.Any(x => x.Account == a.Id)).OrderBy(a => a.Code).ToList();
+            foreach (var a in mine) rows.Add([a.Code, a.Name, .. shown.Select(c => (object?)Value(a, c.Id)), shown.Sum(c => Value(a, c.Id))]);
+            rows.Add(["", label, .. shown.Select(c => (object?)mine.Sum(a => Value(a, c.Id))), mine.Sum(a => shown.Sum(c => Value(a, c.Id)))]);
+        }
+        decimal Profit(Guid? c) => accounts.Values.Sum(a => (a.Type == AccountType.Revenue ? 1 : -1) * Value(a, c));
+        rows.Add(["", "Net profit", .. shown.Select(c => (object?)Profit(c.Id)), shown.Sum(c => Profit(c.Id))]);
+        return new("", [.. Cols("Code", "Account"), .. shown.Select(c => new TableColumn(c.Name, c.Name, true)), new TableColumn("Total", "Total", true)], rows);
+    }
+
     public async Task<TableModel> BudgetAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
         var year = to.Year;
-        var b = await BalancesAsync(new DateOnly(year, 1, 1), to, ct: ct);
+        var data = await ByCenterAsync(new DateOnly(year, 1, 1), to, ct);
         var accounts = (await AccountsAsync(ct)).ToDictionary(a => a.Id);
-        var rows = (await db.Set<Budget>().AsNoTracking().Where(x => x.Year == year && x.Active).ToListAsync(ct)).OrderBy(x => accounts[x.AccountId].Code).Select(x =>
+        var centers = await db.Set<CostCenter>().AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+        var rows = (await db.Set<Budget>().AsNoTracking().Where(x => x.Year == year && x.Active).ToListAsync(ct)).OrderBy(x => accounts[x.AccountId].Code).ThenBy(x => x.CostCenterId is null).Select(x =>
         {
             var a = accounts[x.AccountId];
-            var actual = (a.Type == AccountType.Revenue ? -1 : 1) * (b.GetValueOrDefault(a.Id)?.Net ?? 0);
-            return new object?[] { a.Code, a.Name, x.Amount, actual, x.Amount - actual, x.Amount == 0 ? 0 : Money.Round(actual / x.Amount * 100, 1) };
+            // A budget for the whole company is measured against everything; one for a cost center against that cost center only.
+            var actual = (a.Type == AccountType.Revenue ? -1 : 1) * data.Where(d => d.Account == a.Id && (x.CostCenterId is null || d.Center == x.CostCenterId)).Sum(d => d.Net);
+            return new object?[] { a.Code, a.Name, x.CostCenterId is { } c ? centers.GetValueOrDefault(c) : null, x.Amount, actual, x.Amount - actual, x.Amount == 0 ? 0 : Money.Round(actual / x.Amount * 100, 1) };
         }).ToList();
-        return new("", Cols("Code", "Account", "#Budget", "#Actual", "#Remaining", "#Used %"), rows);
+        return new("", Cols("Code", "Account", "Cost center", "#Budget", "#Actual", "#Remaining", "#Used %"), rows);
     }
 
     public async Task<IReadOnlyList<AgingRow>> AgingAsync(OpenItemKind kind, DateOnly asOf, CancellationToken ct = default)

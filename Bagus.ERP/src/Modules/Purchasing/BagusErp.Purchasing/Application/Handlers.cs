@@ -89,7 +89,7 @@ public sealed class GoodsReceiptHandler(ErpDbContext db, IItemCatalog items, ITa
             lines.Add(new(isStock ? AccountKeys.Inventory : AccountKeys.Expense, value));
             lines.Add(new(AccountKeys.GoodsReceivedNotInvoiced, -value));
         }
-        await ledger.PostAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, $"Goods receipt {doc.DocNo}", lines), ct);
+        await ledger.PostAsync(new("goods-receipts", doc.Id, doc.DocNo, doc.Date, $"Goods receipt {doc.DocNo}", lines, doc.CostCenterId), ct);
     }
 
     protected override async Task CancelAsync(GoodsReceipt doc, CancellationToken ct)
@@ -153,7 +153,7 @@ public sealed class PurchaseInvoiceHandler(ErpDbContext db, IItemCatalog items, 
         var lines = new List<PostingLine> { new(AccountKeys.Payable, -doc.Total * rate, null, doc.PartnerId), new(AccountKeys.VatIn, doc.VatTotal * rate) };
         foreach (var l in doc.Lines) lines.AddRange(CostLines(l, receipt?.Lines.Find(x => x.Id == l.SourceLineId), receipt, rate));
         if (receipt is not null) await AdvanceAsync(doc, receipt, 1, ct);
-        await ledger.PostAsync(new("purchase-invoices", doc.Id, doc.DocNo, doc.Date, $"Purchase invoice {doc.DocNo}", lines), ct);
+        await ledger.PostAsync(new("purchase-invoices", doc.Id, doc.DocNo, doc.Date, $"Purchase invoice {doc.DocNo}", lines, doc.CostCenterId), ct);
         await subledger.OpenAsync(new(OpenItemKind.Payable, doc.PartnerId, "purchase-invoices", doc.Id, doc.DocNo, doc.Date, doc.DueDate ?? doc.Date, doc.Currency, rate, doc.Total), ct);
     }
 

@@ -102,6 +102,8 @@ public abstract class TradeDocument : Document
     [Field("Exchange rate", Order = 4), Precision(19, 8)] public decimal ExchangeRate { get; set; } = 1;
     [Field("Warehouse", Order = 5, Ref = "warehouses")] public Guid? WarehouseId { get; set; }
     [Field("Reference", Order = 6), MaxLength(128)] public string? Reference { get; set; }
+    /// <summary>Revenue and costs of the document count for this part of the company.</summary>
+    [Field("Cost center", Order = 8, Ref = "cost-centers")] public Guid? CostCenterId { get; set; }
     [Field("Subtotal", Order = 100, ReadOnly = true)] public decimal Subtotal { get; set; }
     [Field("Tax total", Order = 101, ReadOnly = true)] public decimal TaxTotal { get; set; }
     [Field("Total", Order = 102, List = true, ReadOnly = true)] public decimal Total { get; set; }

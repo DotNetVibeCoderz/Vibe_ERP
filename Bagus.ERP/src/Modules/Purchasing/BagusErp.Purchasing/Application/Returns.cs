@@ -55,7 +55,7 @@ public sealed class PurchaseReturnHandler(ErpDbContext db, IItemCatalog items, I
             lines.Add(new(AccountKeys.Inventory, -cost));
             lines.Add(new(AccountKeys.PriceVariance, cost - received));
         }
-        await ledger.PostAsync(new("purchase-returns", doc.Id, doc.DocNo, doc.Date, $"Purchase return {doc.DocNo}", lines), ct);
+        await ledger.PostAsync(new("purchase-returns", doc.Id, doc.DocNo, doc.Date, $"Purchase return {doc.DocNo}", lines, doc.CostCenterId), ct);
     }
 
     protected override async Task CancelAsync(PurchaseReturn doc, CancellationToken ct)
@@ -114,7 +114,7 @@ public sealed class DebitNoteHandler(ErpDbContext db, IItemCatalog items, ITaxCa
             if (invoiced is null && receipt is not null) lines.Add(new(AccountKeys.PriceVariance, -l.Cost * rate));
             else lines.AddRange(PurchaseInvoiceHandler.CostLines(l, receipt?.Lines.Find(x => x.Id == invoiced?.SourceLineId), receipt, rate).Select(x => x with { Amount = -x.Amount }));
         }
-        await ledger.PostAsync(new("debit-notes", doc.Id, doc.DocNo, doc.Date, $"Debit note {doc.DocNo}", lines), ct);
+        await ledger.PostAsync(new("debit-notes", doc.Id, doc.DocNo, doc.Date, $"Debit note {doc.DocNo}", lines, doc.CostCenterId), ct);
         if (claim > 0) await subledger.OpenAsync(new(OpenItemKind.Receivable, doc.PartnerId, "debit-notes", doc.Id, doc.DocNo, doc.Date, doc.Date, doc.Currency, rate, claim), ct);
     }
 
