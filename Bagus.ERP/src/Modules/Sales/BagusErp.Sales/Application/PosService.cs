@@ -17,7 +17,7 @@ public sealed record PosSale(Guid WarehouseId, Guid CashAccountId, PosLine[] Lin
 public sealed record PosReceipt(Guid InvoiceId, string InvoiceNo, decimal Subtotal, decimal Tax, decimal Total, decimal Change);
 
 /// <summary>Point of sale: invoice, stock issue and payment in one transaction.</summary>
-public sealed class PosService(ErpDbContext db, ErpContext ctx, DocumentService documents, ISubledger subledger)
+public sealed class PosService(ErpDbContext db, ErpContext ctx, DocumentService documents, ISubledger subledger, ParameterService parameters)
 {
     public const string WalkInCode = "WALKIN";
     private const int MaxAge = 31;
@@ -36,10 +36,14 @@ public sealed class PosService(ErpDbContext db, ErpContext ctx, DocumentService 
         {
             if (reference != "POS" && await db.Set<SalesInvoice>().AsNoTracking().FirstOrDefaultAsync(i => i.Reference == reference && i.Status == DocumentStatus.Posted, ct) is { } done)
                 return new PosReceipt(done.Id, done.DocNo, done.Subtotal, done.TaxTotal, done.Total, sale.Received - done.Total);
+            // With shifts required, a cashier sells only into the cash of their own open shift. A sale sent again is answered above.
+            var (me, account) = (ctx.UserId, sale.CashAccountId);
+            var shift = await db.Set<CashierShift>().Where(s => s.CreatedByUserId == me && s.CashAccountId == account && s.Status == DocumentStatus.Draft).OrderByDescending(s => s.Id).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct);
+            if (shift is null && await parameters.GetBoolAsync(CashierShiftHandler.Required, false, ct)) throw new BusinessRuleException("Open a cashier shift for this cash account first.");
             var partner = sale.PartnerId ?? await db.Set<Partner>().Where(p => p.Code == WalkInCode).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
                 ?? throw new BusinessRuleException($"Create a customer with code {WalkInCode} for point of sale.");
             List<TradeLine> Lines() => [.. sale.Lines.Select(l => new TradeLine { ItemId = l.ItemId, Qty = l.Qty > 0 ? l.Qty : throw new ValidationException("Quantity must be greater than zero."), UnitPrice = l.UnitPrice ?? 0, DiscountPct = l.DiscountPct, Serials = l.Serials })];
-            var invoice = new SalesInvoice { Date = date, PartnerId = partner, WarehouseId = sale.WarehouseId, Reference = reference, Lines = Lines() };
+            var invoice = new SalesInvoice { ShiftId = shift, Date = date, PartnerId = partner, WarehouseId = sale.WarehouseId, Reference = reference, Lines = Lines() };
             await documents.InsertAsync(invoice, ct);
             if (sale.Received < invoice.Total) throw new ValidationException($"The cash received is less than {invoice.Total:N0}.");
             await documents.SubmitAndPostAsync(invoice, ct);

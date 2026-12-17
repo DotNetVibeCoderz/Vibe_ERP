@@ -37,6 +37,19 @@ public sealed class Promotion : MasterEntity
     public bool Fits(DateOnly date, string? coupon) => Active && (From is null || From <= date) && (To is null || To >= date) && (CouponCode is null || string.Equals(CouponCode, coupon, StringComparison.OrdinalIgnoreCase));
 }
 
+/// <summary>The cash of one cashier between opening and closing the till.</summary>
+[ErpType("cashier-shifts", "Cashier shifts", Prefix = "SFT", Icon = "Schedule")]
+public sealed class CashierShift : Document
+{
+    [Field("Cash account", Order = 1, List = true, Required = true, Ref = "accounts")] public Guid CashAccountId { get; set; }
+    [Field("Opening cash", Order = 2, List = true)] public decimal Opening { get; set; }
+    [Field("Counted at closing", Order = 3, List = true)] public decimal Counted { get; set; }
+    [Field("Expected", Order = 100, List = true, ReadOnly = true)] public decimal Expected { get; set; }
+    [Field("Difference", Order = 101, List = true, ReadOnly = true)] public decimal Difference { get; set; }
+    [Field("Closed at", Order = 102, ReadOnly = true)] public DateTime? ClosedAt { get; set; }
+    public override decimal ApprovalAmount => Math.Abs(Difference);
+}
+
 [ErpType("territories", "Sales territories", Icon = "Map")]
 public sealed class Territory : MasterEntity
 {
@@ -97,6 +110,8 @@ public sealed class Delivery : TradeDocument, ISold
 [ErpType("sales-invoices", "Sales invoices", Prefix = "INV", Icon = "Receipt")]
 public sealed class SalesInvoice : TradeDocument, ISold
 {
+    /// <summary>The cashier shift of a sale at the point of sale.</summary>
+    public Guid? ShiftId { get; set; }
     [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
     public Guid? CommissionRunId { get; set; }
     [Field("Credited", Order = 103, ReadOnly = true)] public decimal Credited { get; set; }

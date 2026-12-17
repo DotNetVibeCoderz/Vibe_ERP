@@ -18,7 +18,7 @@ public sealed class SalesModule : IErpModule
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddDocumentHandler<Quotation, QuotationHandler>().AddDocumentHandler<SalesOrder, SalesOrderHandler>().AddDocumentHandler<Delivery, DeliveryHandler>().AddDocumentHandler<SalesInvoice, SalesInvoiceHandler>()
-            .AddDocumentHandler<SalesReturn, SalesReturnHandler>().AddDocumentHandler<CreditNote, CreditNoteHandler>().AddDocumentHandler<CommissionRun, CommissionRunHandler>();
+            .AddDocumentHandler<SalesReturn, SalesReturnHandler>().AddDocumentHandler<CreditNote, CreditNoteHandler>().AddDocumentHandler<CommissionRun, CommissionRunHandler>().AddDocumentHandler<CashierShift, CashierShiftHandler>();
         s.AddConversion<Quotation, SalesOrder>("quotations", "sales-orders", "Create sales order", l => l.Qty - l.FulfilledQty, Seller);
         s.AddConversion<SalesOrder, Delivery>("sales-orders", "deliveries", "Create delivery", l => l.Qty - l.FulfilledQty, Seller);
         s.AddConversion<SalesOrder, SalesInvoice>("sales-orders", "sales-invoices", "Create invoice", l => l.Qty - l.InvoicedQty, Seller);

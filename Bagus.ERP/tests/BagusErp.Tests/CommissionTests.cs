@@ -122,3 +122,31 @@ public class CommissionTests(ErpFixture erp) : IClassFixture<ErpFixture>
         Assert.DoesNotContain(used, u => !TillService.Texts.Contains(u));
     }
 }
+
+public class ShiftTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task A_shift_expects_its_sales_and_books_what_the_count_differs()
+    {
+        await erp.As(erp.Admin, async sp => { var db = sp.GetRequiredService<ErpDbContext>(); if (!await db.Set<Partner>().AnyAsync(p => p.Code == PosService.WalkInCode)) { db.Add(new Partner { Code = PosService.WalkInCode, Name = "Umum", IsCustomer = true }); await db.SaveChangesAsync(); } return true; });
+        var item = await erp.MasterAsync("items", new { code = "SH-ITEM", name = "Kopi", salesPrice = 20_000 });
+        await erp.BuyAsync(item, 50, 5_000);
+        var cash = (await erp.Run<IFinanceQueries, IReadOnlyList<(Guid Id, string Name)>>(f => f.CashAccountsAsync()))[0].Id;
+        await erp.Run<ParameterService>(p => p.SetAsync(CashierShiftHandler.Required, "true"));
+        PosSale Sale(int qty) => new(erp.Warehouse, cash, [new(item, qty)], 1_000_000);
+        await Assert.ThrowsAsync<BusinessRuleException>(() => erp.Run<PosService, PosReceipt>(s => s.CheckoutAsync(Sale(1))));
+        var shift = await erp.DraftAsync("cashier-shifts", new { cashAccountId = cash, opening = 200_000 });
+        var a = await erp.Run<PosService, PosReceipt>(s => s.CheckoutAsync(Sale(2)));
+        var b = await erp.Run<PosService, PosReceipt>(s => s.CheckoutAsync(Sale(3)));
+        var d = await erp.GetAsync("cashier-shifts", shift);
+        d["counted"] = 200_000 + a.Total + b.Total - 1_000; // a thousand short
+        await erp.Run<DocumentService, JsonObject>(s => s.UpdateAsync("cashier-shifts", shift, d, (int)d["version"]!));
+        var before = await erp.BalanceAsync(AccountKeys.CashOverShort);
+        await erp.PostAsync("cashier-shifts", shift);
+        d = await erp.GetAsync("cashier-shifts", shift);
+        Assert.Equal((200_000 + a.Total + b.Total, -1_000m), ((decimal)d["expected"]!, (decimal)d["difference"]!));
+        Assert.Equal(1_000, await erp.BalanceAsync(AccountKeys.CashOverShort) - before);
+        await Assert.ThrowsAsync<BusinessRuleException>(() => erp.Run<PosService, PosReceipt>(s => s.CheckoutAsync(Sale(1)))); // closed
+        await erp.Run<ParameterService>(p => p.SetAsync(CashierShiftHandler.Required, "false"));
+    }
+}

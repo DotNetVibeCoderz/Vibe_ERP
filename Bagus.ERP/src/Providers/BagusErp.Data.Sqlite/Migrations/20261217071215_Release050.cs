@@ -89,6 +89,12 @@ namespace BagusErp.Data.Sqlite.Migrations
                 type: "TEXT",
                 nullable: true);
 
+            migrationBuilder.AddColumn<Guid>(
+                name: "ShiftId",
+                table: "sales_invoices",
+                type: "TEXT",
+                nullable: true);
+
             migrationBuilder.AddColumn<int>(
                 name: "DeferMonths",
                 table: "rfqs_lines",
@@ -499,6 +505,43 @@ namespace BagusErp.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "cashier_shifts",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CashAccountId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Opening = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Counted = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Expected = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    Difference = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    ClosedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DocNo = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "TEXT", nullable: false),
+                    Status = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Notes = table.Column<string>(type: "TEXT", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    PostedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    CancelReason = table.Column<string>(type: "TEXT", nullable: true),
+                    SourceType = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_cashier_shifts", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "cost_centers",
                 columns: table => new
                 {
@@ -888,6 +931,22 @@ namespace BagusErp.Data.Sqlite.Migrations
                 columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_cashier_shifts_SourceId",
+                table: "cashier_shifts",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_cashier_shifts_TenantId_CompanyId_DocNo",
+                table: "cashier_shifts",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_cashier_shifts_TenantId_CompanyId_Status_Date",
+                table: "cashier_shifts",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_cost_centers_TenantId_Code",
                 table: "cost_centers",
                 columns: new[] { "TenantId", "Code" },
@@ -1006,6 +1065,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "cash_advances");
 
             migrationBuilder.DropTable(
+                name: "cashier_shifts");
+
+            migrationBuilder.DropTable(
                 name: "cost_centers");
 
             migrationBuilder.DropTable(
@@ -1090,6 +1152,10 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropColumn(
                 name: "PaymentTermId",
+                table: "sales_invoices");
+
+            migrationBuilder.DropColumn(
+                name: "ShiftId",
                 table: "sales_invoices");
 
             migrationBuilder.DropColumn(
