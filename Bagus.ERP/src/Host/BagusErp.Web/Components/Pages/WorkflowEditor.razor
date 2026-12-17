@@ -25,7 +25,7 @@
             await _script.InvokeVoidAsync("open", _root, _self ??= DotNetObjectReference.Create(this), new { id = Id, template = Template, run = Run, language = System.Globalization.CultureInfo.CurrentUICulture.Name });
         }
         catch (JSException e) { _error = e.Message.Split('\n')[0]; StateHasChanged(); }
-        catch (JSDisconnectedException) { }
+        catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException) { }
     }
 
     [JSInvokable] public void Back() => Nav.NavigateTo("/workflows");
@@ -34,7 +34,7 @@
 
     public async ValueTask DisposeAsync()
     {
-        try { if (_script is not null) { await _script.InvokeVoidAsync("close"); await _script.DisposeAsync(); } } catch (JSDisconnectedException) { }
+        try { if (_script is not null) { await _script.InvokeVoidAsync("close"); await _script.DisposeAsync(); } } catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException) { }
         _self?.Dispose();
     }
 }

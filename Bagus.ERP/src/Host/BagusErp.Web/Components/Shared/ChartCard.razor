@@ -22,5 +22,5 @@
         await Js.InvokeVoidAsync("bagus.chart", _el, new { kind = Model.Kind.ToString(), categories = Model.Categories.Select(c => T(c)), series = Model.Series.Select(s => new { name = T(s.Name), values = s.Values }) }, Dark);
     }
 
-    public async ValueTask DisposeAsync() { try { await Js.InvokeVoidAsync("bagus.chartDispose", _el); } catch (JSDisconnectedException) { } }
+    public async ValueTask DisposeAsync() { try { await Js.InvokeVoidAsync("bagus.chartDispose", _el); } catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException) { } }
 }

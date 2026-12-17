@@ -274,6 +274,9 @@ public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQu
         return (-accounts.Where(a => a.Type == AccountType.Revenue).Sum(a => b.GetValueOrDefault(a.Id)?.Net ?? 0), accounts.Where(a => a.Type == AccountType.Expense).Sum(a => b.GetValueOrDefault(a.Id)?.Net ?? 0));
     }
 
+    public async Task<IReadOnlyList<(Guid Id, string Name)>> CashAccountsAsync(CancellationToken ct = default) =>
+        [.. (await db.Set<Account>().AsNoTracking().Where(x => x.IsCash && x.Active).OrderBy(x => x.Code).Select(x => new { x.Id, x.Name }).ToListAsync(ct)).Select(x => (x.Id, x.Name))];
+
     public async Task<decimal> CashBalanceAsync(DateOnly asOf, CancellationToken ct = default)
     {
         var b = await BalancesAsync(null, asOf, ct: ct);

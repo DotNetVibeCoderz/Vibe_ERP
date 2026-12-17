@@ -39,6 +39,8 @@ public interface ISubledger
     Task<decimal> SettleAsync(string docType, Guid docId, decimal amount, CancellationToken ct = default);
     /// <summary>Id of the open item that belongs to an invoice.</summary>
     Task<Guid?> FindAsync(string docType, Guid docId, CancellationToken ct = default);
+    /// <summary>Which of these invoices have nothing left to pay.</summary>
+    Task<IReadOnlySet<Guid>> SettledAsync(string docType, IReadOnlyCollection<Guid> docIds, CancellationToken ct = default);
     /// <summary>Open balance of a partner in base currency.</summary>
     Task<decimal> ExposureAsync(Guid partnerId, OpenItemKind kind, CancellationToken ct = default);
 }
@@ -53,6 +55,7 @@ public interface IFinanceQueries
     Task<IReadOnlyList<AgingRow>> AgingAsync(OpenItemKind kind, DateOnly asOf, CancellationToken ct = default);
     Task<(decimal Revenue, decimal Expense)> ProfitAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
     Task<decimal> CashBalanceAsync(DateOnly asOf, CancellationToken ct = default);
+    Task<IReadOnlyList<(Guid Id, string Name)>> CashAccountsAsync(CancellationToken ct = default);
 }
 
 /// <summary>Tax withheld from one payment. Issued: the company withheld it from a vendor. Received: a customer withheld it from the company.</summary>

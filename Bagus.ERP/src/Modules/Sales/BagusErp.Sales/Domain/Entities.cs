@@ -1,19 +1,68 @@
+using System.ComponentModel.DataAnnotations;
 using BagusErp.Abstractions;
 
 namespace BagusErp.Sales.Domain;
 
+/// <summary>A document that somebody sold. It is filled in from the user who made it when a salesperson has that user name.</summary>
+public interface ISold { Guid? SalesPersonId { get; set; } }
+
+public enum CommissionBasis { Invoiced, Paid }
+
+[ErpType("sales-people", "Salespeople", Icon = "Badge")]
+public sealed class SalesPerson : MasterEntity
+{
+    [Field("User name", Order = 1, List = true), MaxLength(128)] public string? UserName { get; set; }
+    [Field("Commission %", Order = 2, List = true)] public decimal RatePct { get; set; }
+    /// <summary>When commission is earned: as soon as the invoice is posted, or once it is paid in full.</summary>
+    [Field("Earned when", Order = 3, List = true)] public CommissionBasis Basis { get; set; } = CommissionBasis.Paid;
+    /// <summary>With a partner, commission becomes a bill that can be paid like any other.</summary>
+    [Field("Paid to partner", Order = 4, Ref = "partners")] public Guid? PartnerId { get; set; }
+}
+
+[ErpType("commission-runs", "Sales commission", Prefix = "COM", Icon = "Percent")]
+public sealed class CommissionRun : Document
+{
+    [Field("Invoices up to", Order = 1, List = true)] public DateOnly? Until { get; set; }
+    [Field("Salesperson", Order = 2, List = true, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+    [Field("Total", Order = 100, List = true, ReadOnly = true)] public decimal Total { get; set; }
+    public List<CommissionLine> Lines { get; set; } = [];
+    public override decimal ApprovalAmount => Total;
+}
+
+public sealed class CommissionLine : DocumentLine
+{
+    [Field("Salesperson", Order = 1, ReadOnly = true, Ref = "sales-people")] public Guid SalesPersonId { get; set; }
+    [Field("Document id", Order = 2, Hidden = true)] public Guid SourceId { get; set; }
+    [Field("Document", Order = 3, ReadOnly = true), MaxLength(64)] public string DocumentNo { get; set; } = "";
+    [Field("Date", Order = 4, ReadOnly = true)] public DateOnly DocumentDate { get; set; }
+    [Field("Net sales", Order = 5, ReadOnly = true)] public decimal Base { get; set; }
+    [Field("Rate %", Order = 6)] public decimal RatePct { get; set; }
+    [Field("Commission", Order = 7, ReadOnly = true)] public decimal Amount { get; set; }
+}
+
 [ErpType("quotations", "Quotations", Prefix = "QTN", Icon = "RequestQuote")]
-public sealed class Quotation : TradeDocument;
+public sealed class Quotation : TradeDocument, ISold
+{
+    [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+}
 
 [ErpType("sales-orders", "Sales orders", Prefix = "SO", Icon = "ShoppingCart")]
-public sealed class SalesOrder : TradeDocument;
+public sealed class SalesOrder : TradeDocument, ISold
+{
+    [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+}
 
 [ErpType("deliveries", "Deliveries", Prefix = "DO", Icon = "LocalShipping")]
-public sealed class Delivery : TradeDocument;
+public sealed class Delivery : TradeDocument, ISold
+{
+    [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+}
 
 [ErpType("sales-invoices", "Sales invoices", Prefix = "INV", Icon = "Receipt")]
-public sealed class SalesInvoice : TradeDocument
+public sealed class SalesInvoice : TradeDocument, ISold
 {
+    [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+    public Guid? CommissionRunId { get; set; }
     [Field("Credited", Order = 103, ReadOnly = true)] public decimal Credited { get; set; }
 }
 
@@ -28,8 +77,10 @@ public sealed class SalesReturn : TradeDocument
 /// Reduces an invoice. The open invoice is settled first; anything above it becomes payable to the customer and can be refunded with a payment.
 /// </summary>
 [ErpType("credit-notes", "Credit notes", Prefix = "CN", Icon = "CreditScore")]
-public sealed class CreditNote : TradeDocument
+public sealed class CreditNote : TradeDocument, ISold
 {
+    [Field("Salesperson", Order = 7, Ref = "sales-people")] public Guid? SalesPersonId { get; set; }
+    public Guid? CommissionRunId { get; set; }
     [Field("Invoice", Order = 0, List = true, Required = true, Ref = "sales-invoices")] public Guid InvoiceId { get; set; }
     [Field("Settled against invoice", Order = 103, ReadOnly = true)] public decimal Applied { get; set; }
 }

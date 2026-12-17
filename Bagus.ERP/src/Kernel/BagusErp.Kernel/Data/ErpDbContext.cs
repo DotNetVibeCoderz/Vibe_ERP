@@ -96,6 +96,8 @@ public sealed class ErpDbContext(DbContextOptions<ErpDbContext> options, ModuleC
         }
         if (t.LineType is { } line)
         {
+            // EF would overwrite the property with the id of the owner, without a word.
+            if (line.GetProperty("DocumentId") is not null) throw new InvalidOperationException($"{line.Name}.DocumentId: this name is taken by the link from a line to its document. Choose another one.");
             b.OwnsMany(line, "Lines", o =>
             {
                 o.ToTable(table + "_lines");

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>Bagus ERP</title>
+<link rel="icon" href="../favicon.png"><link rel="stylesheet" href="till.css">
+</head>
+<body>
+<header class="bar"><b id="company">Bagus ERP</b><span id="net" role="status"></span><span class="grow"></span><button id="queue-open" type="button"></button><button id="refresh" type="button"></button><a id="back" href="/pos"></a></header>
+<div class="parang"></div>
+<p id="notice" role="alert" hidden></p>
+<main id="app" hidden>
+  <section class="shelf"><div class="pick"><input id="search" autocomplete="off" autofocus><label><span id="wh-label"></span><select id="warehouse"></select></label><label><span id="ac-label"></span><select id="account"></select></label></div><div id="tiles"></div></section>
+  <section class="cart" id="cart" aria-live="polite"></section>
+</main>
+<dialog id="queue"></dialog>
+<div id="paper" aria-hidden="true"></div>
+<footer>Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil</footer>
+<script src="till.js"></script>
+</body>
+</html>

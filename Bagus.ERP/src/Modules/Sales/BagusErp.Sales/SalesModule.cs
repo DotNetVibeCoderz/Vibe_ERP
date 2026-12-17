@@ -18,20 +18,26 @@ public sealed class SalesModule : IErpModule
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {
         s.AddDocumentHandler<Quotation, QuotationHandler>().AddDocumentHandler<SalesOrder, SalesOrderHandler>().AddDocumentHandler<Delivery, DeliveryHandler>().AddDocumentHandler<SalesInvoice, SalesInvoiceHandler>()
-            .AddDocumentHandler<SalesReturn, SalesReturnHandler>().AddDocumentHandler<CreditNote, CreditNoteHandler>();
-        s.AddConversion<Quotation, SalesOrder>("quotations", "sales-orders", "Create sales order", l => l.Qty - l.FulfilledQty);
-        s.AddConversion<SalesOrder, Delivery>("sales-orders", "deliveries", "Create delivery", l => l.Qty - l.FulfilledQty);
-        s.AddConversion<SalesOrder, SalesInvoice>("sales-orders", "sales-invoices", "Create invoice", l => l.Qty - l.InvoicedQty);
-        s.AddConversion<Delivery, SalesInvoice>("deliveries", "sales-invoices", "Create invoice", l => l.Qty - l.ReturnedQty - l.InvoicedQty);
+            .AddDocumentHandler<SalesReturn, SalesReturnHandler>().AddDocumentHandler<CreditNote, CreditNoteHandler>().AddDocumentHandler<CommissionRun, CommissionRunHandler>();
+        s.AddConversion<Quotation, SalesOrder>("quotations", "sales-orders", "Create sales order", l => l.Qty - l.FulfilledQty, Seller);
+        s.AddConversion<SalesOrder, Delivery>("sales-orders", "deliveries", "Create delivery", l => l.Qty - l.FulfilledQty, Seller);
+        s.AddConversion<SalesOrder, SalesInvoice>("sales-orders", "sales-invoices", "Create invoice", l => l.Qty - l.InvoicedQty, Seller);
+        s.AddConversion<Delivery, SalesInvoice>("deliveries", "sales-invoices", "Create invoice", l => l.Qty - l.ReturnedQty - l.InvoicedQty, Seller);
         s.AddConversion<Delivery, SalesReturn>("deliveries", "sales-returns", "Return goods", l => l.Qty - l.ReturnedQty, (d, r) => r.DeliveryId = d.Id);
-        s.AddConversion<SalesInvoice, CreditNote>("sales-invoices", "credit-notes", "Create credit note", l => l.Qty - l.ReturnedQty, (i, c) => c.InvoiceId = i.Id);
-        s.AddScoped<PosService>().AddScoped<SalesQueries>().AddScoped<ISalesQueries>(sp => sp.GetRequiredService<SalesQueries>());
+        s.AddConversion<SalesInvoice, CreditNote>("sales-invoices", "credit-notes", "Create credit note", l => l.Qty - l.ReturnedQty, (i, c) => { c.InvoiceId = i.Id; Seller(i, c); });
+        s.AddScoped<TillService>().AddScoped<CommissionQueries>().AddScoped<PosService>().AddScoped<SalesQueries>().AddScoped<ISalesQueries>(sp => sp.GetRequiredService<SalesQueries>());
         s.AddReport<SalesQueries>("open-orders", "Orders to deliver", "sales.reports.read", (r, _, _, c) => r.OpenOrdersAsync(c));
+        s.AddReport<CommissionQueries>("sales-commission", "Sales per salesperson", "sales.reports.read", (r, f, t, c) => r.ReportAsync(f, t, c));
         s.AddDashboard<SalesQueries>("sales", "Sales", "sales.reports.read", 30, (r, f, t, c) => r.DashboardAsync(f, t, c));
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder r) =>
+    private static void Seller(ISold from, ISold to) => to.SalesPersonId = from.SalesPersonId;
+
+    public void MapEndpoints(IEndpointRouteBuilder r)
+    {
         r.MapPost("/pos/checkout", (PosService s, PosSale sale, CancellationToken ct) => s.CheckoutAsync(sale, ct)).WithTags("Point of sale").WithSummary("Sell, deliver and collect payment in one step");
+        r.MapGet("/pos/catalog", (TillService s, CancellationToken ct) => s.CatalogAsync(ct)).WithTags("Point of sale").WithSummary("Items, prices and tax for a till that must work without a connection");
+    }
 
     public void ContributeUi(IUiRegistry ui) => ui.AddMenu(new("sales", "Point of sale", "/pos", "PointOfSale", "sales.pos.sell", 5));
 }

@@ -80,7 +80,7 @@ public sealed class CreditNoteHandler(ErpDbContext db, IItemCatalog items, ITaxC
     {
         // Same currency and rate as the invoice, so a credit never creates an exchange difference.
         var i = await InvoiceAsync(doc, ct);
-        (doc.Currency, doc.ExchangeRate) = (i.Currency, i.ExchangeRate);
+        (doc.Currency, doc.ExchangeRate, doc.SalesPersonId) = (i.Currency, i.ExchangeRate, i.SalesPersonId);
         await base.BeforeSaveAsync(doc, ct);
     }
 
@@ -114,6 +114,7 @@ public sealed class CreditNoteHandler(ErpDbContext db, IItemCatalog items, ITaxC
 
     protected override async Task CancelAsync(CreditNote doc, CancellationToken ct)
     {
+        if (doc.CommissionRunId is not null) throw new BusinessRuleException($"Commission was booked over {doc.DocNo}. Cancel the commission run first.");
         var i = await InvoiceAsync(doc, ct);
         await subledger.VoidAsync("credit-notes", doc.Id, ct);
         await subledger.SettleAsync("sales-invoices", i.Id, -doc.Applied, ct);

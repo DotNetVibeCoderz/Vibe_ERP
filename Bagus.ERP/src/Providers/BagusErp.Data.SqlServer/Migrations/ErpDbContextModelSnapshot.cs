@@ -6143,6 +6143,106 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.ToTable("rfqs", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Sales.Domain.CommissionRun", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("BranchId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DocNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PostedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("SalesPersonId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<byte[]>("SourceId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateOnly?>("Until")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
+
+                    b.HasIndex("TenantId", "CompanyId", "DocNo")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "CompanyId", "Status", "Date");
+
+                    b.ToTable("commission_runs", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Sales.Domain.CreditNote", b =>
                 {
                     b.Property<byte[]>("Id")
@@ -6160,6 +6260,9 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("CommissionRunId")
+                        .HasColumnType("binary(16)");
 
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
@@ -6221,6 +6324,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<string>("Reference")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("SalesPersonId")
+                        .HasColumnType("binary(16)");
 
                     b.Property<byte[]>("SourceId")
                         .HasColumnType("binary(16)");
@@ -6346,6 +6452,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<string>("Reference")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("SalesPersonId")
+                        .HasColumnType("binary(16)");
 
                     b.Property<byte[]>("SourceId")
                         .HasColumnType("binary(16)");
@@ -6533,6 +6642,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<byte[]>("SalesPersonId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<byte[]>("SourceId")
                         .HasColumnType("binary(16)");
 
@@ -6601,6 +6713,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("CommissionRunId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<byte[]>("CompanyId")
                         .IsRequired()
                         .HasColumnType("binary(16)");
@@ -6661,6 +6776,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<string>("Reference")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<byte[]>("SalesPersonId")
+                        .HasColumnType("binary(16)");
 
                     b.Property<byte[]>("SourceId")
                         .HasColumnType("binary(16)");
@@ -6787,6 +6905,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<byte[]>("SalesPersonId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<byte[]>("SourceId")
                         .HasColumnType("binary(16)");
 
@@ -6839,6 +6960,74 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.HasIndex("TenantId", "CompanyId", "Status", "Date");
 
                     b.ToTable("sales_orders", (string)null);
+                });
+
+            modelBuilder.Entity("BagusErp.Sales.Domain.SalesPerson", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Basis")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<byte[]>("PartnerId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<decimal>("RatePct")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("sales_people", (string)null);
                 });
 
             modelBuilder.Entity("BagusErp.Sales.Domain.SalesReturn", b =>
@@ -8203,6 +8392,61 @@ namespace BagusErp.Data.SqlServer.Migrations
                             b1.HasIndex("DocumentId");
 
                             b1.ToTable("rfqs_lines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("BagusErp.Sales.Domain.CommissionRun", b =>
+                {
+                    b.OwnsMany("BagusErp.Sales.Domain.CommissionLine", "Lines", b1 =>
+                        {
+                            b1.Property<byte[]>("Id")
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<decimal>("Base")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<DateOnly>("DocumentDate")
+                                .HasColumnType("date");
+
+                            b1.Property<byte[]>("DocumentId")
+                                .IsRequired()
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<string>("DocumentNo")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("nvarchar(64)");
+
+                            b1.Property<int>("LineNo")
+                                .HasColumnType("int");
+
+                            b1.Property<decimal>("RatePct")
+                                .HasPrecision(19, 4)
+                                .HasColumnType("decimal(19,4)");
+
+                            b1.Property<byte[]>("SalesPersonId")
+                                .IsRequired()
+                                .HasColumnType("binary(16)");
+
+                            b1.Property<byte[]>("SourceId")
+                                .IsRequired()
+                                .HasColumnType("binary(16)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId");
+
+                            b1.ToTable("commission_runs_lines", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("DocumentId");

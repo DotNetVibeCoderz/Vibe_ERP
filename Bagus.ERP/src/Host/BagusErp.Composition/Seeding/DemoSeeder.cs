@@ -147,6 +147,7 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
             var code = $"V-{i + 1:000}";
             _partner[code] = await MasterAsync("partners", new { code, name = p[0], city = p[1], isCustomer = false, isVendor = true, taxId = $"00198765430{i + 1:00}000", address = $"Kawasan Industri Blok {(char)('A' + i)}, {p[1]}", email = $"sales{i + 1}@pemasok.example", phone = $"021-7770{i + 100}", paymentTermDays = 30 }, ct);
         }
+        await MasterAsync("sales-people", new { code = "SP-01", name = "Sari Wulandari", userName = "sales", ratePct = 1.5m, basis = "Paid" }, ct);
         await MasterAsync("price-lists", new { code = "PL-PROYEK", name = "Harga proyek", validFrom = start, lines = new[] { new { itemId = _item["FG-001"], minQty = 5, price = 3_600_000m }, new { itemId = _item["FG-002"], minQty = 10, price = 1_325_000m }, new { itemId = _item["FG-004"], minQty = 5, price = 1_800_000m } } }, ct);
 
         Guid cutting = await MasterAsync("work-centers", new { code = "WC-01", name = "Pemotongan", hourlyRate = 85_000m, hoursPerDay = 16 }, ct), assembly = await MasterAsync("work-centers", new { code = "WC-02", name = "Perakitan", hourlyRate = 65_000m, hoursPerDay = 24 }, ct), finishing = await MasterAsync("work-centers", new { code = "WC-03", name = "Finishing", hourlyRate = 70_000m, hoursPerDay = 16 }, ct);
@@ -305,6 +306,7 @@ public sealed class DemoSeeder(ErpDbContext db, ErpContext ctx, EntityService en
         await documents.ApplyAsync(po, DocumentAction.Submit, null, ct);
         var journal = await AddAsync("akuntan", new JournalEntry { Date = today, Description = "Beban perjalanan dinas", Lines = [new() { AccountId = _account["6240"], Debit = 3_750_000 }, new() { AccountId = _account["1110"], Credit = 3_750_000 }] }, ct, false);
         await documents.ApplyAsync(journal, DocumentAction.Submit, null, ct);
+        await AddAsync("finance", new CommissionRun { Date = today, Until = new DateOnly(today.Year, today.Month, 1).AddDays(-1) }, ct, false);
         await AddAsync("sales", new Quotation { Date = today, PartnerId = _partner["C-007"], WarehouseId = main, Lines = [Line(_item["FG-004"], 12), Line(_item["TG-002"], 6)] }, ct, false);
         await AddAsync("gudang", new PurchaseRequisition { Date = today, NeededBy = today.AddDays(12), Purpose = "Isi ulang stok toko", Lines = [new() { ItemId = _item["TG-001"], Qty = 60 }, new() { ItemId = _item["TG-003"], Qty = 12 }] }, ct);
         await TryAsync(async () => await AddAsync("gudang", new StockTransfer { Date = today, FromWarehouseId = main, ToWarehouseId = _warehouse["WH-TOKO"], Lines = [new() { ItemId = _item["TG-001"], Qty = 8 }, new() { ItemId = _item["FG-002"], Qty = 2 }] }, ct));

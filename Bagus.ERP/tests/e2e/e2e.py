@@ -90,7 +90,7 @@ with sync_playwright() as pw:
         login(page, "admin"); page.goto(f"{BASE}/m/warehouses"); page.wait_for_selector("table.rows tbody tr")
         data = page.request.get(f"{BASE}/api/v1/warehouses/export?format=csv").text(); assert data.lstrip("\ufeff").lower().startswith("code"), data[:80]
         f = pathlib.Path(tempfile.mkdtemp()) / "warehouses.csv"; f.write_text(f"code,name\nZZ-E2E-{int(time.time())},Gudang E2E\n", encoding="utf8")
-        page.get_by_role("button", name="Import").click(); page.locator(".drop input[type=file]").set_input_files(str(f))
+        page.get_by_role("button", name="Import").click(); page.wait_for_timeout(500); page.locator(".drop input[type=file]").set_input_files(str(f))
         page.get_by_role("button", name="Import rows").click(); expect(page.locator(".mud-snackbar").filter(has_text="1 rows imported")).to_be_visible()
         expect(page.locator("table.rows").get_by_text("Gudang E2E").first).to_be_visible()
 
@@ -169,6 +169,35 @@ with sync_playwright() as pw:
             page.goto(BASE + url); page.wait_for_timeout(900)
             assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, url
 
+    @step("a list view is saved and opens again as a calendar")
+    def _():
+        page.set_viewport_size({"width": 1440, "height": 900}); page.goto(f"{BASE}/d/sales-orders"); page.locator("table a").first.wait_for(); page.get_by_label("Show as").select_option("date"); page.locator(".calendar a").first.wait_for()
+        page.get_by_role("button", name="Views").click(); page.get_by_text("Save this view").click(); box = page.locator(".mud-dialog"); box.locator("input").first.fill("Kalender"); box.get_by_role("button", name="Save").click()
+        page.get_by_role("button", name="Kalender").wait_for(); page.goto(f"{BASE}/d/sales-orders"); page.locator("table a").first.wait_for()
+        page.get_by_role("button", name="Views").click(); page.locator(".mud-popover-open").get_by_text("Kalender").click(); page.locator(".calendar a").first.wait_for()
+
+    @step("a print template is designed, used and cannot run scripts")
+    def _():
+        page.goto(f"{BASE}/print-designer?type=sales-orders"); page.locator("iframe.print-frame").wait_for()
+        fields = page.locator(".print-designer .form input"); fields.nth(0).fill("SO-CETAK"); fields.nth(1).fill("Cetak pesanan")
+        area = page.locator(".code-area"); area.fill("<h1>PESANAN {{ doc.docNo }}</h1><script>top.hacked = 1</script>{{ for line in lines }}<p>{{ line.description }}</p>{{ end }}"); area.blur()
+        page.get_by_text("Standard", exact=True).click(); page.get_by_role("button", name="Save").click(); page.wait_for_url("**/print-designer/*-*")
+        page.goto(f"{BASE}/d/sales-orders"); page.locator("table a").first.click(); page.wait_for_url("**/d/sales-orders/*-*"); page.goto(page.url.replace("/d/", "/print/"))
+        expect(page.frame_locator("iframe.print-frame").locator("h1")).to_contain_text("PESANAN SO-"); assert page.evaluate("window.hacked") is None
+
+    @step("the till sells offline, survives a reload and books each sale once")
+    def _():
+        shop = browser.new_context(viewport={"width": 1280, "height": 850}); till = shop.new_page(); login(till, "admin"); api = shop.request
+        count = lambda: api.get(f"{BASE}/api/v1/sales-invoices?filter.reference=POS&total=true&take=1").json()["total"]
+        before = count(); till.goto(f"{BASE}/till/index.html"); till.locator("#tiles button").first.wait_for(); till.evaluate("navigator.serviceWorker.ready.then(() => 1)"); till.reload(); till.locator("#tiles button").first.wait_for()
+        def sell():
+            till.fill("#search", "Lampu"); till.locator("#tiles button").first.click(); till.locator(".quick button").first.click(); till.get_by_role("button", name="Take payment").click(); till.locator(".change").wait_for()
+        sell(); till.get_by_text(re.compile(r"INV-")).first.wait_for()
+        shop.set_offline(True); till.get_by_role("button", name="Next customer").click(); sell(); sell_text = till.locator("#cart").inner_text(); assert "Waiting to be sent" in sell_text, sell_text
+        till.reload(); till.locator("#tiles button").first.wait_for(); expect(till.locator("#queue-open")).to_contain_text("1"); sell(); expect(till.locator("#queue-open")).to_contain_text("2")
+        till.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / "bagus-till.png"))
+        shop.set_offline(False); expect(till.locator("#queue-open")).to_contain_text("0", timeout=40000); assert count() == before + 3, (before, count()); shop.close()
+
     @step("a second factor is set up, asked for and removed")
     def _():
         page.set_viewport_size({"width": 1440, "height": 900}); login(page, "gudang"); page.goto(f"{BASE}/settings")
@@ -183,7 +212,7 @@ with sync_playwright() as pw:
 
     @step("no script errors")
     def _():
-        real = [x for x in problems if "404" not in x and "401" not in x and "403" not in x]; assert not real, real[:3]
+        real = [x for x in problems if "404" not in x and "Blocked script execution" not in x and "401" not in x and "403" not in x]; assert not real, real[:3]
 
     browser.close()
 failed = [n for n, e in results if e]

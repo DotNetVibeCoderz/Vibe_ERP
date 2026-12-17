@@ -19,6 +19,11 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
     protected override async Task BeforeSaveAsync(T doc, CancellationToken ct)
     {
         var found = await items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
+        if (doc is ISold { SalesPersonId: null } sold && doc.SourceId is null && db.Entry(doc).State is EntityState.Added or EntityState.Detached)
+        {
+            var user = db.Context.UserName;
+            sold.SalesPersonId = await db.Set<SalesPerson>().Where(p => p.Active && p.UserName == user).OrderBy(p => p.Code).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
+        }
         var prices = doc.Lines.Any(l => l.UnitPrice == 0 && l.ItemId is not null) ? await PricesAsync(doc, ct) : [];
         foreach (var l in doc.Lines)
         {
@@ -141,6 +146,7 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
     protected override async Task CancelAsync(SalesInvoice doc, CancellationToken ct)
     {
         if (doc.Credited != 0) throw new BusinessRuleException($"{doc.DocNo} has credit notes. Cancel them first.");
+        if (doc.CommissionRunId is not null) throw new BusinessRuleException($"Commission was booked over {doc.DocNo}. Cancel the commission run first, or make a credit note.");
         await subledger.VoidAsync("sales-invoices", doc.Id, ct);
         await AdvanceAsync(doc, -1, ct);
         await ledger.ReverseAsync("sales-invoices", doc.Id, Today, ct);

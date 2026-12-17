@@ -13,7 +13,7 @@ namespace BagusErp.DevKit;
 /// </summary>
 public sealed class WorkflowDesigner : IDisposable
 {
-    private readonly HttpListener _http = new();
+    private HttpListener _http = new();
     private readonly BagusClient _erp;
     private readonly string _file, _base;
     private static readonly Dictionary<string, string> Assets = new() { ["shell.js"] = "text/javascript", ["designer.js"] = "text/javascript", ["designer.css"] = "text/css" };
@@ -28,9 +28,8 @@ public sealed class WorkflowDesigner : IDisposable
             var port = RandomNumberGenerator.GetInt32(20000, 60000);
             _base = "/" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(20)) + "/";
             Url = $"http://127.0.0.1:{port}{_base}";
-            _http.Prefixes.Clear();
             _http.Prefixes.Add(Url);
-            try { _http.Start(); break; } catch (HttpListenerException) when (attempt < 20) { }
+            try { _http.Start(); break; } catch (HttpListenerException) when (attempt < 20) { _http = new(); } // a listener that failed to start cannot be used again
         }
     }
 

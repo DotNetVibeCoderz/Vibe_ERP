@@ -184,6 +184,9 @@ public sealed class Subledger(ErpDbContext db) : ISubledger
     public async Task<Guid?> FindAsync(string docType, Guid docId, CancellationToken ct = default) =>
         (await db.Set<OpenItem>().AsNoTracking().FirstOrDefaultAsync(i => i.DocType == docType && i.DocId == docId, ct))?.Id;
 
+    public async Task<IReadOnlySet<Guid>> SettledAsync(string docType, IReadOnlyCollection<Guid> docIds, CancellationToken ct = default) =>
+        docIds.Count == 0 ? new HashSet<Guid>() : await db.Set<OpenItem>().Where(i => i.DocType == docType && docIds.Contains(i.DocId) && i.Paid >= i.Amount).Select(i => i.DocId).ToHashSetAsync(ct);
+
     public async Task<decimal> ExposureAsync(Guid partnerId, OpenItemKind kind, CancellationToken ct = default) =>
         (await db.Set<OpenItem>().Where(i => i.PartnerId == partnerId && i.Kind == kind && i.Active).Select(i => new { i.Amount, i.Paid, i.ExchangeRate }).ToListAsync(ct)).Sum(i => (i.Amount - i.Paid) * i.ExchangeRate);
 }

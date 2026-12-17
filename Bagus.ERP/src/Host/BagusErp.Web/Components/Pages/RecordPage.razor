@@ -122,7 +122,7 @@
         {
             _custom = await sp.GetRequiredService<RecordBinder>().CustomFieldsAsync(Key);
             if (IsNew) { _data = J.Empty(_type!.ClrType, _type.Fields); if (_type.LinesProperty is not null && _type.IsDocument) AddLine(); _dirty = false; return; }
-            _data = await sp.GetRequiredService<EntityService>().GetAsync(Key, Guid.Parse(Id));
+            _data = await sp.GetRequiredService<EntityService>().GetAsync(Key, Guid.TryParse(Id, out var id) ? id : throw new NotFoundException("Record was not found."));
             await Ui.LoadNamesAsync(sp, Services.Ui.Refs(_type!.Fields, _data).Concat(Lines.SelectMany(l => Services.Ui.Refs(_type.LineFields, l))));
             if (!_type.IsDocument) return;
             var d = sp.GetRequiredService<DocumentService>();

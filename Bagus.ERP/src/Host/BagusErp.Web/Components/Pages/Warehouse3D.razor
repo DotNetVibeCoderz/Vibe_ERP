@@ -26,5 +26,5 @@ else if (_scene is not null)
         if (!await Js.InvokeAsync<bool>("bagus.warehouse", _el, _scene, _self, Dark)) { _flat = true; Ui.Notify(T("This browser cannot show 3D. The table is shown instead."), Severity.Info); StateHasChanged(); }
     }
     [JSInvokable] public void Select(string code) { _selected = _scene?.Bins.FirstOrDefault(b => b.Code == code); StateHasChanged(); }
-    public async ValueTask DisposeAsync() { try { await Js.InvokeVoidAsync("bagus.warehouseDispose"); } catch (JSDisconnectedException) { } _self?.Dispose(); }
+    public async ValueTask DisposeAsync() { try { await Js.InvokeVoidAsync("bagus.warehouseDispose"); } catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException) { } _self?.Dispose(); }
 }

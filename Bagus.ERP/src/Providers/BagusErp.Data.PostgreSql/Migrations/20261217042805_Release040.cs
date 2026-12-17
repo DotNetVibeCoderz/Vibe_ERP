@@ -121,6 +121,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 type: "text",
                 nullable: true);
 
+            migrationBuilder.AddColumn<Guid>(
+                name: "SalesPersonId",
+                table: "sales_orders",
+                type: "uuid",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "sales_invoices_lines",
@@ -134,6 +140,18 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 name: "Serials",
                 table: "sales_invoices_lines",
                 type: "text",
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "CommissionRunId",
+                table: "sales_invoices",
+                type: "uuid",
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "SalesPersonId",
+                table: "sales_invoices",
+                type: "uuid",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
@@ -164,6 +182,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 name: "Serials",
                 table: "quotations_lines",
                 type: "text",
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "SalesPersonId",
+                table: "quotations",
+                type: "uuid",
                 nullable: true);
 
             migrationBuilder.AddColumn<decimal>(
@@ -283,6 +307,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 type: "text",
                 nullable: true);
 
+            migrationBuilder.AddColumn<Guid>(
+                name: "SalesPersonId",
+                table: "deliveries",
+                type: "uuid",
+                nullable: true);
+
             migrationBuilder.AddColumn<decimal>(
                 name: "LuxuryTax",
                 table: "debit_notes_lines",
@@ -312,6 +342,52 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 table: "credit_notes_lines",
                 type: "text",
                 nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "CommissionRunId",
+                table: "credit_notes",
+                type: "uuid",
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "SalesPersonId",
+                table: "credit_notes",
+                type: "uuid",
+                nullable: true);
+
+            migrationBuilder.CreateTable(
+                name: "commission_runs",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Until = table.Column<DateOnly>(type: "date", nullable: true),
+                    SalesPersonId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Total = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    CompanyId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DocNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Date = table.Column<DateOnly>(type: "date", nullable: false),
+                    Status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    BranchId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Notes = table.Column<string>(type: "text", nullable: true),
+                    CreatedByUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    PostedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    PostedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    CancelledAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CancelReason = table.Column<string>(type: "text", nullable: true),
+                    SourceType = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
+                    SourceId = table.Column<Guid>(type: "uuid", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_commission_runs", x => x.Id);
+                });
 
             migrationBuilder.CreateTable(
                 name: "fx_revaluations",
@@ -406,6 +482,31 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "sales_people",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserName = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    RatePct = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Basis = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    PartnerId = table.Column<Guid>(type: "uuid", nullable: true),
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    CustomData = table.Column<string>(type: "text", nullable: true),
+                    Code = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_sales_people", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "saved_views",
                 columns: table => new
                 {
@@ -485,6 +586,32 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "commission_runs_lines",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    SalesPersonId = table.Column<Guid>(type: "uuid", nullable: false),
+                    SourceId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DocumentNo = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    DocumentDate = table.Column<DateOnly>(type: "date", nullable: false),
+                    Base = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    RatePct = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    Amount = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
+                    DocumentId = table.Column<Guid>(type: "uuid", nullable: false),
+                    LineNo = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_commission_runs_lines", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_commission_runs_lines_commission_runs_DocumentId",
+                        column: x => x.DocumentId,
+                        principalTable: "commission_runs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "fx_revaluations_lines",
                 columns: table => new
                 {
@@ -532,6 +659,27 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_commission_runs_SourceId",
+                table: "commission_runs",
+                column: "SourceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_commission_runs_TenantId_CompanyId_DocNo",
+                table: "commission_runs",
+                columns: new[] { "TenantId", "CompanyId", "DocNo" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_commission_runs_TenantId_CompanyId_Status_Date",
+                table: "commission_runs",
+                columns: new[] { "TenantId", "CompanyId", "Status", "Date" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_commission_runs_lines_DocumentId",
+                table: "commission_runs_lines",
+                column: "DocumentId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_fx_revaluations_SourceId",
@@ -582,6 +730,12 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_sales_people_TenantId_Code",
+                table: "sales_people",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_saved_views_TenantId_TypeKey_UserId",
                 table: "saved_views",
                 columns: new[] { "TenantId", "TypeKey", "UserId" });
@@ -613,6 +767,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "commission_runs_lines");
+
+            migrationBuilder.DropTable(
                 name: "fx_revaluations_lines");
 
             migrationBuilder.DropTable(
@@ -622,6 +779,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 name: "print_templates");
 
             migrationBuilder.DropTable(
+                name: "sales_people");
+
+            migrationBuilder.DropTable(
                 name: "saved_views");
 
             migrationBuilder.DropTable(
@@ -629,6 +789,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
 
             migrationBuilder.DropTable(
                 name: "withholding_slips");
+
+            migrationBuilder.DropTable(
+                name: "commission_runs");
 
             migrationBuilder.DropTable(
                 name: "fx_revaluations");
@@ -693,12 +856,24 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 table: "sales_orders_lines");
 
             migrationBuilder.DropColumn(
+                name: "SalesPersonId",
+                table: "sales_orders");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
                 table: "sales_invoices_lines");
 
             migrationBuilder.DropColumn(
                 name: "Serials",
                 table: "sales_invoices_lines");
+
+            migrationBuilder.DropColumn(
+                name: "CommissionRunId",
+                table: "sales_invoices");
+
+            migrationBuilder.DropColumn(
+                name: "SalesPersonId",
+                table: "sales_invoices");
 
             migrationBuilder.DropColumn(
                 name: "LuxuryTax",
@@ -715,6 +890,10 @@ namespace BagusErp.Data.PostgreSql.Migrations
             migrationBuilder.DropColumn(
                 name: "Serials",
                 table: "quotations_lines");
+
+            migrationBuilder.DropColumn(
+                name: "SalesPersonId",
+                table: "quotations");
 
             migrationBuilder.DropColumn(
                 name: "LuxuryTax",
@@ -781,6 +960,10 @@ namespace BagusErp.Data.PostgreSql.Migrations
                 table: "deliveries_lines");
 
             migrationBuilder.DropColumn(
+                name: "SalesPersonId",
+                table: "deliveries");
+
+            migrationBuilder.DropColumn(
                 name: "LuxuryTax",
                 table: "debit_notes_lines");
 
@@ -795,6 +978,14 @@ namespace BagusErp.Data.PostgreSql.Migrations
             migrationBuilder.DropColumn(
                 name: "Serials",
                 table: "credit_notes_lines");
+
+            migrationBuilder.DropColumn(
+                name: "CommissionRunId",
+                table: "credit_notes");
+
+            migrationBuilder.DropColumn(
+                name: "SalesPersonId",
+                table: "credit_notes");
 
             migrationBuilder.AlterColumn<string>(
                 name: "TransactionCode",

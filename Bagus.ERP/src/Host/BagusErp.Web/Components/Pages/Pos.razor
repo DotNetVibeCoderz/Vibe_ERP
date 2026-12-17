@@ -5,7 +5,7 @@
 @inherits ErpPage
 @inject IJSRuntime Js
 <PageTitle>@T("Point of sale") · Bagus ERP</PageTitle>
-<div class="head"><h1>@T("Point of sale")</h1><span class="grow"></span><div style="width:280px"><RefPicker Type="warehouses" Label="@T("Warehouse")" Value="@_warehouse" ValueChanged="v => _warehouse = v" Required /></div></div>
+<div class="head"><h1>@T("Point of sale")</h1><span class="grow"></span><MudButton Href="/till/index.html" Target="_blank" StartIcon="@Icons.Material.Outlined.CloudOff">@T("Till that works offline")</MudButton><div style="width:280px"><RefPicker Type="warehouses" Label="@T("Warehouse")" Value="@_warehouse" ValueChanged="v => _warehouse = v" Required /></div></div>
 <div class="pos">
     <section>
         <MudTextField T="string" Value="_search" ValueChanged="FindAsync" Immediate DebounceInterval="200" OnKeyDown="ScanAsync" Placeholder="@T("Scan a barcode or type a name")" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.QrCodeScanner" Variant="Variant.Outlined" AutoFocus aria-label="@T("Scan a barcode or type a name")" />
