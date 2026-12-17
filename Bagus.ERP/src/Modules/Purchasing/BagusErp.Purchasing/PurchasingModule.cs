@@ -1,3 +1,4 @@
+using BagusErp.Inventory.Contracts;
 using BagusErp.Abstractions;
 using BagusErp.Kernel;
 using BagusErp.Kernel.Data;
@@ -11,7 +12,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace BagusErp.Purchasing;
 
-public sealed class PurchasingQueries(ErpDbContext db, ErpContext ctx) : IPurchasingQueries
+public sealed class PurchasingQueries(ErpDbContext db, ErpContext ctx, IStockQueries stockQueries, IItemCatalog catalog) : IPurchasingQueries
 {
     public async Task<IReadOnlyList<OpenSupply>> OpenSupplyAsync(CancellationToken ct = default)
     {
@@ -48,6 +49,18 @@ public sealed class PurchasingQueries(ErpDbContext db, ErpContext ctx) : IPurcha
                 value == 0 ? null : Money.Round(100m * returned.GetValueOrDefault(g.Key) / value, 1), Variance(g.Key) };
         }).OrderByDescending(r => (decimal)r[2]!).ToList();
         return new("", [new("Vendor", "Vendor"), new("Receipts", "Receipts", true), new("Value", "Value", true), new("OnTime", "On time %", true), new("Returned", "Returned %", true), new("Price", "Price above order %", true)], rows);
+    }
+
+    /// <summary>Where to put away what was received in the period, in the order of a walk past the bins.</summary>
+    public async Task<TableModel> PutAwayAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var receipts = await db.Set<GoodsReceipt>().AsNoTracking().Where(r => r.Status == DocumentStatus.Posted && r.Date >= from && r.Date <= to && r.WarehouseId != null).ToListAsync(ct);
+        var lines = receipts.SelectMany(r => r.Lines.Where(l => l.ItemId != null).Select(l => (r.DocNo, Warehouse: r.WarehouseId!.Value, Item: l.ItemId!.Value, l.StockQty, l.BatchNo))).ToList();
+        var info = await catalog.GetAsync(lines.Select(l => l.Item), ct);
+        var bins = (await stockQueries.BinsAsync(ct)).ToDictionary(b => (b.ItemId, b.WarehouseId));
+        return new("", [new("Bin", "Bin"), new("Code", "Code"), new("Item", "Item"), new("Qty", "Qty", true), new("Unit", "Unit"), new("Receipt", "Receipt"), new("Batch", "Batch")],
+            [.. lines.Where(l => info[l.Item].IsStock).OrderBy(l => bins.TryGetValue((l.Item, l.Warehouse), out var b) ? b.Walk : int.MaxValue).ThenBy(l => info[l.Item].Code)
+                .Select(l => new object?[] { bins.TryGetValue((l.Item, l.Warehouse), out var b) ? b.Bin : null, info[l.Item].Code, info[l.Item].Name, l.StockQty, info[l.Item].Uom, l.DocNo, l.BatchNo })]);
     }
 
     /// <summary>The quotations that started from the same requisition, side by side per item; the lowest price is marked.</summary>
@@ -108,6 +121,7 @@ public sealed class PurchasingModule : IErpModule
         s.AddConversion<PurchaseInvoice, DebitNote>("purchase-invoices", "debit-notes", "Create debit note", l => l.Qty - l.ReturnedQty, (i, d) => d.InvoiceId = i.Id);
         s.AddSingleton(new DocumentConversion("goods-receipts", "landed-costs", "Add landed cost", (_, doc, _) => Task.FromResult<Document>(new LandedCost { ReceiptId = doc.Id, BranchId = doc.BranchId })));
         s.AddScoped<PurchasingQueries>().AddScoped<IPurchasingQueries>(sp => sp.GetRequiredService<PurchasingQueries>());
+        s.AddReport<PurchasingQueries>("put-away", "Put-away list", "purchasing.goods-receipts.read", (r, f, t, c) => r.PutAwayAsync(f, t, c));
         s.AddReport<PurchasingQueries>("quotation-comparison", "Quotation comparison", "purchasing.reports.read", (r, f, t, c) => r.QuotationsAsync(f, t, c));
         s.AddReport<PurchasingQueries>("vendor-evaluation", "Vendor evaluation", "purchasing.reports.read", (r, f, t, c) => r.VendorsAsync(f, t, c));
         s.AddDashboard<PurchasingQueries>("purchasing", "Purchasing", "purchasing.reports.read", 35, (r, f, t, c) => r.DashboardAsync(f, t, c));

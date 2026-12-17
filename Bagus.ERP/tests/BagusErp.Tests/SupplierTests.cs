@@ -27,5 +27,17 @@ public class SupplierTests(ErpFixture erp) : IClassFixture<ErpFixture>
         Assert.Equal([("Pemasok Kedua", "✓"), (null, "")], t.Rows.Select(r => ((string?)r[2] == "Pemasok Kedua" ? "Pemasok Kedua" : null, (string)r[6]!)));
         var scorecard = await erp.Run<ReportRunner, TableModel>(r => r.RunAsync("vendor-evaluation", ErpFixture.Today.AddYears(-1), ErpFixture.Today));
         Assert.Equal(6, scorecard.Columns.Length);
+    
+    }
+
+    [Fact]
+    public async Task The_put_away_list_shows_each_received_item_at_its_bin()
+    {
+        var box = await erp.MasterAsync("items", new { code = "PA-BOX", name = "Kotak", purchasePrice = 1_000 });
+        await erp.MasterAsync("bins", new { code = "A-01-1", name = "A-01-1", warehouseId = erp.Warehouse, itemId = box, x = 1, y = 1, z = 1 });
+        await erp.BuyAsync(box, 12, 1_000);
+        var t = await erp.Run<ReportRunner, TableModel>(r => r.RunAsync("put-away", ErpFixture.Today.AddDays(-1), ErpFixture.Today.AddDays(1)));
+        var row = t.Rows.Single(r => (string?)r[1] == "PA-BOX");
+        Assert.Equal(("A-01-1", 12m), ((string?)row[0], (decimal)row[3]!));
     }
 }
