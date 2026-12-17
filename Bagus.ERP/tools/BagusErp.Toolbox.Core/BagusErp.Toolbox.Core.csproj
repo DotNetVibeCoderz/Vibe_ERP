@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>The engine of Bagus Toolbox: servers over SSH or this computer, backup and restore, moving to a new server, system profile, log and security audit, AI analysis with safe fixes, PDF and Word reports.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SSH.NET" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <PackageReference Include="PDFsharp-MigraDoc" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" /><!-- patched version of what PDFsharp pulls in -->
+    <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <EmbeddedResource Include="Fonts/*.ttf" LogicalName="Fonts.%(Filename)%(Extension)" />
+    <!-- The install scripts travel with the toolbox, to set up a new server when moving. -->
+    <EmbeddedResource Include="../../deploy/install/install-linux.sh;../../deploy/install/install-macos.sh;../../deploy/install/install-windows.ps1" LogicalName="Install.%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="BagusErp.Toolbox.Tests" />
+  </ItemGroup>
+</Project>

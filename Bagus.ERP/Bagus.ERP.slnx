@@ -63,6 +63,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BagusAppGen.Tests/BagusAppGen.Tests.csproj" />
+    <Project Path="tests/BagusErp.Toolbox.Tests/BagusErp.Toolbox.Tests.csproj" />
     <Project Path="tests/BagusErp.Gallery.Desktop.Tests/BagusErp.Gallery.Desktop.Tests.csproj" />
     <Project Path="tests/BagusErp.Perf/BagusErp.Perf.csproj" />
     <Project Path="tests/BagusErp.Tests/BagusErp.Tests.csproj" />
@@ -76,5 +77,6 @@
     <Project Path="tools/BagusErp.Gallery.Web/BagusErp.Gallery.Web.csproj" />
     <Project Path="tools/BagusErp.Gallery/BagusErp.Gallery.csproj" />
     <Project Path="tools/BagusErp.ReorderLab/BagusErp.ReorderLab.csproj" />
+    <Project Path="tools/BagusErp.Toolbox.Core/BagusErp.Toolbox.Core.csproj" />
   </Folder>
 </Solution>

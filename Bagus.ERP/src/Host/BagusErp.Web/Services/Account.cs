@@ -13,6 +13,11 @@ public static class Account
     private const string MfaCookie = "bagus.mfa";
     private static string Local(string? url) => url is { Length: > 1 } && url[0] == '/' && url[1] is not ('/' or '\\') ? url : "/";
 
+    /// <summary>A refused sign-in, for the audit of the log (Bagus Toolbox counts them). The password is never written.</summary>
+    private static void Refused(HttpContext http, string channel, string? name) =>
+        http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("BagusErp.SignIn")
+            .LogWarning("Sign-in refused for {UserName} from {Address} ({Channel})", (name ?? "").Length > 64 ? name![..64] : name, http.Connection.RemoteIpAddress?.ToString(), channel);
+
     public static void MapAccount(this WebApplication app)
     {
         app.MapPost("/account/login", async (HttpContext http, AuthService auth, [FromForm] string? userName, [FromForm] string? password, [FromForm] string? returnUrl) =>
@@ -24,7 +29,7 @@ public static class Account
                 http.Response.Cookies.Append(MfaCookie, ticket, new CookieOptions { HttpOnly = true, Secure = http.Request.IsHttps, SameSite = SameSiteMode.Strict, MaxAge = TimeSpan.FromMinutes(5), Path = "/account", IsEssential = true });
                 return Results.LocalRedirect("/login/verify?" + back);
             }
-            if (r.Principal is null) return Results.LocalRedirect("/login?failed=1&" + back);
+            if (r.Principal is null) { Refused(http, "web", userName); return Results.LocalRedirect("/login?failed=1&" + back); }
             await http.SignInAsync(r.Principal);
             return Results.LocalRedirect(Local(returnUrl));
         }).RequireRateLimiting("login").ExcludeFromDescription();
@@ -32,7 +37,7 @@ public static class Account
         app.MapPost("/account/verify", async (HttpContext http, AuthService auth, [FromForm] string? code, [FromForm] string? returnUrl) =>
         {
             var p = await auth.VerifyAsync(http.Request.Cookies[MfaCookie], code, CookieAuthenticationDefaults.AuthenticationScheme, http.RequestAborted);
-            if (p is null) return Results.LocalRedirect("/login/verify?failed=1&returnUrl=" + Uri.EscapeDataString(Local(returnUrl)));
+            if (p is null) { Refused(http, "second factor", null); return Results.LocalRedirect("/login/verify?failed=1&returnUrl=" + Uri.EscapeDataString(Local(returnUrl))); }
             http.Response.Cookies.Delete(MfaCookie, new CookieOptions { Path = "/account" });
             await http.SignInAsync(p);
             return Results.LocalRedirect(Local(returnUrl));
@@ -45,7 +50,7 @@ public static class Account
         app.MapPost("/account/passkey/login", async (HttpContext http, PasskeyService keys, PasskeyAnswer body) =>
         {
             var p = await keys.FinishSignInAsync(Origin(http.Request), body.Ticket, body.Answer, CookieAuthenticationDefaults.AuthenticationScheme, http.RequestAborted);
-            if (p is null) return Results.Json(new { failed = true }, statusCode: 401);
+            if (p is null) { Refused(http, "passkey", null); return Results.Json(new { failed = true }, statusCode: 401); }
             await http.SignInAsync(p);
             return Results.Json(new { url = Local(body.ReturnUrl) });
         }).RequireRateLimiting("login").ExcludeFromDescription();
@@ -85,6 +90,7 @@ public static class Account
             };
             if (outcome.MfaTicket is not null) return Results.Problem("Send the code of the authenticator app as 'otp'.", statusCode: 401, title: "mfa_required");
             var p = outcome.Principal;
+            if (p is null) Refused(http, "api", r.GrantType == "password" ? r.UserName : r.ClientId);
             return p is null ? Results.Problem("The credentials are not valid.", statusCode: 401, title: "unauthorized") : Results.SignIn(p, authenticationScheme: scheme);
         }).AllowAnonymous().DisableAntiforgery().RequireRateLimiting("login").WithTags("Authentication").WithSummary("Get a bearer token with client_credentials or password");
     }
