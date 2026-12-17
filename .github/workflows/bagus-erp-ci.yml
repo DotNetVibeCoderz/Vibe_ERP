@@ -45,6 +45,7 @@ jobs:
       BAGUS_AZURE_CONNECTION: UseDevelopmentStorage=true
       BAGUS_CLAMAV_HOST: 127.0.0.1
       BAGUS_SMTP_HOST: 127.0.0.1
+      BAGUS_GCS_URL: http://127.0.0.1:9023
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -55,6 +56,10 @@ jobs:
           docker run -d -p 10000:10000 mcr.microsoft.com/azure-storage/azurite azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
           docker run -d -p 1025:1025 -p 8025:8025 -e MP_SMTP_AUTH="erp:rahasia" -e MP_SMTP_AUTH_ALLOW_INSECURE=1 axllent/mailpit
           docker run -d --name clamav -p 3310:3310 clamav/clamav:stable
+      - name: Start a Google Cloud Storage emulator
+        run: |
+          python -m pip install --quiet gcp-storage-emulator==2026.7.19
+          nohup gcp-storage-emulator start --port 9023 --default-bucket bagus --in-memory > gcs.log 2>&1 &
       - run: dotnet build tests/BagusErp.Tests
       - run: timeout 300 sh -c 'until [ "$(printf PING | nc -w 2 127.0.0.1 3310 | tr -d "\0\n")" = PONG ]; do sleep 5; done' || (docker logs clamav; exit 1)
       - run: dotnet run --project tests/BagusErp.Tests --no-build -- -class "*ServiceTests" -failSkips
