@@ -49,7 +49,7 @@
                     </table>
                 </div>
                 <div class="lines-foot">
-                    @if (Editable) { <MudButton StartIcon="@Icons.Material.Outlined.Add" Color="Color.Primary" OnClick="AddLine">@T("Add line")</MudButton> }
+                    @if (Editable && LinesTyped) { <MudButton StartIcon="@Icons.Material.Outlined.Add" Color="Color.Primary" OnClick="AddLine">@T("Add line")</MudButton> }
                     <span class="grow"></span>
                     @if (!IsNew) { <dl class="totals">@foreach (var f in _fields.Where(IsTotal)) { <dt>@T(f.Meta.Label)</dt><dd class="@(f.Name == "total" ? "grand" : "")">@(_dirty ? "…" : Services.Ui.Number(J.Dec(_data[f.Name]) ?? 0))</dd> }</dl> }
                 </div>
@@ -90,6 +90,8 @@
     private static bool IsTotal(FieldDescriptor f) => f.Meta is { ReadOnly: true, Order: >= 100 } && f.Kind == FieldKind.Decimal;
     private static string LineClass(FieldDescriptor f) => f.Kind is FieldKind.Decimal or FieldKind.Integer ? "n" : f.Kind == FieldKind.Reference ? "ref" : "";
     private void Touch() => _dirty = true;
+    /// <summary>False when the system makes all lines, such as the schedule of a loan.</summary>
+    private bool LinesTyped => _type!.LineFields.Any(f => !f.Meta.ReadOnly && !f.Meta.Hidden);
     private void AddLine() { if (_data!["lines"] is not JsonArray a) _data["lines"] = a = []; a.Add((JsonNode)J.Empty(_type!.LineType!, _type.LineFields)); _dirty = true; }
     private void RemoveLine(JsonObject l) { ((JsonArray)_data!["lines"]!).Remove(l); _dirty = true; }
     private string LineText(FieldDescriptor f, JsonObject l) => f.Kind switch
@@ -127,7 +129,7 @@
             if (IsNew)
             {
                 _data = J.Empty(_type!.ClrType, _type.Fields);
-                if (_type.LinesProperty is not null && _type.IsDocument) AddLine();
+                if (_type.LinesProperty is not null && _type.IsDocument && LinesTyped) AddLine();
                 // A schedule started from a document copies that document.
                 if (Key == "recurring-documents" && CopyType is { } t && CopyId is { } copy)
                 {
