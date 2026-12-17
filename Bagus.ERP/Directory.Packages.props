@@ -53,6 +53,8 @@
     <PackageVersion Include="Microsoft.VisualStudio.Extensibility.Build" Version="17.14.40608" />
     <PackageVersion Include="Avalonia" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <!-- 3D on the desktop (MIT), by Gravicode Studios. -->
+    <PackageVersion Include="ThreeNet.Avalonia" Version="0.13.1" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />

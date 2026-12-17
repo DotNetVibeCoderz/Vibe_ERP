@@ -1,0 +1,21 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="BagusErp.Desktop.App" Name="Bagus ERP" RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <FontFamily x:Key="Jakarta">avares://bagus-erp-desktop/Assets#Plus Jakarta Sans</FontFamily>
+      <SolidColorBrush x:Key="Nila" Color="#16254A" /><SolidColorBrush x:Key="Nila2" Color="#1F3263" /><SolidColorBrush x:Key="OnNila" Color="#DCE5F8" /><SolidColorBrush x:Key="Soga" Color="#C9772B" />
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light"><SolidColorBrush x:Key="Page" Color="#EEF1F7" /><SolidColorBrush x:Key="Card" Color="#FFFFFF" /><SolidColorBrush x:Key="Line" Color="#D9DEEA" /><SolidColorBrush x:Key="Ink" Color="#18213A" /><SolidColorBrush x:Key="Ink2" Color="#5B6683" /><SolidColorBrush x:Key="Pick" Color="#E3EAFA" /></ResourceDictionary>
+        <ResourceDictionary x:Key="Dark"><SolidColorBrush x:Key="Page" Color="#0B1226" /><SolidColorBrush x:Key="Card" Color="#121B36" /><SolidColorBrush x:Key="Line" Color="#26314F" /><SolidColorBrush x:Key="Ink" Color="#E5E9F5" /><SolidColorBrush x:Key="Ink2" Color="#9AA6C4" /><SolidColorBrush x:Key="Pick" Color="#22305A" /></ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window"><Setter Property="FontFamily" Value="{StaticResource Jakarta}" /><Setter Property="FontSize" Value="13" /><Setter Property="Background" Value="{DynamicResource Page}" /><Setter Property="Foreground" Value="{DynamicResource Ink}" /></Style>
+    <Style Selector="TextBlock.quiet"><Setter Property="Foreground" Value="{DynamicResource Ink2}" /></Style>
+    <Style Selector="Button.primary"><Setter Property="Background" Value="{StaticResource Soga}" /><Setter Property="Foreground" Value="White" /><Setter Property="CornerRadius" Value="7" /><Setter Property="Padding" Value="14,7" /><Setter Property="FontWeight" Value="Bold" /></Style>
+    <Style Selector="Border.card"><Setter Property="Background" Value="{DynamicResource Card}" /><Setter Property="BorderBrush" Value="{DynamicResource Line}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="10" /></Style>
+    <Style Selector="ListBox"><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Pick}" /></Style>
+  </Application.Styles>
+</Application>

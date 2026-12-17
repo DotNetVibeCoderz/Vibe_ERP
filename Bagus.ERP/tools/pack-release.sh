@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the files of a GitHub release that are not NuGet packages: the host for "bagus dev", the SDKs for other languages, the VS Code
-# extension, the web gallery, and Bagus App Generator and the desktop gallery for Windows, macOS and Linux.
+# extension, the web gallery, the sample plugin with its catalogue, and Bagus App Generator, the desktop gallery and the desktop app
+# for Windows, macOS and Linux.
 # The Visual Studio extension needs Windows; the release workflow builds it there.
 # Usage: bash tools/pack-release.sh <output folder> [--quick]   (needs dotnet, npm, python and a JDK; --quick leaves out the desktop apps)
 set -euo pipefail
@@ -54,7 +55,7 @@ PY2
 if [ "${2:-}" != "--quick" ]; then
   # Self-contained, so nobody needs to install .NET first.
   for rid in win-x64 linux-x64 osx-arm64; do
-    for app in BagusAppGen:bagus-app-generator BagusErp.Gallery.Desktop:bagus-erp-gallery; do
+    for app in BagusAppGen:bagus-app-generator BagusErp.Gallery.Desktop:bagus-erp-gallery BagusErp.Desktop:bagus-erp-desktop; do
       name=${app##*:}
       dotnet publish "tools/${app%%:*}" -c Release -r "$rid" --self-contained -o "$work/$rid-$name" --nologo -v quiet
       zipdir "$work/$rid-$name" "$out/$name-$version-$rid.zip"

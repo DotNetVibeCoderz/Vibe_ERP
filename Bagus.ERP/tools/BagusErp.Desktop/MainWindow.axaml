@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:three="clr-namespace:ThreeNet.Avalonia;assembly=ThreeNet.Avalonia"
+        x:Class="BagusErp.Desktop.MainWindow" Title="Bagus ERP" Width="1280" Height="800" MinWidth="900" MinHeight="560" Icon="avares://bagus-erp-desktop/Assets/bagus.ico">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{StaticResource Nila}" Padding="16,10">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="Bagus ERP" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+          <Border Background="{StaticResource Soga}" CornerRadius="9" Padding="8,2" VerticalAlignment="Center"><TextBlock x:Name="Mode" Text="3D" Foreground="White" FontWeight="Bold" FontSize="11" /></Border>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <TextBox x:Name="Server" Width="210" Watermark="Server" Text="http://localhost:5080" />
+          <TextBox x:Name="User" Width="120" Watermark="User" />
+          <TextBox x:Name="Password" Width="130" Watermark="Password" PasswordChar="•" />
+          <Button x:Name="SignIn" Classes="primary" Content="Sign in" Click="SignInClick" />
+          <Button x:Name="SampleButton" Content="Sample" Foreground="{StaticResource OnNila}" Background="Transparent" Click="SampleClick" ToolTip.Tip="Show a sample warehouse without a server" />
+          <ComboBox x:Name="Warehouses" Width="230" PlaceholderText="Warehouse" IsEnabled="False" SelectionChanged="WarehouseChanged" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Padding="16,6"><TextBlock x:Name="Status" Classes="quiet" Text="Sign in to a Bagus ERP server, or show the sample." /></Border>
+    <Grid ColumnDefinitions="380,*" Margin="12">
+      <Border Classes="card" Padding="12" Margin="0,0,12,0">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" x:Name="Heading" Text="Bins" FontWeight="Bold" FontSize="15" Margin="0,0,0,4" />
+          <TextBlock DockPanel.Dock="Top" x:Name="Summary" Classes="quiet" Margin="0,0,0,8" TextWrapping="Wrap" />
+          <Border DockPanel.Dock="Bottom" x:Name="Detail" Classes="card" Padding="10" Margin="0,8,0,0" IsVisible="False">
+            <StackPanel Spacing="2"><TextBlock x:Name="DetailCode" FontWeight="Bold" FontSize="15" /><TextBlock x:Name="DetailItem" /><TextBlock x:Name="DetailQty" Classes="quiet" /></StackPanel>
+          </Border>
+          <ListBox x:Name="Bins" SelectionChanged="BinChanged" FontFamily="Cascadia Code, Consolas, Menlo, monospace" FontSize="12" />
+        </DockPanel>
+      </Border>
+      <Border Grid.Column="1" Classes="card" ClipToBounds="True">
+        <Grid>
+          <three:ThreeNetView x:Name="View" />
+          <Border x:Name="Legend" Background="#CC16254A" CornerRadius="8" Padding="10,6" Margin="12" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+            <TextBlock Foreground="White" FontSize="12" Text="Height and colour: empty → full · drag to turn · scroll to zoom · click a bin" />
+          </Border>
+          <TextBlock x:Name="NoGpu" IsVisible="False" Margin="24" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center" />
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>
