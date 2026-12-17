@@ -114,7 +114,7 @@ for (var invoice : erp.all("sales-invoices", BagusClient.Query.all())) System.ou
 ```
 </details>
 
-Klien .NET ada di nuget.org sebagai `BagusErp.Client`, dan Go bisa mengambil `github.com/DotNetVibeCoderz/Vibe_ERP/Bagus.ERP/sdk/go`. Klien Python ada di PyPI: `pip install bagus-erp`. Klien JavaScript dan Java belum ada di registri publik; pakai dari repositori ini atau dari berkas rilis GitHub.
+Klien .NET ada di nuget.org sebagai `BagusErp.Client`, dan Go bisa mengambil `github.com/DotNetVibeCoderz/Vibe_ERP/Bagus.ERP/sdk/go`. Klien Python ada di PyPI (`pip install bagus-erp`) dan klien JavaScript di npm (`npm install bagus-erp`). Klien Java belum ada di Maven Central; pakai jar dari rilis GitHub.
 
 ## Baris perintah
 
