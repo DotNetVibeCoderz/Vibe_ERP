@@ -193,6 +193,26 @@ public sealed class BankStatementLine : DocumentLine
     [Field("Amount (+ in, - out)", Order = 3)] public decimal Amount { get; set; }
     [Field("Matched journal", Order = 4, ReadOnly = true), MaxLength(64)] public string? MatchedJournal { get; set; }
     public Guid? JournalLineId { get; set; }
+    /// <summary>A line no journal matches, booked by a bank rule when the statement is posted.</summary>
+    public Guid? RuleId { get; set; }
+}
+
+public enum MoneyDirection { Any, In, Out }
+
+/// <summary>Books lines of a bank statement that no journal matches, such as bank charges and interest, by a word in their description.</summary>
+[ErpType("bank-rules", "Bank rules", Icon = "Rule")]
+public sealed class BankRule : MasterEntity
+{
+    [Field("Description contains", Order = 1, List = true, Required = true), MaxLength(128)] public string Contains { get; set; } = "";
+    [Field("Direction", Order = 2, List = true)] public MoneyDirection Direction { get; set; }
+    [Field("Book to account", Order = 3, List = true, Required = true, Ref = "accounts")] public Guid AccountId { get; set; }
+    [Field("Cost center", Order = 4, Ref = "cost-centers")] public Guid? CostCenterId { get; set; }
+    /// <summary>Only for this bank account; empty means every one.</summary>
+    [Field("Bank account", Order = 5, Ref = "accounts")] public Guid? BankAccountId { get; set; }
+
+    public bool Fits(BankStatementLine l, Guid bank) =>
+        Active && (BankAccountId is null || BankAccountId == bank) && (Direction == MoneyDirection.Any || (Direction == MoneyDirection.In) == (l.Amount > 0))
+        && l.Description?.Contains(Contains.Trim(), StringComparison.OrdinalIgnoreCase) == true;
 }
 
 /// <summary>

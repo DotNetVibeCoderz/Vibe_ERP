@@ -60,6 +60,9 @@ public sealed class Partner : MasterEntity
     [Field("Credit limit", Order = 9)] public decimal CreditLimit { get; set; }
     /// <summary>Set when this partner is another company of the group. Consolidation uses it to find what must be eliminated.</summary>
     [Field("Company in the group", Order = 10, Ref = "companies")] public Guid? GroupCompanyId { get; set; }
+    [Field("Bank", Order = 11), MaxLength(64)] public string? BankName { get; set; }
+    [Field("Bank account number", Order = 12), MaxLength(64)] public string? BankAccountNo { get; set; }
+    [Field("Account holder", Order = 13), MaxLength(128)] public string? BankAccountName { get; set; }
 }
 
 [ErpType("currencies", "Currencies", Icon = "AttachMoney")]

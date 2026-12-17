@@ -130,14 +130,14 @@ public sealed class PaymentHandler(ErpDbContext db, ILedger ledger, TaxService t
     }
 }
 
-public sealed class BankStatementHandler(ErpDbContext db) : DocumentHandler<BankStatement>
+public sealed class BankStatementHandler(ErpDbContext db, ILedger ledger) : DocumentHandler<BankStatement>
 {
     private const int DayTolerance = 3;
 
     /// <summary>Matches each line with an unmatched journal line of the same amount within a few days.</summary>
     protected override async Task BeforeSaveAsync(BankStatement s, CancellationToken ct)
     {
-        foreach (var l in s.Lines) { l.JournalLineId = null; l.MatchedJournal = null; }
+        foreach (var l in s.Lines) (l.JournalLineId, l.MatchedJournal, l.RuleId) = (null, null, null);
         if (s.Lines.Count > 0)
         {
             DateOnly from = s.Lines.Min(l => l.Date).AddDays(-DayTolerance), to = s.Lines.Max(l => l.Date).AddDays(DayTolerance);
@@ -145,7 +145,8 @@ public sealed class BankStatementHandler(ErpDbContext db) : DocumentHandler<Bank
             var self = s.Id;
             var candidates = await db.Set<JournalEntry>().Where(j => j.PostedAt != null && j.Date >= from && j.Date <= to)
                 .SelectMany(j => j.Lines.Where(l => l.AccountId == account), (j, l) => new { l.Id, j.DocNo, j.Date, Amount = l.Debit - l.Credit }).ToListAsync(ct);
-            var used = (await db.Set<BankStatement>().Where(b => b.Id != self && b.Status != DocumentStatus.Cancelled).SelectMany(b => b.Lines).Where(l => l.JournalLineId != null).Select(l => l.JournalLineId!.Value).ToListAsync(ct)).ToHashSet();
+            // A draft holds nothing: matching is done again when it is submitted.
+            var used = (await db.Set<BankStatement>().Where(b => b.Id != self && b.Status != DocumentStatus.Cancelled && b.Status != DocumentStatus.Draft).SelectMany(b => b.Lines).Where(l => l.JournalLineId != null).Select(l => l.JournalLineId!.Value).ToListAsync(ct)).ToHashSet();
             foreach (var l in s.Lines)
             {
                 var hit = candidates.Where(c => !used.Contains(c.Id) && c.Amount == l.Amount && Math.Abs(c.Date.DayNumber - l.Date.DayNumber) <= DayTolerance).MinBy(c => Math.Abs(c.Date.DayNumber - l.Date.DayNumber));
@@ -154,11 +155,31 @@ public sealed class BankStatementHandler(ErpDbContext db) : DocumentHandler<Bank
                 (l.JournalLineId, l.MatchedJournal) = (hit.Id, hit.DocNo);
             }
         }
-        s.Unmatched = s.Lines.Count(l => l.JournalLineId is null);
+        // What no journal explains may be explained by a rule; the longest matching text wins.
+        var rules = await db.Set<BankRule>().AsNoTracking().Where(r => r.Active).ToListAsync(ct);
+        foreach (var l in s.Lines.Where(l => l.JournalLineId is null))
+            if (rules.Where(r => r.Fits(l, s.AccountId)).OrderByDescending(r => r.Contains.Length).FirstOrDefault() is { } rule) (l.RuleId, l.MatchedJournal) = (rule.Id, $"{rule.Code}");
+        s.Unmatched = s.Lines.Count(l => l.JournalLineId is null && l.RuleId is null);
     }
 
-    protected override Task ValidateAsync(BankStatement s, CancellationToken ct) =>
-        s.Unmatched > 0 ? throw new BusinessRuleException($"{s.Unmatched} lines have no matching journal. Record them first, then save the statement again.") : Task.CompletedTask;
+    protected override async Task PostAsync(BankStatement s, CancellationToken ct)
+    {
+        var ruled = s.Lines.Where(l => l.RuleId is not null).ToList();
+        if (ruled.Count == 0) return;
+        var ids = ruled.Select(l => l.RuleId!.Value).Distinct().ToArray();
+        var rules = await db.Set<BankRule>().AsNoTracking().Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
+        foreach (var day in ruled.GroupBy(l => l.Date).OrderBy(g => g.Key))
+            await ledger.PostAsync(new("bank-statements", s.Id, s.DocNo, day.Key, $"Bank statement {s.DocNo}",
+                [.. day.SelectMany(l => new PostingLine[] { new("", l.Amount, l.Description, AccountId: s.AccountId), new("", -l.Amount, l.Description, AccountId: rules[l.RuleId!.Value].AccountId, CostCenterId: rules[l.RuleId!.Value].CostCenterId) })]), ct);
+    }
+
+    protected override Task CancelAsync(BankStatement s, CancellationToken ct) => ledger.ReverseAsync("bank-statements", s.Id, db.Today, ct);
+
+    protected override async Task ValidateAsync(BankStatement s, CancellationToken ct)
+    {
+        await BeforeSaveAsync(s, ct);
+        if (s.Unmatched > 0) throw new BusinessRuleException($"{s.Unmatched} lines have no matching journal. Record them first, then save the statement again.");
+    }
 }
 
 public sealed class AssetRule : IRecordRule

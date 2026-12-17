@@ -261,6 +261,17 @@ public sealed class FinanceReports(ErpDbContext db, ErpContext ctx) : IFinanceQu
         return new("", [.. Cols("Code", "Account"), .. shown.Select(c => new TableColumn(c.Name, c.Name, true)), new TableColumn("Total", "Total", true)], rows);
     }
 
+    /// <summary>Outgoing payments with the bank details of each partner, to export and upload to the bank.</summary>
+    public async Task<TableModel> TransfersAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var pays = await db.Set<Payment>().AsNoTracking().Where(p => p.Status == DocumentStatus.Posted && p.Direction == PaymentDirection.Pay && p.Date >= from && p.Date <= to).OrderBy(p => p.Date).ThenBy(p => p.DocNo).ToListAsync(ct);
+        var ids = pays.Select(p => p.PartnerId).Distinct().ToArray();
+        var partners = await db.Set<Partner>().AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+        var accounts = await db.Set<Account>().AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Name, ct);
+        return new("", Cols("Number", "Date", "From account", "Partner", "Bank", "Bank account number", "Account holder", "Currency", "#Amount", "Reference"),
+            [.. pays.Select(p => { var x = partners[p.PartnerId]; return new object?[] { p.DocNo, p.Date, accounts.GetValueOrDefault(p.AccountId), x.Name, x.BankName, x.BankAccountNo, x.BankAccountName ?? x.Name, p.Currency, p.Amount, p.Reference ?? p.DocNo }; })]);
+    }
+
     public async Task<TableModel> BudgetAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
         var year = to.Year;
