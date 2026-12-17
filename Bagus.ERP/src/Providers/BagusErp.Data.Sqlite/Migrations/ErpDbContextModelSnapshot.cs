@@ -6291,6 +6291,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("MaterialsWarehouseId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("NeededBy")
                         .HasColumnType("TEXT");
 
@@ -6330,6 +6333,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SubcontractFee")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("SubcontractorId")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("TenantId")

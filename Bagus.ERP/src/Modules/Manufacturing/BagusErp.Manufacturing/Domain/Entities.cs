@@ -60,6 +60,11 @@ public sealed class WorkOrder : Document
     [Field("Serial numbers of the output", Order = 8)] public string? Serials { get; set; }
     /// <summary>Takes finished items apart into their materials, at the cost of the items.</summary>
     [Field("Disassemble", Order = 9, List = true)] public bool Disassemble { get; set; }
+    /// <summary>Made by another company. Its fee becomes a bill of that company when the work order is posted.</summary>
+    [Field("Subcontractor", Order = 10, List = true, Ref = "partners")] public Guid? SubcontractorId { get; set; }
+    [Field("Fee per unit", Order = 11)] public decimal SubcontractFee { get; set; }
+    /// <summary>Where the subcontractor takes the materials from, such as a warehouse at their site. Empty means the warehouse of the order.</summary>
+    [Field("Materials at", Order = 12, Ref = "warehouses")] public Guid? MaterialsWarehouseId { get; set; }
     [Field("Material cost", Order = 100, ReadOnly = true)] public decimal MaterialCost { get; set; }
     [Field("Conversion cost", Order = 101, ReadOnly = true)] public decimal ConversionCost { get; set; }
     [Field("Unit cost", Order = 102, ReadOnly = true)] public decimal UnitCost { get; set; }

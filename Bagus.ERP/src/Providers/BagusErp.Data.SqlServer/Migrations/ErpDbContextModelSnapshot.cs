@@ -6514,6 +6514,9 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
 
+                    b.Property<byte[]>("MaterialsWarehouseId")
+                        .HasColumnType("binary(16)");
+
                     b.Property<DateOnly?>("NeededBy")
                         .HasColumnType("date");
 
@@ -6554,6 +6557,13 @@ namespace BagusErp.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<decimal>("SubcontractFee")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<byte[]>("SubcontractorId")
+                        .HasColumnType("binary(16)");
 
                     b.Property<byte[]>("TenantId")
                         .IsRequired()

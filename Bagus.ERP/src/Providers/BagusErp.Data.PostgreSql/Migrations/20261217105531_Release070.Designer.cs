@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace BagusErp.Data.PostgreSql.Migrations
 {
     [DbContext(typeof(ErpDbContext))]
-    [Migration("20261217104940_Release070")]
+    [Migration("20261217105531_Release070")]
     partial class Release070
     {
         /// <inheritdoc />
@@ -6300,6 +6300,9 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("numeric(19,4)");
 
+                    b.Property<Guid?>("MaterialsWarehouseId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly?>("NeededBy")
                         .HasColumnType("date");
 
@@ -6340,6 +6343,13 @@ namespace BagusErp.Data.PostgreSql.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
+
+                    b.Property<decimal>("SubcontractFee")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<Guid?>("SubcontractorId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");

@@ -11,6 +11,27 @@ namespace BagusErp.Data.SqlServer.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<byte[]>(
+                name: "MaterialsWarehouseId",
+                table: "work_orders",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "SubcontractFee",
+                table: "work_orders",
+                type: "decimal(19,4)",
+                precision: 19,
+                scale: 4,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<byte[]>(
+                name: "SubcontractorId",
+                table: "work_orders",
+                type: "binary(16)",
+                nullable: true);
+
+            migrationBuilder.AddColumn<byte[]>(
                 name: "DropShipOrderId",
                 table: "purchase_orders",
                 type: "binary(16)",
@@ -33,6 +54,18 @@ namespace BagusErp.Data.SqlServer.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropColumn(
+                name: "MaterialsWarehouseId",
+                table: "work_orders");
+
+            migrationBuilder.DropColumn(
+                name: "SubcontractFee",
+                table: "work_orders");
+
+            migrationBuilder.DropColumn(
+                name: "SubcontractorId",
+                table: "work_orders");
+
             migrationBuilder.DropColumn(
                 name: "DropShipOrderId",
                 table: "purchase_orders");

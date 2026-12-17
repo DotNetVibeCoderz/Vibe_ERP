@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BagusErp.Manufacturing.Application;
 
-public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedger ledger, IItemCatalog items) : DocumentHandler<WorkOrder>
+public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedger ledger, IItemCatalog items, ISubledger subledger) : DocumentHandler<WorkOrder>
 {
     private async Task<Bom> BomAsync(WorkOrder w, CancellationToken ct) => await db.Set<Bom>().AsNoTracking().FirstOrDefaultAsync(b => b.Id == w.BomId && b.Active, ct) ?? throw new ValidationException("The bill of materials was not found.");
 
@@ -24,7 +24,9 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
         if (w.Lines.Count == 0) w.Lines.AddRange(bom.Lines.OrderBy(l => l.LineNo).Select((l, i) => new WorkOrderLine { LineNo = i + 1, ItemId = l.ItemId, Qty = l.ByProduct ? Money.Round(l.Qty * w.Qty / bom.OutputQty, 4) : Needed(l, w.Qty, bom.OutputQty), ByProduct = l.ByProduct, CostSharePct = l.CostSharePct }));
         w.PlannedStart ??= w.Date;
         if (w.PlannedEnd < w.PlannedStart) throw new ValidationException("The end date is before the start date.");
-        w.ConversionCost = await ConversionCostAsync(bom, w.Qty, ct);
+        if (w.SubcontractorId is not null && (w.SubcontractFee < 0 || w.Disassemble)) throw new ValidationException("A subcontracted order needs a fee of zero or more and cannot take items apart.");
+        // A subcontractor's fee replaces the cost of our own work centers.
+        w.ConversionCost = w.SubcontractorId is null ? await ConversionCostAsync(bom, w.Qty, ct) : Money.Round(w.SubcontractFee * w.Qty, 0);
     }
 
     private async Task<decimal> ConversionCostAsync(Bom bom, decimal qty, CancellationToken ct)
@@ -58,7 +60,9 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
             (w.MaterialCost, w.UnitCost) = (value, Money.Round(value / w.Qty));
             return; // stock to stock: the books do not change
         }
-        foreach (var l in w.Lines.Where(l => !l.ByProduct)) material += await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, w.WarehouseId, l.Qty, l.BatchNo, l.Serials), ct);
+        var from = w.MaterialsWarehouseId ?? w.WarehouseId;
+        if (from != w.WarehouseId) await stock.PrepareAsync(w.Lines.Select(l => (l.ItemId, from)), ct);
+        foreach (var l in w.Lines.Where(l => !l.ByProduct)) material += await stock.IssueAsync(new("work-orders", w.Id, w.DocNo, w.Date, l.ItemId, from, l.Qty, l.BatchNo, l.Serials), ct);
         var total = material + w.ConversionCost;
         // By-products take their share of the cost; the finished item takes the rest.
         var shares = 0m;
@@ -71,13 +75,20 @@ public sealed class WorkOrderHandler(ErpDbContext db, IStockLedger stock, ILedge
         await stock.ReceiveAsync(new("work-orders", w.Id, w.DocNo, w.Date, w.ItemId, w.WarehouseId, w.Qty, w.DocNo, w.Serials), total - shares, ct);
         (w.MaterialCost, w.UnitCost) = (material, Money.Round((total - shares) / w.Qty));
         await ledger.PostAsync(new("work-orders", w.Id, w.DocNo, w.Date, $"Work order {w.DocNo}",
-            [new(AccountKeys.Wip, total, "Cost of production"), new(AccountKeys.Inventory, -material, "Material"), new(AccountKeys.OverheadAbsorbed, -w.ConversionCost, "Conversion cost"),
+            [new(AccountKeys.Wip, total, "Cost of production"), new(AccountKeys.Inventory, -material, "Material"),
+             w.SubcontractorId is { } maker ? new(AccountKeys.Payable, -w.ConversionCost, "Subcontracting", maker) : new(AccountKeys.OverheadAbsorbed, -w.ConversionCost, "Conversion cost"),
              new(AccountKeys.Inventory, total, "Finished goods"), new(AccountKeys.Wip, -total, "Finished goods")]), ct);
+        if (w.SubcontractorId is { } subcontractor && w.ConversionCost > 0)
+        {
+            var currency = await ledger.BaseCurrencyAsync(ct);
+            await subledger.OpenAsync(new(OpenItemKind.Payable, subcontractor, "work-orders", w.Id, w.DocNo, w.Date, w.Date.AddDays(30), currency, 1, w.ConversionCost), ct);
+        }
     }
 
     protected override async Task CancelAsync(WorkOrder w, CancellationToken ct)
     {
         var today = db.Today;
+        if (w.SubcontractorId is not null) await subledger.VoidAsync("work-orders", w.Id, ct);
         await stock.ReverseAsync("work-orders", w.Id, today, ct);
         await ledger.ReverseAsync("work-orders", w.Id, today, ct);
     }

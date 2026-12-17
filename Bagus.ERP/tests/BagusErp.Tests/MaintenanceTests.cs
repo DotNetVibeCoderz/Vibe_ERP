@@ -69,3 +69,24 @@ public class ByProductTests(ErpFixture erp) : IClassFixture<ErpFixture>
         Assert.Equal(0, await erp.OutOfBalanceAsync());
     }
 }
+
+public class SubcontractTests(ErpFixture erp) : IClassFixture<ErpFixture>
+{
+    [Fact]
+    public async Task A_subcontractor_uses_materials_at_their_site_and_its_fee_becomes_a_bill()
+    {
+        var site = await erp.MasterAsync("warehouses", new { code = "W-SUB", name = "Gudang di penjahit" });
+        var tailor = await erp.MasterAsync("partners", new { code = "V-TAILOR", name = "Penjahit", isVendor = true, isCustomer = false });
+        var cloth = await erp.MasterAsync("items", new { code = "SB-CLOTH", name = "Kain", purchasePrice = 20_000 });
+        var shirt = await erp.MasterAsync("items", new { code = "SB-SHIRT", name = "Kemeja", purchasePrice = 1 });
+        await erp.BuyAsync(cloth, 10, 20_000);
+        await erp.PostAsync("stock-transfers", await erp.DraftAsync("stock-transfers", new { fromWarehouseId = erp.Warehouse, toWarehouseId = site, lines = new[] { new { itemId = cloth, qty = 10 } } }));
+        var bom = await erp.MasterAsync("boms", new { code = "BOM-SHIRT", name = "Kemeja", itemId = shirt, lines = new[] { new { itemId = cloth, qty = 2 } } });
+        var wo = await erp.PostAsync("work-orders", await erp.DraftAsync("work-orders", new { bomId = bom, qty = 5, warehouseId = erp.Warehouse, subcontractorId = tailor, subcontractFee = 30_000, materialsWarehouseId = site }));
+        Assert.Equal((5m, 350_000m), await erp.StockAsync(shirt)); // 10 × 20 000 of cloth and 5 × 30 000 of sewing
+        Assert.Equal(150_000, await erp.Run<BagusErp.Finance.Contracts.ISubledger, decimal>(s => s.ExposureAsync(tailor, BagusErp.Finance.Contracts.OpenItemKind.Payable)));
+        await erp.ActAsync("work-orders", wo, DocumentAction.Cancel, "salah");
+        Assert.Equal(0, await erp.Run<BagusErp.Finance.Contracts.ISubledger, decimal>(s => s.ExposureAsync(tailor, BagusErp.Finance.Contracts.OpenItemKind.Payable)));
+        Assert.Equal(0, await erp.OutOfBalanceAsync());
+    }
+}
