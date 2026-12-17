@@ -63,6 +63,12 @@ Where the build differs from [solution-design.md](../../solution-design.md), thi
 | The API refuses unknown and system fields | A typo or an attempt to set `companyId` is reported, not ignored |
 | Every web node reads the outbox for live updates | Works with any number of nodes and a separate worker, without Redis |
 | Cache is optional and wraps `HybridCache` | FusionCache, HybridCache and Redis are a setting, not a code change |
+| Workflows save their state after every call to the outside | When a later step fails, an e-mail or web request is not repeated. The price is one more write per call |
+| A workflow runs with the current rights of the person who published it, or of the person who starts it by hand | It can never do more than a person could, and losing a right takes effect at once |
+| One workflow canvas, plain JavaScript without a framework | The web app, the CLI, Bagus App Generator and VS Code show the same files |
+| Workflows may call only listed connections with public https addresses | Otherwise anyone who designs workflows could reach the inner network |
+| The gallery shows files from templates and sample projects, not its own copies | What it shows is built and tested with each version |
+| The Visual Studio extension runs out of process and opens the canvas in the browser | Remote UI cannot host a web view. A problem in the extension cannot stop Visual Studio |
 | No Rust | Nothing measured needed it. EF Core and the database take most of the time |
 
 ## Tests

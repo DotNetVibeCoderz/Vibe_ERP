@@ -21,14 +21,14 @@ Add a row to the log at the bottom when work lands, and move items between the t
 | HR, CRM | Attendance, leave, payroll with PPh 21 and BPJS; leads, projects, timesheets, tickets | Unit and flow tests |
 | Import and export | Excel and CSV for every master type; dashboards and reports to PDF and Excel | Test over every type |
 | Cache | None, Hybrid, Fusion, each with and without Redis protocol | Tests with an embedded Garnet server |
-| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 155 tests, 148 passed, 7 skipped (they need outside services) |
+| Databases | PostgreSQL 17, SQL Server LocalDB, SQLite | Same suite on each: 202 tests, 195 passed, 7 skipped (they need outside services) |
 | AI | Assistant with tools, permission limits, draft only after confirmation | 3 live tests against gpt-5-mini |
 | API | REST, gRPC, SignalR, webhooks, idempotency, CSRF guard | Host tests |
 | IoT | HTTP and MQTT, alarm opens a ticket | Test with a real MQTT broker in process |
 | Plugins | Loading, tables, events, refusal of unknown files | Host tests, template tried end to end |
-| Web | All pages in both languages, dark mode, phone width | Browser test 16/16; all 46 "new" forms open without errors |
+| Web | All pages in both languages, dark mode, phone width | Browser test 17/17; all 46 "new" forms open without errors |
 | SDKs, CLI | .NET, JS/TS, Python, Go, Java | JS, Python, Go and Java each have a round trip test against a live server. .NET is exercised by the CLI and the performance tool |
-| Templates | Four templates | Installed from the package, built and run |
+| Templates | 20 templates in five languages | Every one created, built and run by `tests/templates.py` |
 | Worker | Delivers events when the web host has none | Tried with a webhook |
 
 ## Present but not proven · Ada tetapi belum terbukti
@@ -57,9 +57,9 @@ From `solution-design.md` or the brief · Dari desain atau brief:
 - Aspire app host, DocFX site
 - Rust: not needed so far, see [the decisions](docs/en/architecture.md#decisions)
 
-### Custom Development Support · Dukungan pengembangan kustom (0.4)
+### Custom Development Support · Dukungan pengembangan kustom (0.3)
 
-Templates, extension points, the developer CLI, Bagus App Generator and the workflow designer exist; the gallery and the editor extensions do not. Details in [PLAN.md](PLAN.md#04-custom-development-support--dukungan-pengembangan-kustom). Templat, titik ekstensi, CLI, Bagus App Generator, dan perancang alur kerja sudah ada; galeri dan ekstensi editor belum.
+Templates, extension points, the developer CLI, Bagus App Generator and the workflow designer the gallery and the editor extensions exist. Details in [PLAN.md](PLAN.md#03-custom-development-support--dukungan-pengembangan-kustom). Templat, titik ekstensi, CLI, Bagus App Generator, perancang alur kerja, galeri, dan ekstensi editor sudah ada.
 
 | Part · Bagian | State |
 | --- | --- |
@@ -67,7 +67,7 @@ Templates, extension points, the developer CLI, Bagus App Generator and the work
 | Extension points for widgets, page zones, functions and workflow steps | ✅ Covered by `ExtendingTests` |
 | Custom Development Gallery, web (Blazor) and desktop (Avalonia) | ✅ 26 samples taken from templates, sample projects and ready-made workflows; search, categories, code, zip, trying on a site. Tests for the catalogue (every call to try runs on a site), the web pages and the desktop window, with screenshots in both languages and themes |
 | Bagus App Generator (BagusAppGen) with *Jack - The Code Bender* | 🔶 Runs on Windows; 28 tests, live runs with Claude, Azure OpenAI and DeepSeek. Not yet: packages per OS in the release, a check on macOS and Linux |
-| Visual workflow designer (like Nintex, K2, n8n) for web, VS Code and Visual Studio | 🔶 Web canvas, graph engine (branches, parallel, loops, waiting, sub-workflows), tasks for people with reminders and escalation, connections, incoming webhooks, AI step, try with sample results, run view, six ready-made workflows, `bagus workflow design`, Bagus App Generator. Tasks for a user's manager, runs per record on record pages. 26 tests, among them 300 runs that wait for the same moment and continue in 2.9 s on SQLite, and a browser check of the purchase approval from start to the second task. Not yet: the VS Code and Visual Studio extensions |
+| Visual workflow designer (like Nintex, K2, n8n) for web, VS Code and Visual Studio | 🔶 Web canvas, graph engine (branches, parallel, loops, waiting, sub-workflows), tasks for people with reminders and escalation, connections, incoming webhooks, AI step, try with sample results, run view, six ready-made workflows, `bagus workflow design`, Bagus App Generator. Tasks for a user's manager, runs per record on record pages. 26 tests, among them 300 runs that wait for the same moment and continue in 2.9 s on SQLite, and a browser check of the purchase approval from start to the second task. Not yet: the canvas inside Visual Studio itself |
 | VS Code extension | 🔶 Sites, data browser with editable records, functions, workflow designer (the canvas of the web app), events with retry, plugins, project commands, debugging a plugin, snippets, suggestions, schemas and rule warnings. 12 tests in a real VS Code against the demo; screenshots checked. Not yet: published on the Marketplace, a check of debugging with the C# extension |
 | Visual Studio extension | 🔶 Tool window with the site, data, functions, workflows, events and plugins; commands for the workflow designer, sending workflows and records, F5 debugging through a launch profile (`Plugins:Dev`), deployment and new projects. 6 tests against a demo ERP. Not yet: tried inside Visual Studio (the silent installer refuses VisualStudio.Extensibility packages for the experimental instance), published on the Marketplace |
 
@@ -93,6 +93,7 @@ NuGet packages on nuget.org through GitHub Actions, and the Go module through it
 
 | Date | Change |
 | --- | --- |
+| 2026-12-17 | 0.3.0: custom development support. Functions, web parts, workflows with a canvas, templates in five languages, testing package, Bagus App Generator, gallery, VS Code and Visual Studio extensions. A test with 300 waiting workflows exposed a clock that handled only 200 per half minute, now fixed |
 | 2026-12-17 | 0.2.0: lists per column, returns, second factor, OIDC, e-mail, time zones, antivirus. The load test exposed long lock times in stock posting, now fixed. Comparison with Odoo and ERPNext |
 | 2026-12-17 | 0.1.0 published on nuget.org and GitHub, source moved to the Vibe_ERP repository |
 | 2026-12-16 | First release: everything above. Live updates now work with several nodes. EF model cache separates hosts with different modules |

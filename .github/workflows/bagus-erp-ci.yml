@@ -89,10 +89,53 @@ jobs:
         working-directory: Bagus.ERP/sdk/java
       - name: Browser test
         run: pip install playwright && playwright install --with-deps chromium && BAGUS_URL=http://localhost:5080 python tests/e2e/e2e.py
+      - name: VS Code extension, in a real VS Code
+        run: npm ci && npm run check && xvfb-run -a npm test
+        working-directory: Bagus.ERP/extensions/vscode
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Bagus.ERP/global.json }
+      - run: dotnet run --project tests/BagusAppGen.Tests
+      - run: dotnet run --project tests/BagusErp.Gallery.Desktop.Tests
+
+  # Every template, from the packages and files of this version.
+  templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Bagus.ERP/global.json }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - uses: actions/setup-go@v6
+        with: { go-version: "1.24", cache: false }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: dotnet pack Bagus.ERP.slnx -c Release -o "$RUNNER_TEMP/feed"
+      - run: bash tools/pack-release.sh "$RUNNER_TEMP/files" --quick
+      - run: dotnet build tools/BagusErp.Cli
+      - run: python tests/templates.py --feed "$RUNNER_TEMP/feed" --files "$RUNNER_TEMP/files"
+
+  visualstudio:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: Bagus.ERP/global.json }
+      - run: dotnet build extensions/visualstudio/BagusErp.VisualStudio -c Release
+      - run: dotnet run --project tests/BagusErp.VisualStudio.Tests
+      - uses: actions/upload-artifact@v6
+        with: { name: bagus-erp-visualstudio, path: "Bagus.ERP/extensions/visualstudio/BagusErp.VisualStudio/bin/Release/**/*.vsix", if-no-files-found: error }
 
   package:
     runs-on: ubuntu-latest
-    needs: [test, services, clients]
+    needs: [test, services, clients, desktop, templates, visualstudio]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5

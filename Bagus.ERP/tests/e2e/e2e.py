@@ -139,6 +139,16 @@ with sync_playwright() as pw:
         page.locator(".mud-dialog").get_by_label("Catatan").fill("isi"); page.keyboard.press("Tab"); page.locator(".mud-dialog").get_by_role("button", name="Save").click()
         expect(page.locator("table.rows tbody td").first).to_have_text("isi")
 
+    @step("a workflow is drawn, published and started, and a task is answered")
+    def _():
+        page.goto(f"{BASE}/workflows/new?template=purchase-approval"); page.wait_for_selector(".wf-node")
+        page.get_by_role("button", name="Publish", exact=True).click(); page.wait_for_url("**/workflows/*-*-*"); expect(page.locator(".wf-status")).to_contain_text("published")
+        page.get_by_role("button", name="Start now").first.click(); form = page.locator(".wf-drawer")
+        item = f"Laptop {int(time.time())}"; form.locator("input").first.fill(item); form.locator("input[type=number]").fill("1000000"); form.locator("textarea").fill("Broken"); form.locator("button.main").click()
+        page.wait_for_selector(".wf-node.run-waiting"); url = page.url
+        login(page, "purchasing"); page.goto(f"{BASE}/tasks"); page.locator(".task", has_text=item).get_by_role("button", name="Approve").click(); expect(page.locator(".task", has_text=item)).to_have_count(0)
+        login(page, "admin"); page.goto(url); page.get_by_role("button", name="Runs", exact=True).click(); expect(page.locator(".wf-drawer tbody tr").first).to_contain_text("Done", timeout=30000)
+
     @step("audit chain verifies")
     def _():
         page.goto(f"{BASE}/audit"); page.get_by_role("button", name="Check integrity").click(); expect(page.locator(".form-ok")).to_be_visible()
@@ -155,7 +165,7 @@ with sync_playwright() as pw:
     @step("dark mode and phone width have no sideways scroll")
     def _():
         page.goto(f"{BASE}/dashboards/executive"); page.get_by_label("Dark mode").click(); page.wait_for_selector(".mud-theme-dark, .shell"); page.set_viewport_size({"width": 390, "height": 844})
-        for url in ("/dashboards/executive", "/d/sales-orders", "/m/items", "/pos", "/reports/balance-sheet", "/crm/pipeline", "/settings"):
+        for url in ("/dashboards/executive", "/d/sales-orders", "/m/items", "/pos", "/reports/balance-sheet", "/crm/pipeline", "/settings", "/tasks", "/workflows"):
             page.goto(BASE + url); page.wait_for_timeout(900)
             assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, url
 

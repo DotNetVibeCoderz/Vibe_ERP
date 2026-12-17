@@ -38,8 +38,23 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
         with: { global-json-file: Bagus.ERP/global.json }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - uses: actions/setup-go@v6
+        with: { go-version: "1.24", cache: false }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
       - uses: actions/download-artifact@v8
         with: { name: bagus-erp-packages, path: packages }
+      - uses: actions/download-artifact@v8
+        with: { name: bagus-erp-visualstudio, path: visualstudio }
+      - name: Build the other files of the release
+        run: |
+          bash Bagus.ERP/tools/pack-release.sh "$PWD/files"
+          cp "$(find visualstudio -name '*.vsix')" "files/bagus-erp-visualstudio-$VERSION.vsix"
+          (cd files && sha256sum * > SHA256SUMS && cat SHA256SUMS)
       - name: Check the packages
         run: |
           ls -l packages
@@ -58,4 +73,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           awk -v v="## [$VERSION]" 'index($0,v)==1{f=1;next} /^## \[/{f=0} f' CHANGELOG.md > /tmp/notes.md
-          gh release create "$GITHUB_REF_NAME" ../packages/*.nupkg --title "Bagus ERP $VERSION" --notes-file /tmp/notes.md
+          gh release create "$GITHUB_REF_NAME" ../packages/*.nupkg ../files/* --title "Bagus ERP $VERSION" --notes-file /tmp/notes.md

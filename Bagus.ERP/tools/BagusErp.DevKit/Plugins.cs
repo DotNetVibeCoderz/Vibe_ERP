@@ -64,7 +64,7 @@ public static class WorkflowFiles
     {
         var w = new JsonObject(record.Where(p => !Server.Contains(p.Key) && p.Value is not null && !(p.Key == "custom" && p.Value is JsonObject { Count: 0 })).Select(p => KeyValuePair.Create(p.Key, p.Value?.DeepClone())));
         if (w["steps"] is JsonValue v) w["steps"] = JsonNode.Parse(v.ToString());
-        foreach (var n in w["steps"]?["nodes"] as JsonArray ?? []) if (n is JsonObject o) foreach (var empty in o.Where(p => p.Value is null || p.Key is "target" && p.Value.ToString() == "" || p.Key == "retry" && p.Value.ToString() == "0").Select(p => p.Key).ToList()) o.Remove(empty);
+        foreach (var n in (w["steps"] as JsonObject)?["nodes"] as JsonArray ?? []) if (n is JsonObject o) foreach (var empty in o.Where(p => p.Value is null || p.Key is "target" && p.Value.ToString() == "" || p.Key == "retry" && p.Value.ToString() == "0").Select(p => p.Key).ToList()) o.Remove(empty);
         return w.ToJsonString(Json) + "\n";
     }
 }

@@ -39,6 +39,8 @@ Dari atribut ini terbentuk tabel, daftar, formulir, endpoint REST, izin (`armada
 | Menambah endpoint | `MapEndpoints`; panggil `ctx.Require("izin")` lebih dulu |
 | Menambah menu atau panel di halaman catatan | `ContributeUi`, slot `record.side` |
 | Menambah halaman | Komponen Razor dengan `@page` di dalam plugin |
+| Menambah widget yang dapat dipasang pengguna di dasbornya | `ui.AddWebPart(new("fleet-count", "Vehicles", typeof(VehicleCount)))` |
+| Menyediakan logika bisnis untuk alur kerja, API, asisten, dan plugin lain | `AddFunction<RouteDistance>()`, kelas turunan `ErpFunction<TInput, TOutput>` |
 | Menambah dasbor atau laporan | `IDashboardProvider`, `IReportProvider` |
 | Menerjemahkan | Embedded resource `i18n/id.json` dengan teks Inggris sebagai kunci |
 
@@ -48,6 +50,10 @@ Dari atribut ini terbentuk tabel, daftar, formulir, endpoint REST, izin (`armada
 - Jangan pernah menulis jurnal atau stok secara langsung; gunakan kontraknya supaya saldo tetap benar.
 - Nilai uang memakai `decimal`. Jangan `double`.
 - Tabel baru dibuat otomatis, tetapi **tabel yang sudah ada tidak diubah**. Bila versi berikutnya menambah kolom, sertakan skrip SQL-nya.
+
+## Memasang tanpa akses ke server
+
+Dengan `Plugins:AllowUpload` = `true`, administrator yang memiliki `platform.plugins.update` dapat mengirim plugin lewat `bagus plugin deploy`, ekstensi editor, atau `POST /api/v1/plugins/{name}`. Plugin disiapkan dulu lalu aktif pada start berikutnya; versi sebelumnya disimpan untuk `bagus plugin rollback`. Di luar lingkungan pengembangan, plugin juga harus terdaftar di `Plugins:Trusted`. Biarkan pengaturan ini mati bila tidak diperlukan: siapa pun yang boleh mengunggah plugin dapat menjalankan kode apa pun di server.
 
 ## Kepercayaan
 

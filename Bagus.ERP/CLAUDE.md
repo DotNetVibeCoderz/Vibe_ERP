@@ -13,6 +13,9 @@ dotnet run --project tests/BagusErp.Tests                          # all tests (
 dotnet run --project tests/BagusErp.Tests -- -class "*FlowTests"
 dotnet run --project tests/BagusErp.Tests -- -method "*Order_to_cash"
 python tests/e2e/e2e.py                                            # browser test against a running demo
+dotnet run --project tests/BagusAppGen.Tests                       # also tests/BagusErp.Gallery.Desktop.Tests; headless windows
+dotnet run --project tests/BagusErp.VisualStudio.Tests             # Windows only, not in the solution
+cd extensions/vscode && npm ci && npm test                         # real VS Code against a running demo
 dotnet pack Bagus.ERP.slnx -c Release -o artifacts
 ```
 
@@ -28,6 +31,8 @@ dotnet pack Bagus.ERP.slnx -c Release -o artifacts
 - **All channels share services.** UI, REST, gRPC and AI tools call `EntityService`, `DocumentService`, `ReportEngine` and so on. Permission checks and validation belong there, never in an endpoint or page.
 - **Documents.** `DocumentService` is the state machine. Posting runs a `DocumentHandler<T>` in one transaction together with the journal (`ILedger`), stock, audit entry and outbox event. Nested `InTransactionAsync` uses savepoints.
 - **Modules** reference only the kernel and other modules' `*.Contracts` projects. `ArchitectureTests` enforces it. There is a single `ErpDbContext`.
+- **Workflows** (`Kernel/Extending`). `WorkflowEngine` walks a graph and saves its state after every outside call. The canvas in `BagusErp.Web/wwwroot/workflow` is shared: DevKit embeds it and the VS Code build copies it, so it must not depend on Blazor or the web app. After changing its texts, list them in `designer-texts.json` (a test checks).
+- **Developer tools** (`tools`, `extensions`, `templates`) reach the ERP only through the public API. `BagusErp.DevKit` is shared by the CLI, Bagus App Generator, the gallery and the Visual Studio extension.
 - **Events.** `OutboxDispatcher` (worker) runs handlers and webhooks; `LiveTail` (every web node) feeds live screens. Handlers may run twice.
 - **Blazor** runs as Interactive Server. Pages use `Ui.Try(sp => ...)`, which opens one DI scope per operation; do not inject scoped services or the DbContext into components.
 

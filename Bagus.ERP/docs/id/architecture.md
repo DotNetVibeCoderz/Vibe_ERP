@@ -63,6 +63,12 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](../../solution-des
 | API menolak kolom tak dikenal dan kolom sistem | Salah ketik atau upaya mengisi `companyId` dilaporkan, bukan diabaikan |
 | Setiap node web membaca outbox untuk pembaruan langsung | Berlaku untuk berapa pun node dan worker terpisah, tanpa Redis |
 | Cache opsional yang membungkus `HybridCache` | FusionCache, HybridCache, dan Redis cukup diatur, tanpa mengubah kode |
+| Alur kerja menyimpan keadaannya setelah setiap panggilan ke luar | Bila langkah berikutnya gagal, email atau permintaan web tidak terulang. Konsekuensinya satu penulisan tambahan per panggilan |
+| Alur kerja berjalan dengan hak terkini orang yang menerbitkannya, atau orang yang memulainya secara manual | Alur kerja tidak pernah bisa melebihi hak seseorang, dan pencabutan hak langsung berlaku |
+| Satu kanvas alur kerja, JavaScript biasa tanpa framework | Aplikasi web, CLI, Bagus App Generator, dan VS Code menampilkan berkas yang sama |
+| Alur kerja hanya boleh memanggil koneksi terdaftar dengan alamat https publik | Tanpa itu, siapa pun yang merancang alur kerja bisa menjangkau jaringan dalam |
+| Galeri menampilkan berkas dari templat dan proyek contoh, bukan salinannya sendiri | Yang ditampilkan di-build dan diuji di setiap versi |
+| Ekstensi Visual Studio berjalan di luar proses dan membuka kanvas di peramban | Remote UI tidak bisa memuat web view. Masalah di ekstensi tidak dapat menghentikan Visual Studio |
 | Tanpa Rust | Tidak ada hasil ukur yang membutuhkannya. Sebagian besar waktu ada di EF Core dan basis data |
 
 ## Tes

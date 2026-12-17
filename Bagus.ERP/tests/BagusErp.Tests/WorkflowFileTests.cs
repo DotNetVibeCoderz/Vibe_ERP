@@ -33,6 +33,10 @@ public partial class WorkflowFileTests(HostFixture host) : IClassFixture<HostFix
         Assert.Single(file["steps"]!["links"]!.AsArray());
         Assert.DoesNotContain(file, p => p.Key is "hookKey" or "revision" or "draft" or "ownerId");
         Assert.False((await WorkflowFiles.PushAsync(erp, file.ToJsonString())).Created);
+
+        // Files in the first format, a plain row of steps, keep working.
+        var (row, _) = await WorkflowFiles.PushAsync(erp, """{"code":"file-row","name":"Row","trigger":"Manual","steps":[{"kind":"Set","input":{"x":"1"}}]}""");
+        Assert.Single(JsonNode.Parse(WorkflowFiles.ToFile(await erp.GetAsync("workflows", row["id"]!.ToString())))!["steps"]!.AsArray());
     }
 
     [Fact]
@@ -56,6 +60,24 @@ public partial class WorkflowFileTests(HostFixture host) : IClassFixture<HostFix
             Assert.False((await http.GetAsync(new Uri(new Uri(designer.Url), "/"))).IsSuccessStatusCode); // the secret part of the address is needed
         }
         finally { stop.Cancel(); await running; File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task An_API_client_gets_its_own_permissions_and_its_secret_is_stored_as_a_hash()
+    {
+        using var erp = await ClientAsync();
+        var made = await erp.JsonAsync(HttpMethod.Post, "api-clients", new { name = "Night import", role = "R night import", permissions = new[] { "finance.partners.read" } });
+        string id = made["clientId"]!.ToString(), secret = made["clientSecret"]!.ToString();
+        using var client = new BagusClient(new BagusOptions { BaseUrl = host.Server.BaseAddress, ClientId = id, ClientSecret = secret, MaxRetries = 0 }, host.CreateClient());
+        Assert.Equal("finance.partners.read", Assert.Single((await client.JsonAsync(HttpMethod.Get, "meta/me", null))["permissions"]!.AsArray())!.ToString());
+        Assert.Equal(403, (int)(await Assert.ThrowsAsync<BagusException>(() => client.JsonAsync(HttpMethod.Post, "api-clients", new { name = "More", role = "x" }))).Status);
+        using var wrong = new BagusClient(new BagusOptions { BaseUrl = host.Server.BaseAddress, ClientId = id, ClientSecret = secret + "x", MaxRetries = 0 }, host.CreateClient());
+        await Assert.ThrowsAnyAsync<Exception>(() => wrong.JsonAsync(HttpMethod.Get, "meta/me", null));
+        await using var scope = host.Services.GetRequiredService<BagusErp.Kernel.Security.ErpScopeFactory>().CreateSystem();
+        var db = scope.ServiceProvider.GetRequiredService<BagusErp.Kernel.Data.ErpDbContext>();
+        foreach (var t in db.Model.GetEntityTypes().Where(t => t.ClrType.Name is "ApiClient" or "IdempotencyRecord" or "AuditEntry" or "OutboxMessage"))
+            foreach (var row in ((IQueryable<object>)db.GetType().GetMethod("Set", Type.EmptyTypes)!.MakeGenericMethod(t.ClrType).Invoke(db, null)!).AsEnumerable())
+                Assert.DoesNotContain(secret, JsonSerializer.Serialize(row, row.GetType()));
     }
 
     [Theory]

@@ -2,6 +2,26 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com), versions follow [Semantic Versioning](https://semver.org).
 
+## [0.3.0] - 2026-12-17
+
+### Added
+- [Workflows](docs/en/workflows.md): a canvas with branches, parallel paths, loops, waiting, tasks for people with reminders and escalation, web services through connections, incoming webhooks and an AI step. Try without effects, follow runs, continue failed ones. Six ready-made workflows.
+- Functions: business logic of modules and plugins for workflows, the API, the assistant and other plugins.
+- Web parts on dashboards, page zones, and plugin upload with rollback (off by default).
+- [Developer tools](docs/en/developer-tools.md): project templates in five languages, `bagus new`, `dev`, `plugin`, `workflow` and `events`, the package `BagusErp.Testing`, F5 debugging of plugins.
+- Bagus App Generator, a code editor with the assistant Jack, for Windows, macOS and Linux.
+- Custom Development Gallery for the web and the desktop.
+- Extensions for VS Code and Visual Studio 2026.
+- A developer page with site health, events and everything that can be extended; API clients with their own permissions.
+- A manager per user.
+
+### Changed
+- Creating, changing and deactivating master data now publishes events. A webhook for `*` therefore receives them as well.
+- The API takes the language from `Accept-Language` by language, so `en` and `en-GB` work. Before, anything but `en-US` gave Indonesian.
+
+### Upgrade
+- Migrations run at start. Secrets of connections are protected with the keys in `DataProtection:Path`; keep backing them up.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

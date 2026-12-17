@@ -39,6 +39,8 @@ From these attributes follow the table, list, form, REST endpoints, permissions 
 | Add an endpoint | `MapEndpoints`; call `ctx.Require("permission")` first |
 | Add a menu or a panel on record pages | `ContributeUi`, slot `record.side` |
 | Add a page | A Razor component with `@page` in the plugin |
+| Add a widget that people put on their dashboards | `ui.AddWebPart(new("fleet-count", "Vehicles", typeof(VehicleCount)))` |
+| Offer business logic to workflows, the API, the assistant and other plugins | `AddFunction<RouteDistance>()`, a class derived from `ErpFunction<TInput, TOutput>` |
 | Add a dashboard or report | `IDashboardProvider`, `IReportProvider` |
 | Translate | Embedded resource `i18n/id.json` with the English text as key |
 
@@ -48,6 +50,10 @@ From these attributes follow the table, list, form, REST endpoints, permissions 
 - Never write journals or stock directly; use the contracts, so balances stay correct.
 - Amounts are `decimal`. Never `double`.
 - New tables are created automatically, but **existing tables are not altered**. When you add a field in a later version, ship an SQL script with it.
+
+## Installing without access to the server
+
+With `Plugins:AllowUpload` = `true`, an administrator with `platform.plugins.update` can send a plugin with `bagus plugin deploy`, the editor extensions or `POST /api/v1/plugins/{name}`. It is staged and becomes active at the next start; the previous version is kept for `bagus plugin rollback`. Outside development the plugin must also be listed in `Plugins:Trusted`. Leave the setting off when nobody needs it: who may upload a plugin can run any code on the server.
 
 ## Trust
 

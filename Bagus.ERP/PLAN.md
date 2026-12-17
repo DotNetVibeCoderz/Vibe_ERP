@@ -23,18 +23,7 @@ Sasaran: satu perusahaan nyata berjalan berdampingan dengan sistem lamanya selam
 - ✅ Antivirus check on uploads · Pemindaian antivirus pada unggahan
 - ⬜ Independent security review · Tinjauan keamanan independen
 
-## 0.3 Deeper · Pendalaman
-
-- ⬜ Revaluation of open foreign balances · Revaluasi saldo valas
-- ⬜ Withholding slips, PPnBM, PPh for employees without NPWP · Bukti potong, PPnBM, PPh karyawan tanpa NPWP
-- ⬜ Eliminations in consolidation · Eliminasi konsolidasi
-- ⬜ Serial numbers, landed cost, production scheduling · Nomor seri, biaya perolehan, penjadwalan produksi
-- ⬜ Print templates, saved list views, calendar · Templat cetak, tampilan daftar tersimpan, kalender
-- ⬜ Offline point of sale · Kasir luring
-
-- ⬜ Sales commission · Komisi penjualan
-
-## 0.4 Custom Development Support · Dukungan pengembangan kustom
+## 0.3 Custom Development Support · Dukungan pengembangan kustom
 
 Goal: a developer builds, tests and deploys a solution on Bagus ERP without reading its source.
 Sasaran: pengembang membangun, menguji, dan memasang solusi di atas Bagus ERP tanpa membaca kode sumbernya.
@@ -43,34 +32,34 @@ Rules for all of it: custom code gets the rights of the signed-in user or of a s
 Aturan untuk semuanya: kode kustom hanya mendapat hak pengguna yang masuk atau kunci API berlingkup; memakai SDK publik atau kontrak plugin, bukan basis data modul lain; kode hasil generate ditampilkan dan disetujui sebelum ditulis atau dijalankan; rahasia disimpan terenkripsi.
 
 **Templates · Templat**
-- ⬜ Independent solutions through the SDK or API, in C#, TypeScript, Python, Go and Java: web app, service, console job, webhook receiver · Solusi mandiri lewat SDK/API dalam lima bahasa
-- ⬜ Modules on Bagus ERP: web part (component, widget), function, page, workflow · Modul di atas Bagus ERP: webpart (komponen, widget), fungsi, halaman, alur kerja
-- ⬜ The extension points these need: dashboard widgets, page zones, functions and workflow steps from a plugin · Titik ekstensi yang dibutuhkan
+- ✅ Independent solutions through the SDK or API, in C#, TypeScript, Python, Go and Java: web app, service, console job, webhook receiver · Solusi mandiri lewat SDK/API dalam lima bahasa
+- ✅ Modules on Bagus ERP: web part (component, widget), function, page, workflow · Modul di atas Bagus ERP: webpart (komponen, widget), fungsi, halaman, alur kerja
+- ✅ The extension points these need: dashboard widgets, page zones, functions and workflow steps from a plugin · Titik ekstensi yang dibutuhkan
 
 **Custom Development Gallery**
-- ⬜ Web (Blazor) and desktop for Windows, macOS and Linux (Avalonia), with running examples and their source · Web (Blazor) dan desktop (Avalonia), berisi contoh yang berjalan beserta kodenya
+- ✅ Web (Blazor) and desktop for Windows, macOS and Linux (Avalonia), with running examples and their source · Web (Blazor) dan desktop (Avalonia), berisi contoh yang berjalan beserta kodenya
 
 **Bagus App Generator (BagusAppGen)**, an Avalonia code editor with the assistant *Jack - The Code Bender*
-- ⬜ Editor: folders and files, line numbers on or off, go to line, language choice (default C#), status bar, log panel · Editor: folder dan berkas, nomor baris, ke baris, pilihan bahasa, bilah status, panel log
-- ⬜ New project (blank or from a template), open, close, build, run, deploy · Proyek baru (kosong atau dari templat), buka, tutup, build, run, deploy
-- ⬜ Chat panel on the right: resize, hide, attach images, Ctrl+Enter, clear thread, choose the model · Panel chat di kanan: ubah lebar, sembunyikan, lampirkan gambar, Ctrl+Enter, bersihkan, pilih model
-- ⬜ Microsoft.Extensions.AI with Azure OpenAI, OpenAI, Claude, Gemini, Ollama and DeepSeek; model, key, endpoint, temperature and system prompt in app.config, editable in the app · Enam penyedia LLM, pengaturan di app.config dan bisa diubah di aplikasi
-- ⬜ AI functions: project files, build and errors, Bagus ERP types, endpoints and SDK samples, SearchInternet (Tavily), ScrapeWebPage, MathCalculation, date and time · Fungsi AI untuk berkas proyek, build, metadata ERP, pencarian internet, baca halaman web, hitung, tanggal dan waktu
+- ✅ Editor: folders and files, line numbers on or off, go to line, language choice (default C#), status bar, log panel · Editor: folder dan berkas, nomor baris, ke baris, pilihan bahasa, bilah status, panel log
+- ✅ New project (blank or from a template), open, close, build, run, deploy · Proyek baru (kosong atau dari templat), buka, tutup, build, run, deploy
+- ✅ Chat panel on the right: resize, hide, attach images, Ctrl+Enter, clear thread, choose the model · Panel chat di kanan: ubah lebar, sembunyikan, lampirkan gambar, Ctrl+Enter, bersihkan, pilih model
+- ✅ Microsoft.Extensions.AI with Azure OpenAI, OpenAI, Claude, Gemini, Ollama and DeepSeek; model, key, endpoint, temperature and system prompt in app.config, editable in the app · Enam penyedia LLM, pengaturan di app.config dan bisa diubah di aplikasi
+- ✅ AI functions: project files, build and errors, Bagus ERP types, endpoints and SDK samples, SearchInternet (Tavily), ScrapeWebPage, MathCalculation, date and time · Fungsi AI untuk berkas proyek, build, metadata ERP, pencarian internet, baca halaman web, hitung, tanggal dan waktu
 
 **Extensions for VS Code and Visual Studio · Ekstensi VS Code dan Visual Studio**, with the useful ideas of SharePoint Designer
-- ⬜ Connect to one or more ERP sites; site summary with status, version, modules, users and health · Sambungan ke beberapa situs ERP; ringkasan status, versi, modul, kesehatan
-- ⬜ Navigation of record types, fields, permissions, pages, reports, workflows and plugins · Navigasi tipe, field, izin, halaman, laporan, alur kerja, plugin
-- ⬜ Data browser: query, filter, view, edit as the signed-in user, copy as SDK code · Peramban data: kueri, filter, ubah sebagai pengguna yang masuk, salin sebagai kode SDK
-- ⬜ New plugin, type, page, widget, function and workflow from templates; designer for custom fields · Item baru dari templat; perancang field kustom
-- 🔶 The visual workflow designer below, opened from a `.workflow.json` file or from a site (the shared canvas and the local server of the CLI exist) · Perancang alur kerja visual di bawah, dibuka dari berkas atau dari situs
-- ⬜ Debug: start a local ERP with the plugin loaded and attach; watch events, webhooks, logs and the outbox · Debug: jalankan ERP lokal dengan plugin lalu attach; pantau event, webhook, log, outbox
-- ⬜ Test: run plugin tests against a throwaway database, API console, sample data · Uji dengan basis data sementara, konsol API, data contoh
-- ⬜ Package, check compatibility, deploy to a site, roll back · Paketkan, periksa kecocokan, pasang, kembalikan
-- ⬜ Snippets, completion for type keys and field names, warnings for broken rules such as a tax rate in code · Cuplikan, pelengkapan kunci tipe dan field, peringatan aturan
+- ✅ Connect to one or more ERP sites; site summary with status, version, modules, users and health · Sambungan ke beberapa situs ERP; ringkasan status, versi, modul, kesehatan
+- 🔶 Navigation of record types, fields, permissions, pages, reports, workflows and plugins (permissions per type are not shown) · Navigasi tipe, field, izin, halaman, laporan, alur kerja, plugin
+- 🔶 Data browser: query, filter, view, edit as the signed-in user, copy as SDK code (search and edit; no filter per column in the editors) · Peramban data: kueri, filter, ubah sebagai pengguna yang masuk, salin sebagai kode SDK
+- 🔶 New plugin, type, page, widget, function and workflow from templates; designer for custom fields (no designer for custom fields in the editors) · Item baru dari templat; perancang field kustom
+- 🔶 The visual workflow designer below, opened from a `.workflow.json` file or from a site (in VS Code on the canvas itself, in Visual Studio through the browser) · Perancang alur kerja visual di bawah, dibuka dari berkas atau dari situs
+- 🔶 Debug: start a local ERP with the plugin loaded and attach; watch events, webhooks, logs and the outbox (events yes; no live log, and debugging was not tried with the C# extension installed) · Debug: jalankan ERP lokal dengan plugin lalu attach; pantau event, webhook, log, outbox
+- ✅ Test: run plugin tests against a throwaway database, API console, sample data · Uji dengan basis data sementara, konsol API, data contoh
+- 🔶 Package, check compatibility, deploy to a site, roll back (no compatibility check before deployment) · Paketkan, periksa kecocokan, pasang, kembalikan
+- 🔶 Snippets, completion for type keys and field names, warnings for broken rules such as a tax rate in code (type keys and events; no field names yet) · Cuplikan, pelengkapan kunci tipe dan field, peringatan aturan
 
 **Visual workflow designer · Perancang alur kerja visual**, of the kind of Nintex, K2 and n8n, from simple to complex
 - ✅ First engine: start on an event, on a schedule or by hand; steps in a row (function, create, update, act, notify, event) with conditions; try without saving; run history · Mesin pertama: langkah berurutan dengan syarat, uji coba, riwayat
-- 🔶 One canvas for the web, VS Code and Visual Studio (done for the web, `bagus workflow design` and Bagus App Generator; the extensions follow): drag nodes from a palette, connect, zoom, undo, copy, auto-arrange, keyboard use, and checks while drawing · Satu kanvas untuk web, VS Code, dan Visual Studio: seret, sambungkan, perbesar, urungkan, rapikan otomatis, papan ketik, pemeriksaan langsung
+- ✅ One canvas for the web, VS Code and Visual Studio: drag nodes from a palette, connect, zoom, undo, copy, auto-arrange, keyboard use, and checks while drawing · Satu kanvas untuk web, VS Code, dan Visual Studio: seret, sambungkan, perbesar, urungkan, rapikan otomatis, papan ketik, pemeriksaan langsung
 - ✅ Engine on a graph that can wait for days and survives a restart; existing workflows are converted · Mesin berbasis graf yang bisa menunggu berhari-hari dan tahan restart; alur kerja lama dikonversi
 - ✅ Flow control: if, switch, parallel and join, loop over records or lines, delay, wait until a date, wait for an event, sub-workflow, stop · Kendali alur: jika, pilihan, paralel dan gabung, perulangan, tunda, tunggu tanggal atau event, sub-alur, berhenti
 - ✅ People: task with a form and choices, assign to user, role, manager or by expression, one or all must answer, reminder, escalation, delegation; my tasks page. Document approval limits stay in force · Tugas orang: formulir dan pilihan, penugasan, satu atau semua menjawab, pengingat, eskalasi, delegasi; halaman tugas saya. Batas persetujuan dokumen tetap berlaku
@@ -80,6 +69,16 @@ Aturan untuk semuanya: kode kustom hanya mendapat hak pengguna yang masuk atau k
 - ✅ Reliability: retry and error path per node, timeout, draft and published versions, running instances keep their version · Keandalan: coba ulang dan jalur galat per node, batas waktu, versi draf dan terbit
 - ✅ Debug: run with sample data, show input and output on each node, follow a live run on the canvas, run again from a failed node · Debug: jalankan dengan data contoh, masukan dan keluaran tiap node, ikuti jalannya di kanvas, ulangi dari node gagal
 - ✅ Templates: purchase approval, late payment reminder, new customer, leave request, stock shortage, incoming web order · Templat alur siap pakai
+
+## 0.4 Deeper · Pendalaman
+
+- ⬜ Revaluation of open foreign balances · Revaluasi saldo valas
+- ⬜ Withholding slips, PPnBM, PPh for employees without NPWP · Bukti potong, PPnBM, PPh karyawan tanpa NPWP
+- ⬜ Eliminations in consolidation · Eliminasi konsolidasi
+- ⬜ Serial numbers, landed cost, production scheduling · Nomor seri, biaya perolehan, penjadwalan produksi
+- ⬜ Print templates, saved list views, calendar · Templat cetak, tampilan daftar tersimpan, kalender
+- ⬜ Offline point of sale · Kasir luring
+- ⬜ Sales commission · Komisi penjualan
 
 ## Closing the gap · Mengejar kelengkapan
 

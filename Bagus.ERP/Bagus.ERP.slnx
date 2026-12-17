@@ -5,10 +5,6 @@
     <File Path="Progress.md" />
     <File Path="CLAUDE.md" />
   </Folder>
-  <Folder Name="/extensions/" />
-  <Folder Name="/extensions/visualstudio/">
-    <Project Path="extensions/visualstudio/BagusErp.VisualStudio/BagusErp.VisualStudio.csproj" />
-  </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/BagusErp.Plugin.Loyalty/BagusErp.Plugin.Loyalty.csproj" />
   </Folder>
@@ -68,7 +64,6 @@
     <Project Path="tests/BagusErp.Gallery.Desktop.Tests/BagusErp.Gallery.Desktop.Tests.csproj" />
     <Project Path="tests/BagusErp.Perf/BagusErp.Perf.csproj" />
     <Project Path="tests/BagusErp.Tests/BagusErp.Tests.csproj" />
-    <Project Path="tests/BagusErp.VisualStudio.Tests/BagusErp.VisualStudio.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/BagusAppGen/BagusAppGen.csproj" />

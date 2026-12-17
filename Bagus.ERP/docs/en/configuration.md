@@ -19,6 +19,7 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json` and envi
 | `Oidc:*`, `Email:*`, `Antivirus:*` | | See below |
 | `Workers:Enabled` | `true` | Run background work in the web host |
 | `Plugins:Path`, `Plugins:Trusted` | `plugins` | See [Plugins](plugins.md) |
+| `Plugins:AllowUpload` | `false` | Accept plugins over the API. See [Plugins](plugins.md#installing-without-access-to-the-server) |
 | `Workflows:AllowPrivateNetwork` | `false` | Let workflows call http and addresses in the own network. For testing; see [Workflows](workflows.md#connections) |
 | `Modules:Disabled` | `[]` | Optional modules to leave out, for example `["iot"]` |
 | `RateLimit:ApiPerMinute` | `1200` | Per user |
