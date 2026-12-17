@@ -30,6 +30,9 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
                 sold.SalesPersonId = await (from p in db.Set<Partner>() join t in db.Set<Territory>() on p.TerritoryId equals t.Id where p.Id == partner && t.Active select t.SalesPersonId).FirstOrDefaultAsync(ct);
             }
         }
+        doc.CouponCode = string.IsNullOrWhiteSpace(doc.CouponCode) ? null : doc.CouponCode.Trim().ToUpperInvariant();
+        if (doc.CouponCode is { } coupon && !await db.Set<Promotion>().AnyAsync(p => p.Active && p.CouponCode == coupon, ct)) throw new ValidationException($"The coupon {coupon} is not known.");
+        var promotions = doc.Lines.Any(l => l.ItemId is not null && l.DiscountPct == 0) ? (await db.Set<Promotion>().AsNoTracking().Where(p => p.Active).ToListAsync(ct)).Where(p => p.Fits(doc.Date, doc.CouponCode)).ToList() : [];
         var prices = doc.Lines.Any(l => l.UnitPrice == 0 && l.ItemId is not null) ? await PricesAsync(doc, ct) : [];
         foreach (var l in doc.Lines)
         {
@@ -38,6 +41,8 @@ public abstract class SalesHandler<T>(ErpDbContext db, IItemCatalog items, ITaxC
             if (string.IsNullOrWhiteSpace(l.Description)) l.Description = item.Name;
             l.TaxCode ??= item.TaxCode;
             if (l.UnitPrice == 0) l.UnitPrice = Money.Round((Best(prices, l) ?? item.SalesPrice) / doc.ExchangeRate);
+            // A discount typed in by hand stays; otherwise the best promotion that fits.
+            if (l.DiscountPct == 0 && promotions.Where(p => (p.ItemId is null || p.ItemId == l.ItemId) && (p.Category is null || p.Category == item.Category) && l.Qty >= p.MinQty).MaxBy(p => p.DiscountPct) is { } promo) l.DiscountPct = promo.DiscountPct;
         }
         var term = await PaymentTerms.OfAsync(db, doc, ct);
         if (term is not null) doc.DueDate = doc.Date.AddDays(term.Lines.Max(l => l.Days));
@@ -141,8 +146,19 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
             }
     }
 
+    /// <summary>Counts a use of the coupon, and refuses it when it is used up.</summary>
+    private async Task UseCouponAsync(SalesInvoice doc, int step, CancellationToken ct)
+    {
+        if (doc.CouponCode is not { } coupon) return;
+        var changed = step > 0
+            ? await Db.Set<Promotion>().Where(p => p.CouponCode == coupon && (p.MaxUses == 0 || p.Used < p.MaxUses)).ExecuteUpdateAsync(u => u.SetProperty(p => p.Used, p => p.Used + 1), ct)
+            : await Db.Set<Promotion>().Where(p => p.CouponCode == coupon && p.Used > 0).ExecuteUpdateAsync(u => u.SetProperty(p => p.Used, p => p.Used - 1), ct);
+        if (changed == 0 && step > 0) throw new BusinessRuleException($"The coupon {coupon} is used up.");
+    }
+
     protected override async Task PostAsync(SalesInvoice doc, CancellationToken ct)
     {
+        await UseCouponAsync(doc, 1, ct);
         await AdvanceAsync(doc, 1, ct);
         var found = await Items.GetAsync(doc.Lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value), ct);
         var rate = doc.ExchangeRate;
@@ -161,6 +177,7 @@ public sealed class SalesInvoiceHandler(ErpDbContext db, IItemCatalog items, ITa
         if (doc.Credited != 0) throw new BusinessRuleException($"{doc.DocNo} has credit notes. Cancel them first.");
         if (doc.CommissionRunId is not null) throw new BusinessRuleException($"Commission was booked over {doc.DocNo}. Cancel the commission run first, or make a credit note.");
         await subledger.VoidAsync("sales-invoices", doc.Id, ct);
+        await UseCouponAsync(doc, -1, ct);
         await AdvanceAsync(doc, -1, ct);
         await ledger.ReverseAsync("sales-invoices", doc.Id, Today, ct);
     }

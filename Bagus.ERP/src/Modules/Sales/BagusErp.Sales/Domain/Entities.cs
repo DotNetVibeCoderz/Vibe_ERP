@@ -19,6 +19,24 @@ public sealed class SalesPerson : MasterEntity
     [Field("Paid to partner", Order = 4, Ref = "partners")] public Guid? PartnerId { get; set; }
 }
 
+/// <summary>A discount on items, a category or everything, for a period. With a coupon code it is given only to documents that carry the code.</summary>
+[ErpType("promotions", "Promotions", Icon = "LocalOffer")]
+public sealed class Promotion : MasterEntity
+{
+    [Field("Discount %", Order = 1, List = true, Required = true)] public decimal DiscountPct { get; set; }
+    [Field("Item", Order = 2, List = true, Ref = "items")] public Guid? ItemId { get; set; }
+    [Field("Item category", Order = 3, List = true), MaxLength(128)] public string? Category { get; set; }
+    [Field("Minimum qty", Order = 4)] public decimal MinQty { get; set; }
+    [Field("From", Order = 5, List = true)] public DateOnly? From { get; set; }
+    [Field("To", Order = 6, List = true)] public DateOnly? To { get; set; }
+    [Field("Coupon code", Order = 7, List = true), MaxLength(32)] public string? CouponCode { get; set; }
+    /// <summary>Invoices that may use the coupon; zero means no limit.</summary>
+    [Field("Uses allowed", Order = 8)] public int MaxUses { get; set; }
+    [Field("Used", Order = 9, List = true, ReadOnly = true)] public int Used { get; set; }
+
+    public bool Fits(DateOnly date, string? coupon) => Active && (From is null || From <= date) && (To is null || To >= date) && (CouponCode is null || string.Equals(CouponCode, coupon, StringComparison.OrdinalIgnoreCase));
+}
+
 [ErpType("territories", "Sales territories", Icon = "Map")]
 public sealed class Territory : MasterEntity
 {

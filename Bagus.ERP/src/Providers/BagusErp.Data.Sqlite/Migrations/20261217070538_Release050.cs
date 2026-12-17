@@ -24,6 +24,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 type: "TEXT",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "sales_returns",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "PaymentTermId",
                 table: "sales_returns",
@@ -41,6 +48,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "CostCenterId",
                 table: "sales_orders",
                 type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "sales_orders",
+                type: "TEXT",
+                maxLength: 32,
                 nullable: true);
 
             migrationBuilder.AddColumn<Guid>(
@@ -62,6 +76,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 type: "TEXT",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "sales_invoices",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "PaymentTermId",
                 table: "sales_invoices",
@@ -79,6 +100,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "CostCenterId",
                 table: "rfqs",
                 type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "rfqs",
+                type: "TEXT",
+                maxLength: 32,
                 nullable: true);
 
             migrationBuilder.AddColumn<Guid>(
@@ -100,6 +128,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 type: "TEXT",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "quotations",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "PaymentTermId",
                 table: "quotations",
@@ -117,6 +152,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "CostCenterId",
                 table: "purchase_returns",
                 type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "purchase_returns",
+                type: "TEXT",
+                maxLength: 32,
                 nullable: true);
 
             migrationBuilder.AddColumn<Guid>(
@@ -138,6 +180,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 type: "TEXT",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "purchase_orders",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "PaymentTermId",
                 table: "purchase_orders",
@@ -155,6 +204,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "CostCenterId",
                 table: "purchase_invoices",
                 type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "purchase_invoices",
+                type: "TEXT",
+                maxLength: 32,
                 nullable: true);
 
             migrationBuilder.AddColumn<Guid>(
@@ -235,6 +291,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 type: "TEXT",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "goods_receipts",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "PaymentTermId",
                 table: "goods_receipts",
@@ -260,6 +323,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 type: "TEXT",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "deliveries",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "PaymentTermId",
                 table: "deliveries",
@@ -279,6 +349,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 type: "TEXT",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "debit_notes",
+                type: "TEXT",
+                maxLength: 32,
+                nullable: true);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "PaymentTermId",
                 table: "debit_notes",
@@ -296,6 +373,13 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "CostCenterId",
                 table: "credit_notes",
                 type: "TEXT",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "CouponCode",
+                table: "credit_notes",
+                type: "TEXT",
+                maxLength: 32,
                 nullable: true);
 
             migrationBuilder.AddColumn<Guid>(
@@ -568,6 +652,36 @@ namespace BagusErp.Data.Sqlite.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_payment_terms", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "promotions",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DiscountPct = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    ItemId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Category = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    MinQty = table.Column<decimal>(type: "TEXT", precision: 19, scale: 4, nullable: false),
+                    From = table.Column<DateOnly>(type: "TEXT", nullable: true),
+                    To = table.Column<DateOnly>(type: "TEXT", nullable: true),
+                    CouponCode = table.Column<string>(type: "TEXT", maxLength: 32, nullable: true),
+                    MaxUses = table.Column<int>(type: "INTEGER", nullable: false),
+                    Used = table.Column<int>(type: "INTEGER", nullable: false),
+                    TenantId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    UpdatedBy = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    Version = table.Column<int>(type: "INTEGER", nullable: false),
+                    CustomData = table.Column<string>(type: "TEXT", nullable: true),
+                    Code = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 256, nullable: false),
+                    Active = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_promotions", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -849,6 +963,12 @@ namespace BagusErp.Data.Sqlite.Migrations
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_promotions_TenantId_Code",
+                table: "promotions",
+                columns: new[] { "TenantId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_recurring_documents_TenantId_CompanyId_Code",
                 table: "recurring_documents",
                 columns: new[] { "TenantId", "CompanyId", "Code" },
@@ -901,6 +1021,9 @@ namespace BagusErp.Data.Sqlite.Migrations
                 name: "payment_terms_lines");
 
             migrationBuilder.DropTable(
+                name: "promotions");
+
+            migrationBuilder.DropTable(
                 name: "recurring_documents");
 
             migrationBuilder.DropTable(
@@ -930,6 +1053,10 @@ namespace BagusErp.Data.Sqlite.Migrations
                 table: "sales_returns");
 
             migrationBuilder.DropColumn(
+                name: "CouponCode",
+                table: "sales_returns");
+
+            migrationBuilder.DropColumn(
                 name: "PaymentTermId",
                 table: "sales_returns");
 
@@ -939,6 +1066,10 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "sales_orders");
+
+            migrationBuilder.DropColumn(
+                name: "CouponCode",
                 table: "sales_orders");
 
             migrationBuilder.DropColumn(
@@ -954,6 +1085,10 @@ namespace BagusErp.Data.Sqlite.Migrations
                 table: "sales_invoices");
 
             migrationBuilder.DropColumn(
+                name: "CouponCode",
+                table: "sales_invoices");
+
+            migrationBuilder.DropColumn(
                 name: "PaymentTermId",
                 table: "sales_invoices");
 
@@ -963,6 +1098,10 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "rfqs");
+
+            migrationBuilder.DropColumn(
+                name: "CouponCode",
                 table: "rfqs");
 
             migrationBuilder.DropColumn(
@@ -978,6 +1117,10 @@ namespace BagusErp.Data.Sqlite.Migrations
                 table: "quotations");
 
             migrationBuilder.DropColumn(
+                name: "CouponCode",
+                table: "quotations");
+
+            migrationBuilder.DropColumn(
                 name: "PaymentTermId",
                 table: "quotations");
 
@@ -987,6 +1130,10 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "purchase_returns");
+
+            migrationBuilder.DropColumn(
+                name: "CouponCode",
                 table: "purchase_returns");
 
             migrationBuilder.DropColumn(
@@ -1002,6 +1149,10 @@ namespace BagusErp.Data.Sqlite.Migrations
                 table: "purchase_orders");
 
             migrationBuilder.DropColumn(
+                name: "CouponCode",
+                table: "purchase_orders");
+
+            migrationBuilder.DropColumn(
                 name: "PaymentTermId",
                 table: "purchase_orders");
 
@@ -1011,6 +1162,10 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "purchase_invoices");
+
+            migrationBuilder.DropColumn(
+                name: "CouponCode",
                 table: "purchase_invoices");
 
             migrationBuilder.DropColumn(
@@ -1062,6 +1217,10 @@ namespace BagusErp.Data.Sqlite.Migrations
                 table: "goods_receipts");
 
             migrationBuilder.DropColumn(
+                name: "CouponCode",
+                table: "goods_receipts");
+
+            migrationBuilder.DropColumn(
                 name: "PaymentTermId",
                 table: "goods_receipts");
 
@@ -1078,6 +1237,10 @@ namespace BagusErp.Data.Sqlite.Migrations
                 table: "deliveries");
 
             migrationBuilder.DropColumn(
+                name: "CouponCode",
+                table: "deliveries");
+
+            migrationBuilder.DropColumn(
                 name: "PaymentTermId",
                 table: "deliveries");
 
@@ -1090,6 +1253,10 @@ namespace BagusErp.Data.Sqlite.Migrations
                 table: "debit_notes");
 
             migrationBuilder.DropColumn(
+                name: "CouponCode",
+                table: "debit_notes");
+
+            migrationBuilder.DropColumn(
                 name: "PaymentTermId",
                 table: "debit_notes");
 
@@ -1099,6 +1266,10 @@ namespace BagusErp.Data.Sqlite.Migrations
 
             migrationBuilder.DropColumn(
                 name: "CostCenterId",
+                table: "credit_notes");
+
+            migrationBuilder.DropColumn(
+                name: "CouponCode",
                 table: "credit_notes");
 
             migrationBuilder.DropColumn(

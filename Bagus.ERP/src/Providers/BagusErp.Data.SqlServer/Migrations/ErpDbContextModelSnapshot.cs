@@ -6117,6 +6117,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -6251,6 +6255,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -6490,6 +6498,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -6624,6 +6636,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -6852,6 +6868,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -6986,6 +7006,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -7225,6 +7249,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -7362,6 +7390,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -7537,6 +7569,89 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.ToTable("price_lists", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Sales.Domain.Promotion", b =>
+                {
+                    b.Property<byte[]>("Id")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("CustomData")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("DiscountPct")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateOnly?>("From")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("ItemId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<int>("MaxUses")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MinQty")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<byte[]>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("binary(16)");
+
+                    b.Property<DateOnly?>("To")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Used")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("promotions", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Sales.Domain.Quotation", b =>
                 {
                     b.Property<byte[]>("Id")
@@ -7557,6 +7672,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -7695,6 +7814,10 @@ namespace BagusErp.Data.SqlServer.Migrations
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
 
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -7832,6 +7955,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -8034,6 +8161,10 @@ namespace BagusErp.Data.SqlServer.Migrations
 
                     b.Property<byte[]>("CostCenterId")
                         .HasColumnType("binary(16)");
+
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
