@@ -31,10 +31,29 @@ namespace BagusErp.Data.SqlServer.Migrations
                     table.PrimaryKey("PK_ai_document_chunks", x => x.Id);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "plugin_migrations",
+                columns: table => new
+                {
+                    Id = table.Column<byte[]>(type: "binary(16)", nullable: false),
+                    MigrationId = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    AppliedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_plugin_migrations", x => x.Id);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_ai_document_chunks_TenantId_RecordId_AttachmentId",
                 table: "ai_document_chunks",
                 columns: new[] { "TenantId", "RecordId", "AttachmentId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_plugin_migrations_MigrationId",
+                table: "plugin_migrations",
+                column: "MigrationId",
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -42,6 +61,9 @@ namespace BagusErp.Data.SqlServer.Migrations
         {
             migrationBuilder.DropTable(
                 name: "ai_document_chunks");
+
+            migrationBuilder.DropTable(
+                name: "plugin_migrations");
         }
     }
 }

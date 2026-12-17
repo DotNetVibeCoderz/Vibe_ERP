@@ -12,8 +12,26 @@
     <section class="card"><header><h2>@T("Functions")</h2></header><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Key")</th><th>@T("Description")</th><th>@T("Permission")</th><th>@T("Input")</th></tr></thead><tbody>@foreach (var f in _functions) { <tr><td><code>@f.Key</code></td><td>@T(f.Description)</td><td><code>@f.Permission</code></td><td>@string.Join(", ", f.Input["properties"]?.AsObject().Select(p => p.Key) ?? [])</td></tr> }</tbody></table></div></section>
     <section class="card"><header><h2>@T("Modules and plugins")</h2></header><div class="table-wrap"><table class="grid"><thead><tr><th>@T("Name")</th><th>@T("Version")</th><th>@T("Kind")</th></tr></thead><tbody>@foreach (var m in s.Modules) { <tr><td>@T(m.Name) <small class="quiet">@m.Id</small></td><td>@m.Version</td><td>@T(m.Plugin ? "Plugin" : "Built in")</td></tr> }
         @foreach (var p in _plugins.Where(p => p.Staged || p.Removing)) { <tr><td>@p.Name</td><td></td><td>@T(p.Removing ? "Removed at the next start" : "Installed at the next start")</td></tr> }</tbody></table></div></section>
+    <section class="card"><header><h2>@T("Plugin catalogue")</h2>@if (_catalog is null) { <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="CatalogAsync">@T("Show the catalogue")</MudButton> }</header>
+        @if (_catalogError is not null) { <p class="pad form-error">@_catalogError</p> }
+        @if (_catalog is { } cat)
+        {
+            <div class="table-wrap"><table class="grid"><thead><tr><th>@T("Name")</th><th>@T("Version")</th><th>@T("Description")</th><th>@T("License")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+            @foreach (var c in cat) { <tr><td>@c.Entry.Name</td><td>@c.Entry.Version</td><td>@T(c.Entry.Description)</td><td>@c.Entry.License</td><td>@T(c.State switch { CatalogState.Installed => "Installed", CatalogState.Different => "Another version installed", CatalogState.Staged => "Installed at the next start", _ => "Not installed" })@if (!c.Trusted && c.State != CatalogState.Installed) { <br /><small class="quiet" title="@c.Entry.DllSha256">@T("Not in Plugins:Trusted")</small> }</td>
+                <td>@if (c.State is CatalogState.Available or CatalogState.Different && Ui.Can(PluginStore.Permission)) { <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => InstallAsync(c.Entry.Name)">@T(c.State == CatalogState.Different ? "Update" : "Install")</MudButton> }</td></tr> }
+            </tbody></table></div>
+            @if (cat.Count == 0) { <p class="pad quiet">@T("The catalogue is empty.")</p> }
+        }
+    </section>
 }
 @code {
+    private List<CatalogItem>? _catalog; private string? _catalogError;
+    private async Task CatalogAsync()
+    {
+        try { _catalog = await Ui.Run(sp => sp.GetRequiredService<PluginCatalog>().ListAsync()); _catalogError = null; }
+        catch (ErpException e) { _catalogError = Ui.Error(e); }
+    }
+    private async Task InstallAsync(string name) { if (await Ui.Try(sp => sp.GetRequiredService<PluginCatalog>().InstallAsync(name), "Installed at the next start")) { await Ui.Try(LoadAsync); await CatalogAsync(); } }
     private SiteInfo? _site; private List<EventRow> _events = []; private FunctionInfo[] _functions = []; private List<PluginInfo> _plugins = []; private string _status = "";
     protected override Task OnInitializedAsync() => Ui.Try(LoadAsync);
     private async Task LoadAsync(IServiceProvider sp)

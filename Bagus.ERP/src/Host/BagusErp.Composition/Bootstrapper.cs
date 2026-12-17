@@ -28,6 +28,8 @@ public sealed class Bootstrapper(ErpScopeFactory scopes, TranslationStore transl
             var demo = config.GetValue("Demo:Enabled", false);
             await CreateTenantAsync("main", demo ? "PT Bagus Sejahtera Nusantara" : config["Setup:CompanyName"] ?? "My Company", demo, ct);
         }
+        // After the first tenant exists, so a step finds data to change also on a new installation; steps are written to run on any data.
+        await PluginMigrations.RunAsync(scopes, log, ct);
         await using (var scope = scopes.CreateSystem())
             foreach (var t in await scope.ServiceProvider.GetRequiredService<ErpDbContext>().Set<Tenant>().Select(t => t.Id).ToListAsync(ct)) await translations.ReloadAsync(t, ct);
     }

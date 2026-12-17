@@ -7594,6 +7594,27 @@ namespace BagusErp.Data.PostgreSql.Migrations
                     b.ToTable("webhooks", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Kernel.Plugins.PluginMigrationRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MigrationId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MigrationId")
+                        .IsUnique();
+
+                    b.ToTable("plugin_migrations", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Kernel.Reporting.PrintTemplate", b =>
                 {
                     b.Property<Guid>("Id")

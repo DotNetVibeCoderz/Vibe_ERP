@@ -58,7 +58,10 @@ public static class PluginLoader
         }
     }
 
-    /// <summary>Creates tables of plugin entities, which are not part of the host's migrations. Existing tables are never altered.</summary>
+    /// <summary>
+    /// Brings the tables of plugin entities, which are not part of the host's migrations, up to the model: missing tables are created and
+    /// missing columns added. Nothing is ever dropped or changed in type; a plugin that needs that writes an <see cref="IPluginMigration"/>.
+    /// </summary>
     public static async Task CreateTablesAsync(ErpDbContext db, CancellationToken ct = default)
     {
         var snapshot = db.GetService<IMigrationsAssembly>().ModelSnapshot?.Model;
@@ -67,27 +70,39 @@ public static class PluginLoader
         var missing = new List<MigrationOperation>();
         foreach (var table in operations.OfType<CreateTableOperation>().Where(o => !known.Contains(o.Name)))
         {
-            if (await ExistsAsync(db, table.Name, ct)) continue;
-            missing.Add(table);
-            missing.AddRange(operations.OfType<CreateIndexOperation>().Where(i => i.Table == table.Name));
+            if (await ColumnsAsync(db, table.Name, ct) is not { } existing)
+            {
+                missing.Add(table);
+                missing.AddRange(operations.OfType<CreateIndexOperation>().Where(i => i.Table == table.Name));
+                continue;
+            }
+            foreach (var column in table.Columns.Where(c => !existing.Contains(c.Name)))
+            {
+                // Rows that are already there need a value: the column's default, or the empty value of its type.
+                if (!column.IsNullable && column.DefaultValue is null && column.DefaultValueSql is null && column.ClrType.IsValueType) column.DefaultValue = Activator.CreateInstance(column.ClrType);
+                else if (!column.IsNullable && column.DefaultValue is null && column.DefaultValueSql is null && column.ClrType == typeof(string)) column.DefaultValue = "";
+                column.Table = table.Name;
+                column.Schema = table.Schema;
+                missing.Add(column);
+            }
         }
         if (missing.Count == 0) return;
         foreach (var c in db.GetService<IMigrationsSqlGenerator>().Generate(missing, db.GetService<IDesignTimeModel>().Model)) await db.Database.ExecuteSqlRawAsync(c.CommandText, ct);
     }
 
-    private static async Task<bool> ExistsAsync(ErpDbContext db, string table, CancellationToken ct)
+    /// <summary>Names of the columns of a table, or null when it does not exist.</summary>
+    private static async Task<HashSet<string>?> ColumnsAsync(ErpDbContext db, string table, CancellationToken ct)
     {
         var q = db.GetService<Microsoft.EntityFrameworkCore.Storage.ISqlGenerationHelper>().DelimitIdentifier(table);
-        // Plain ADO.NET: a missing table is expected here and should not be logged as an error.
         await db.Database.OpenConnectionAsync(ct);
         try
         {
             await using var command = db.Database.GetDbConnection().CreateCommand();
-            command.CommandText = $"SELECT COUNT(*) FROM {q}";
-            await command.ExecuteScalarAsync(ct);
-            return true;
+            command.CommandText = $"SELECT * FROM {q} WHERE 1 = 0";
+            await using var reader = await command.ExecuteReaderAsync(System.Data.CommandBehavior.SchemaOnly, ct);
+            return [.. Enumerable.Range(0, reader.FieldCount).Select(reader.GetName)];
         }
-        catch (System.Data.Common.DbException) { return false; }
+        catch (System.Data.Common.DbException) { return null; }
         finally { await db.Database.CloseConnectionAsync(); }
     }
 }

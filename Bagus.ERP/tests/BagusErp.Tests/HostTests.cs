@@ -283,10 +283,12 @@ public class MqttTests(MqttFixture erp) : IClassFixture<MqttFixture>
 public sealed class PluginFixture : ErpFixture
 {
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "bagus_plugins_" + Guid.NewGuid().ToString("N")[..8]);
+    private static readonly Lock Copying = new();
     public static string Folder
     {
         get
         {
+            using var _ = Copying.EnterScope(); // several fixtures ask at once
             const string name = "BagusErp.Plugin.Loyalty";
             var target = Path.Combine(Root, name);
             if (Directory.Exists(target)) return Root;

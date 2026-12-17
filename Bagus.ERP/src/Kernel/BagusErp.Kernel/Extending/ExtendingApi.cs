@@ -55,6 +55,8 @@ public static class ExtendingApi
 
         var p = api.MapGroup("/plugins").WithTags("Plugins");
         p.MapGet("/", (PluginStore s) => s.List()).WithSummary("Installed and staged plugins");
+        p.MapGet("/catalog", (PluginCatalog c, CancellationToken ct) => c.ListAsync(ct)).WithSummary("Plugins offered by the catalogue, with their state here");
+        p.MapPost("/catalog/{name}", (PluginCatalog c, string name, CancellationToken ct) => c.InstallAsync(name, ct)).WithSummary("Download a plugin of the catalogue and stage it for the next start");
         p.MapPost("/{name}", async (PluginStore s, string name, IFormFile file, CancellationToken ct) => { await using var data = file.OpenReadStream(); return await s.StageAsync(name, data, ct); }).WithSummary("Stage a plugin (zip of the publish folder) for the next start");
         p.MapPost("/{name}/rollback", async (PluginStore s, string name, CancellationToken ct) => { await s.RollbackAsync(name, ct); return Results.Accepted(); }).WithSummary("Stage the previous version");
         p.MapDelete("/{name}", async (PluginStore s, string name, CancellationToken ct) => { await s.RemoveAsync(name, ct); return Results.Accepted(); }).WithSummary("Take a plugin out at the next start");

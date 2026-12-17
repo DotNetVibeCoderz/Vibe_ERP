@@ -60,7 +60,7 @@ public static class KernelSetup
         services.AddScoped<ReportEngine>().AddScoped<DashboardService>().AddScoped<ReportRunner>().AddScoped<Exporter>().AddScoped<PrintService>().AddScoped<ViewService>().AddScoped<SignatureService>().AddSingleton<SignaturePages>().AddScoped<KnowledgeService>();
         services.AddSingleton<LiveFeed>().AddSingleton<OutboxDispatcher>().AddSingleton<ReportScheduler>();
         services.AddScoped<IEventHandler, NotificationEmail>().AddScoped<IEventHandler, ReportEmail>();
-        services.AddScoped<FunctionService>().AddScoped<WorkflowService>().AddScoped<DevelopmentService>().AddScoped<Plugins.PluginStore>();
+        services.AddScoped<FunctionService>().AddScoped<WorkflowService>().AddScoped<DevelopmentService>().AddScoped<Plugins.PluginStore>().AddScoped<Plugins.PluginCatalog>();
         services.AddScoped<IEventHandler, WorkflowTriggers>().AddScoped<IEventHandler, WorkflowRunner>().AddRecordRule<WorkflowDefinition, WorkflowRule>();
         services.AddScoped<WorkflowEngine>().AddScoped<WorkflowChecker>().AddScoped<WorkflowTaskService>().AddSingleton<SecretProtector>().AddSingleton<ConnectionClient>().AddRecordRule<Connection, ConnectionRule>();
         services.AddRecordRule<PaymentTerm, PaymentTermRule>().AddRecordRule<PrintTemplate, PrintTemplateRule>().AddRecordRule<RecurringDocument, RecurringRule>().AddSingleton<IScheduledJob, RecurringJob>();

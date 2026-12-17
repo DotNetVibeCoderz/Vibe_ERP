@@ -33,6 +33,22 @@ zipdir "$work/host" "$out/bagus-erp-host-$version.zip"
 dotnet publish tools/BagusErp.Gallery.Web -c Release -o "$work/gallery-web" --nologo -v quiet
 zipdir "$work/gallery-web" "$out/bagus-erp-gallery-web-$version.zip"
 
+# The sample plugin and the catalogue that offers it (Plugins:Catalog defaults to the plugins.json of the latest release).
+dotnet build samples/BagusErp.Plugin.Loyalty -c Release -o "$work/loyalty-build" --nologo -v quiet
+mkdir "$work/loyalty" && cp "$work/loyalty-build"/BagusErp.Plugin.Loyalty.dll "$work/loyalty-build"/BagusErp.Plugin.Loyalty.deps.json "$work/loyalty/"
+zipdir "$work/loyalty" "$out/bagus-erp-plugin-loyalty-$version.zip"
+python - "$out" "$version" "$work/loyalty/BagusErp.Plugin.Loyalty.dll" <<'PY2'
+import hashlib, json, pathlib, sys
+out, version, dll = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3])
+zip_file = out / f"bagus-erp-plugin-loyalty-{version}.zip"
+h = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+entry = {"name": "BagusErp.Plugin.Loyalty", "version": version, "description": "Points for customers on every posted sales invoice",
+         "author": "Gravicode Studios", "license": "MIT",
+         "url": f"https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/download/bagus-erp-v{version}/{zip_file.name}",
+         "zipSha256": h(zip_file), "dllSha256": h(dll)}
+(out / "plugins.json").write_text(json.dumps([entry], indent=2) + "\n")
+PY2
+
 (cd extensions/vscode && npm ci --silent --no-audit --no-fund && node build.mjs --production && npx --no-install vsce package --no-dependencies -o "$out/bagus-erp-vscode-$version.vsix" > /dev/null)
 
 if [ "${2:-}" != "--quick" ]; then

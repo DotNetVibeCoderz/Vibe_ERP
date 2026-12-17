@@ -7588,6 +7588,27 @@ namespace BagusErp.Data.Sqlite.Migrations
                     b.ToTable("webhooks", (string)null);
                 });
 
+            modelBuilder.Entity("BagusErp.Kernel.Plugins.PluginMigrationRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MigrationId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MigrationId")
+                        .IsUnique();
+
+                    b.ToTable("plugin_migrations", (string)null);
+                });
+
             modelBuilder.Entity("BagusErp.Kernel.Reporting.PrintTemplate", b =>
                 {
                     b.Property<Guid>("Id")
