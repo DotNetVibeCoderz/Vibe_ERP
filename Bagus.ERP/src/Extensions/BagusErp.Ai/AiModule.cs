@@ -233,7 +233,7 @@ public sealed record ChatQuestion(string Question, string? Model);
 
 public sealed class AiModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("ai", "Artificial intelligence", "1.1.0", "finance", "inventory", "sales") { Icon = "AutoAwesome", Order = 90 };
+    public ModuleManifest Manifest { get; } = new("ai", "Artificial intelligence", "1.2.0", "finance", "inventory", "sales") { Icon = "AutoAwesome", Order = 90 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {

@@ -14,7 +14,7 @@ namespace BagusErp.Composition;
 /// <summary>Cross-module pieces: the executive dashboard, roles and demo data.</summary>
 public sealed class CoreModule : IErpModule
 {
-    public ModuleManifest Manifest { get; } = new("core", "Overview", "1.1.0") { Order = 0 };
+    public ModuleManifest Manifest { get; } = new("core", "Overview", "1.2.0") { Order = 0 };
 
     public void ConfigureServices(IServiceCollection s, IConfiguration config)
     {

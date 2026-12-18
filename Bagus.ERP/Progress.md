@@ -110,12 +110,13 @@ Full table · Tabel lengkap: [English](docs/en/comparison.md), [Indonesia](docs/
 
 ## Published · Sudah diterbitkan
 
-NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v1.1.0). From 0.6.0 the Python client is on [PyPI](https://pypi.org/project/bagus-erp/) and the JavaScript client on [npm](https://www.npmjs.com/package/bagus-erp), both as `bagus-erp`. The Java client is on [Maven Central](https://central.sonatype.com/artifact/com.gravicode/bagus-erp) as `com.gravicode:bagus-erp` from 0.6.0. Not on a container registry.
+NuGet packages on nuget.org through GitHub Actions, the Go module through its tag, and the VS Code extension on the Marketplace. The host, the SDKs, the gallery, Bagus App Generator and both editor extensions are files of the [GitHub release](https://github.com/DotNetVibeCoderz/Vibe_ERP/releases/tag/bagus-erp-v1.2.0). From 0.6.0 the Python client is on [PyPI](https://pypi.org/project/bagus-erp/) and the JavaScript client on [npm](https://www.npmjs.com/package/bagus-erp), both as `bagus-erp`. The Java client is on [Maven Central](https://central.sonatype.com/artifact/com.gravicode/bagus-erp) as `com.gravicode:bagus-erp` from 0.6.0. Not on a container registry.
 
 ## Log
 
 | Date | Change |
 | --- | --- |
+| 2026-12-18 | 1.2.0: the assistant keeps chats, works with several models and reads pictures and documents; MySQL and MariaDB as databases. Testing on MySQL found that InnoDB's REPEATABLE READ let two postings take the same stock and that JSON_TABLE in a subquery could fail; both fixed |
 | 2026-12-18 | 1.1.0: payment gateways, the Rust client, install scripts and Bagus Toolbox. CI on clean machines found that the macOS install script could hang while making a random password, and that the toolbox read the root-only settings of a Linux service as empty; both fixed |
 | 2026-12-18 | 1.0.0: platform. The audit found that the header menus never opened, a live model read Indonesian prices wrongly, and two reports counted UTC days; all fixed. The run of CI at midnight WIB showed date-based tests that use two different todays |
 | 2026-12-17 | 0.8.0: outside the company. The portal is checked as a partner: their own documents only, 404 for another partner, 403 for the inside API |

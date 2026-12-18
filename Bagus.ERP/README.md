@@ -8,7 +8,7 @@ A modular, open source ERP for .NET 10 and Blazor, with Indonesian accounting an
 
 ![Executive dashboard](docs/images/dashboard-en.png)
 
-> Version 1.1 builds on the completed plan, but it has no production users yet. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
+> Version 1.2 builds on the completed plan, but it has no production users yet. Read [Progress.md](Progress.md) for what is tested and what is missing before you plan a production rollout. Tax values are starting values and need checking by a tax consultant.
 
 ## Install
 
@@ -22,7 +22,7 @@ One script per platform installs the latest release as a service, with the .NET 
 | Docker Compose (any system with Docker) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-docker.sh \| bash -s -- --domain erp.example.com` |
 | Kubernetes (Helm) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-kubernetes.sh \| bash -s -- --registry ghcr.io/my-org --domain erp.example.com --connection "Host=...;Database=bagus;..."` |
 
-- `--demo` (`-Demo`) uses SQLite with sample data, to try it. For real use pick `--with-postgres` (Linux, macOS) or give an existing database with `--database PostgreSql|SqlServer --connection "..."`.
+- `--demo` (`-Demo`) uses SQLite with sample data, to try it. For real use pick `--with-postgres` (Linux, macOS) or give an existing database with `--database PostgreSql|SqlServer|MySql --connection "..."`.
 - On Linux, `--domain` sets up Caddy with HTTPS from Let's Encrypt; the name must point to the server. Without it the app listens on `127.0.0.1` only, because signing in needs HTTPS outside the server itself.
 - The first start prints the password of `admin`. Details: [deployment](docs/en/deployment.md#install-scripts).
 
@@ -71,6 +71,7 @@ The demo company sells office furniture and has twelve months of linked transact
 
 - **One document flow everywhere.** Draft, Submitted, Approved, Posted, Cancelled. Posting writes the journal and the stock movement in one database transaction. Corrections are reversing entries; financial records are never deleted.
 - **Ready for Indonesia.** PPN with the 11/12 tax base, PPh 21 (TER and Article 17), PPh 23 and 4(2), BPJS, withholding slips, PPnBM, e-Faktur XML. Every rate has a start date, so old transactions keep their old rules.
+- **An assistant that reads your files.** Kept chats, several AI models (OpenAI-compatible and Claude), pictures and documents in the question, answers with tables, code and media.
 - **Paid online.** Payment links through Midtrans, Xendit, DOKU, Duitku or iPaymu, each confirmation checked before it is booked once.
 - **Shops with a bad connection.** A till that sells offline and books every sale once when the connection is back.
 - **Import and export.** Every master record type can be exported to and imported from Excel and CSV. Dashboards export to PDF and Excel.
@@ -79,7 +80,7 @@ The demo company sells office furniture and has twelve months of linked transact
 - **Open.** REST, gRPC, SignalR and signed webhooks, an OData feed for BI tools, a CLI, and clients for [.NET, JavaScript/TypeScript, Python, Go, Java and Rust](docs/en/api-and-sdks.md).
 - **Optional extras.** AI assistant, questions about your documents, supplier invoices read into drafts, demand forecast, unusual transaction check, IoT telemetry over MQTT, 3D warehouse with VR, and a desktop app.
 - **Sign-in your way.** Passwords with a second factor, passkeys, or single sign-on.
-- **Your choice of infrastructure.** PostgreSQL, SQL Server or SQLite (demo only). Optional cache with HybridCache or FusionCache, with or without Redis. Files on disk, S3, Azure Blob or Google Cloud Storage.
+- **Your choice of infrastructure.** PostgreSQL, SQL Server, MySQL, MariaDB or SQLite (demo only). Optional cache with HybridCache or FusionCache, with or without Redis. Files on disk, S3, Azure Blob or Google Cloud Storage.
 
 | | |
 | --- | --- |

@@ -3,7 +3,7 @@
 No dependencies, Java 17 or later. On Maven Central:
 
 ```xml
-<dependency><groupId>com.gravicode</groupId><artifactId>bagus-erp</artifactId><version>1.1.0</version></dependency>
+<dependency><groupId>com.gravicode</groupId><artifactId>bagus-erp</artifactId><version>1.2.0</version></dependency>
 ```
 
 ```java

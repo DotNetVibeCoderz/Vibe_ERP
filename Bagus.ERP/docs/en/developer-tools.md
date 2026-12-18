@@ -74,7 +74,7 @@ A desktop code editor with the assistant *Jack - The Code Bender*. Jack creates 
 
 ## VS Code extension
 
-Install *Bagus ERP* from the Marketplace, or `code --install-extension bagus-erp-1.1.0.vsix`.
+Install *Bagus ERP* from the Marketplace, or `code --install-extension bagus-erp-1.2.0.vsix`.
 
 | Part | What it does |
 | --- | --- |

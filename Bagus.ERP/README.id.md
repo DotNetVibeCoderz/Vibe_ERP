@@ -8,7 +8,7 @@ ERP modular sumber terbuka untuk .NET 10 dan Blazor, lengkap dengan akuntansi da
 
 ![Dasbor eksekutif](docs/images/dashboard-id.png)
 
-> Versi 1.1 melanjutkan rencana yang sudah tuntas, tetapi belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
+> Versi 1.2 melanjutkan rencana yang sudah tuntas, tetapi belum punya pengguna produksi. Sebelum merencanakan pemakaian produksi, baca [Progress.md](Progress.md) untuk mengetahui apa yang sudah diuji dan apa yang belum ada. Nilai pajak masih nilai awal dan perlu diperiksa konsultan pajak.
 
 ## Instalasi
 
@@ -22,7 +22,7 @@ Satu skrip per platform memasang rilis terbaru sebagai layanan, beserta runtime 
 | Docker Compose (sistem apa pun yang ada Docker) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-docker.sh \| bash -s -- --domain erp.contoh.co.id` |
 | Kubernetes (Helm) | `curl -fsSL https://raw.githubusercontent.com/DotNetVibeCoderz/Vibe_ERP/main/Bagus.ERP/deploy/install/install-kubernetes.sh \| bash -s -- --registry ghcr.io/org-saya --domain erp.contoh.co.id --connection "Host=...;Database=bagus;..."` |
 
-- `--demo` (`-Demo`) memakai SQLite dengan data contoh, untuk mencoba. Untuk pemakaian sungguhan pilih `--with-postgres` (Linux, macOS) atau basis data yang sudah ada dengan `--database PostgreSql|SqlServer --connection "..."`.
+- `--demo` (`-Demo`) memakai SQLite dengan data contoh, untuk mencoba. Untuk pemakaian sungguhan pilih `--with-postgres` (Linux, macOS) atau basis data yang sudah ada dengan `--database PostgreSql|SqlServer|MySql --connection "..."`.
 - Di Linux, `--domain` memasang Caddy dengan HTTPS dari Let's Encrypt; nama itu harus mengarah ke server. Tanpa itu aplikasi hanya mendengarkan di `127.0.0.1`, karena login dari luar server butuh HTTPS.
 - Start pertama menampilkan kata sandi `admin`. Rinciannya: [deployment](docs/id/deployment.md#skrip-instalasi).
 
@@ -71,6 +71,7 @@ Perusahaan demonya menjual furnitur kantor dan memiliki transaksi saling terkait
 
 - **Satu alur dokumen di semua modul.** Draf, Diajukan, Disetujui, Diposting, Dibatalkan. Posting menulis jurnal dan mutasi stok dalam satu transaksi basis data. Koreksi dilakukan dengan jurnal balik; data keuangan tidak pernah dihapus.
 - **Siap untuk Indonesia.** PPN dengan DPP 11/12, PPh 21 (TER dan Pasal 17), PPh 23 dan 4(2), BPJS, bukti potong, PPnBM, XML e-Faktur. Setiap tarif punya tanggal berlaku, jadi transaksi lama tetap memakai aturan lamanya.
+- **Asisten yang membaca berkas Anda.** Riwayat chat tersimpan, beberapa model AI (yang kompatibel OpenAI dan Claude), gambar dan dokumen dalam pertanyaan, jawaban dengan tabel, kode, dan media.
 - **Bayar daring.** Tautan pembayaran lewat Midtrans, Xendit, DOKU, Duitku, atau iPaymu; setiap konfirmasi diperiksa sebelum dibukukan tepat sekali.
 - **Toko dengan koneksi buruk.** Kasir yang tetap menjual saat luring dan membukukan setiap penjualan tepat sekali begitu tersambung lagi.
 - **Impor dan ekspor.** Semua data master bisa diekspor ke dan diimpor dari Excel maupun CSV. Dasbor bisa diekspor ke PDF dan Excel.
@@ -79,7 +80,7 @@ Perusahaan demonya menjual furnitur kantor dan memiliki transaksi saling terkait
 - **Terbuka.** REST, gRPC, SignalR, webhook bertanda tangan, feed OData untuk alat BI, CLI, dan klien untuk [.NET, JavaScript/TypeScript, Python, Go, Java, dan Rust](docs/id/api-and-sdks.md).
 - **Fitur opsional.** Asisten AI, tanya dokumen, faktur pemasok dibaca menjadi draf, prakiraan permintaan, pemeriksaan transaksi tidak wajar, telemetri IoT lewat MQTT, gudang 3D dengan VR, dan aplikasi desktop.
 - **Cara masuk pilihan.** Kata sandi dengan faktor kedua, passkey, atau single sign-on.
-- **Infrastruktur bebas dipilih.** PostgreSQL, SQL Server, atau SQLite (khusus demo). Cache opsional dengan HybridCache atau FusionCache, dengan atau tanpa Redis. Berkas di disk, S3, Azure Blob, atau Google Cloud Storage.
+- **Infrastruktur bebas dipilih.** PostgreSQL, SQL Server, MySQL, MariaDB, atau SQLite (khusus demo). Cache opsional dengan HybridCache atau FusionCache, dengan atau tanpa Redis. Berkas di disk, S3, Azure Blob, atau Google Cloud Storage.
 
 | | |
 | --- | --- |

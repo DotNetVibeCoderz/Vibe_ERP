@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), versions foll
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
 ### Added
 - Assistant chats are kept per user: new chat, a list of earlier chats, clear and delete. The thread and its drafts come back after a reload.
 - Several AI models (`Ai:Models`): OpenAI-compatible services (OpenAI, Azure OpenAI, Ollama, DeepSeek, Gemini, OpenRouter) and Anthropic Claude, chosen per chat. `Ai:Model` keeps working.
