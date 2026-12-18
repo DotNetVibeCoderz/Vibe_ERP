@@ -57,7 +57,9 @@ public partial class WorkflowFileTests(HostFixture host) : IClassFixture<HostFix
             Assert.Equal("file-test", JsonNode.Parse(await File.ReadAllTextAsync(path))!["code"]!.ToString());
             Assert.True((await http.GetAsync(designer.Url + "api/workflows/catalog")).IsSuccessStatusCode);
             foreach (var other in new[] { "api/users", "api/meta/me", "api/workflows/%2e%2e/users" }) Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(designer.Url + other)).StatusCode);
-            Assert.False((await http.GetAsync(new Uri(new Uri(designer.Url), "/"))).IsSuccessStatusCode); // the secret part of the address is needed
+            // The secret part of the address is needed. HttpListener on Linux sometimes refuses by dropping the connection instead of answering.
+            try { Assert.False((await http.GetAsync(new Uri(new Uri(designer.Url), "/"))).IsSuccessStatusCode); }
+            catch (HttpRequestException) { }
         }
         finally { stop.Cancel(); await running; File.Delete(path); }
     }
