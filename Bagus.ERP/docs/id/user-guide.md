@@ -194,6 +194,13 @@ Pindai barcode atau ketik nama, atur jumlah, lalu terima pembayaran. Satu langka
 
 Tersedia bila administrator sudah mengatur modelnya. Bertanyalah dengan bahasa sehari-hari. Asisten membaca data dengan izin yang sama seperti Anda, menyebutkan sumbernya, dan tidak pernah mengubah data sendiri. Asisten bisa mengusulkan draf, yang baru tersimpan setelah Anda konfirmasi.
 
+- **Percakapan** tersimpan di sebelah kiri, terbaru di atas, dan hanya bisa dilihat oleh Anda. **Percakapan baru** memulai yang lain, ikon tempat sampah menghapusnya, dan **Bersihkan** membuang pesan dan berkas percakapan yang sedang dibuka tanpa menghapus percakapannya.
+- **Model**: bila tersedia beberapa model, pilih satu untuk setiap percakapan. Model bertanda *hanya teks* tidak bisa membaca gambar.
+- **Berkas**: tombol klip melampirkan gambar dan dokumen (PDF, Word, Excel, PowerPoint, CSV, dan lainnya), sampai 10 sekaligus. Tanyakan foto nota, kontrak, atau daftar harga; pertanyaan berikutnya di percakapan yang sama tetap bisa memakainya.
+- **Contoh** di percakapan kosong menunjukkan apa yang bisa ditanyakan; sekali klik akan memasukkan pertanyaannya ke kotak.
+- Jawaban menampilkan tabel, kode, gambar, pemutar video dan audio, serta tautan. **Salin** menyalin jawaban sebagai teks, dan setiap blok kode punya tombol salin sendiri.
+- **Enter** mengirim; **Shift+Enter** membuat baris baru.
+
 ## Pintasan
 
 | Tombol | Fungsi |

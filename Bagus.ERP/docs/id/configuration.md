@@ -24,7 +24,7 @@ Pengaturan dibaca berurutan dari `appsettings.json`, `appsettings.{Environment}.
 | `Modules:Disabled` | `[]` | Modul opsional yang tidak dipakai, misalnya `["iot"]` |
 | `RateLimit:ApiPerMinute` | `1200` | Per pengguna |
 | `RateLimit:LoginPerMinute` | `15` | Per alamat |
-| `Ai:Endpoint`, `Ai:ApiKey`, `Ai:Model` | | Lihat di bawah |
+| `Ai:Endpoint`, `Ai:ApiKey`, `Ai:Model`, `Ai:Models` | | Lihat di bawah |
 | `Iot:Mqtt:Host`, `Port`, `Tls`, `User`, `Password` | port `1883` | Broker MQTT |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | | Mengirim trace dan metrik ke kolektor OpenTelemetry |
 
@@ -124,7 +124,38 @@ Ai__Endpoint=http://localhost:11434/v1/
 Ai__Model=qwen3
 ```
 
-Kosongkan `Ai:Endpoint` untuk OpenAI. Modelnya harus mendukung pemanggilan tool. Tanpa `Ai:Model`, asisten tidak aktif; prakiraan permintaan dan transaksi tidak wajar tetap berjalan tanpa model apa pun.
+Kosongkan `Ai:Endpoint` untuk OpenAI. Modelnya harus mendukung pemanggilan tool. Tanpa model, asisten tidak aktif; prakiraan permintaan dan transaksi tidak wajar tetap berjalan tanpa model apa pun.
+
+### Beberapa model
+
+`Ai:Models` berisi daftar model yang bisa dipilih pengguna di asisten. Model pertama menjadi bawaan dan juga melayani fitur AI lain (tanya dokumen, baca faktur, langkah AI di alur kerja). `Ai:Model` tetap berlaku dan menjadi entri pertama.
+
+```json
+"Ai": {
+  "Models": [
+    { "Key": "gpt", "Name": "GPT-5 mini", "Endpoint": "https://NAME.openai.azure.com/openai/v1/", "ApiKey": "...", "Model": "gpt-5-mini" },
+    { "Key": "claude", "Name": "Claude Sonnet 5.5", "Provider": "Anthropic", "ApiKey": "...", "Model": "claude-sonnet-5-5",
+      "Headers": { "anthropic-workspace-id": "..." } },
+    { "Key": "local", "Name": "Qwen3 (lokal)", "Endpoint": "http://localhost:11434/v1/", "Model": "qwen3", "Vision": false }
+  ]
+}
+```
+
+| Isian | Arti |
+| --- | --- |
+| `Key` | Disimpan di setiap percakapan; bawaannya `Model` |
+| `Name` | Tampil di pilihan model; bawaannya `Model` |
+| `Provider` | `OpenAI` (bawaan) untuk endpoint apa pun yang kompatibel dengan OpenAI: OpenAI, Azure OpenAI (`/openai/v1/`), Ollama, DeepSeek, Gemini, OpenRouter, Hugging Face. `Anthropic` untuk Claude |
+| `Endpoint`, `ApiKey`, `Model` | Seperti di atas; setiap entri perlu kunci atau endpoint |
+| `Vision` | `true` (bawaan) bila model bisa membaca gambar. Gambar ditolak untuk model lain |
+| `MaxOutputTokens` | Batas panjang jawaban; Anthropic memakai 8192 bila kosong |
+| `Headers` | Header tambahan, misalnya `anthropic-workspace-id` |
+
+Sebagai variabel lingkungan: `Ai__Models__0__Model=gpt-5-mini`, `Ai__Models__1__Provider=Anthropic`, dan seterusnya.
+
+### Berkas di percakapan
+
+Pengguna bisa melampirkan sampai 10 berkas, masing-masing 20 MB, pada satu pertanyaan: gambar (PNG, JPEG, GIF, WebP) dan dokumen (PDF, Word, Excel, PowerPoint, teks, Markdown, CSV, JSON, XML, HTML, RTF, EPUB, YAML). Dokumen diubah menjadi Markdown dengan [MarkItDotNet](https://github.com/elbruno/ElBruno.MarkItDotNet) sekali saja, saat diterima, lalu disimpan bersama percakapan. Dokumen pendek dikirim utuh ke model. Dari dokumen yang panjang hanya potongan yang paling cocok dengan pertanyaan yang dikirim (BM25 atas potongan sekitar 1.200 karakter, total 16.000 karakter, ditambah bagian awal setiap berkas), jadi kontrak yang panjang hanya memakan beberapa ribu token per pertanyaan, bukan seluruhnya. Empat gambar terakhir dalam percakapan ikut dikirim pada setiap pertanyaan, sehingga pertanyaan lanjutan tentang gambar tetap bisa dijawab. Berkas disimpan seperti lampiran, diperiksa antivirus bila sudah diatur, dan dihapus saat percakapan dibersihkan atau dihapus.
 
 Pertanyaan dan angka yang diperlukan untuk menjawabnya dikirim ke layanan yang Anda atur. Alamat email, nomor ponsel, NIK, dan NPWP disamarkan lebih dulu. Nama pelanggan dan karyawan tidak disamarkan. Pakai model lokal bila data itu tidak boleh keluar dari jaringan Anda.
 

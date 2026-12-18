@@ -29,6 +29,29 @@
   }
 
   window.bagus = {
+    // Chat: Enter sends (Shift+Enter is a new line), the box grows with the text, code blocks copy with their button.
+    chatInit(log, input, copied) {
+      if (input && !input.chat) {
+        input.chat = true;
+        const grow = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 220) + "px"; };
+        input.addEventListener("input", grow);
+        input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); input.form?.requestSubmit(); setTimeout(grow, 50); } });
+      }
+      if (log && !log.chat) {
+        log.chat = true;
+        log.addEventListener("click", async e => {
+          const b = e.target.closest(".md-copy"); if (!b) return;
+          const code = b.closest(".md-code")?.querySelector("pre")?.innerText ?? "";
+          await this.copy(code); const was = b.textContent; b.textContent = copied; setTimeout(() => b.textContent = was, 1500);
+        });
+      }
+    },
+    chatScroll(log, input) { if (log) log.scrollTop = log.scrollHeight; if (input) { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 220) + "px"; } },
+    focus(el) { el?.focus(); },
+    async copy(text) {
+      try { await navigator.clipboard.writeText(text); }
+      catch { const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+    },
     async chart(el, model, dark) {
       if (!el) return;
       while (!window.echarts) await new Promise(r => setTimeout(r, 30));

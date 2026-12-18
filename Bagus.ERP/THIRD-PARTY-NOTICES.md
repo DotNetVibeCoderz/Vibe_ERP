@@ -221,6 +221,27 @@ Bagus ERP uses these components. Each keeps its own licence.
 | ThreeNet.Native | 0.13.1 | MIT |
 | Tmds.DBus.Protocol | 0.94.1 | MIT |
 
+## Packages of the assistant chat
+
+| Package | Version | Licence |
+| --- | --- | --- |
+| AngleSharp | 1.11.1 | MIT |
+| AngleSharp.Css | 1.6.0 | MIT |
+| ElBruno.MarkItDotNet | 0.9.5 | MIT |
+| ElBruno.MarkItDotNet.CoreModel | 0.9.5 | MIT |
+| ElBruno.MarkItDotNet.Excel | 0.9.5 | MIT |
+| ElBruno.MarkItDotNet.PowerPoint | 0.9.5 | MIT |
+| HtmlAgilityPack | 1.12.4 | MIT |
+| HtmlSanitizer | 11.0.90 | MIT |
+| Markdig | 1.6.0 | BSD-2-Clause |
+| Microsoft.Extensions.Hosting.Systemd | 10.0.16 | MIT |
+| Microsoft.Extensions.Hosting.WindowsServices | 10.0.16 | MIT |
+| ReverseMarkdown | 5.5.0 | MIT |
+| RtfPipe | 2.0.7677.4303 | MIT |
+| System.ServiceProcess.ServiceController | 10.0.16 | MIT |
+| System.Text.Encoding.CodePages | 11.0.0 | MIT |
+| VersOne.Epub | 3.3.6 | Unlicense |
+
 ## Packages of Bagus Toolbox and the toolbox commands of the CLI
 
 | Package | Version | Licence |

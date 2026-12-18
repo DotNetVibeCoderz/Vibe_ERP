@@ -24,7 +24,7 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json` and envi
 | `Modules:Disabled` | `[]` | Optional modules to leave out, for example `["iot"]` |
 | `RateLimit:ApiPerMinute` | `1200` | Per user |
 | `RateLimit:LoginPerMinute` | `15` | Per address |
-| `Ai:Endpoint`, `Ai:ApiKey`, `Ai:Model` | | See below |
+| `Ai:Endpoint`, `Ai:ApiKey`, `Ai:Model`, `Ai:Models` | | See below |
 | `Iot:Mqtt:Host`, `Port`, `Tls`, `User`, `Password` | port `1883` | MQTT broker |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | | Send traces and metrics to an OpenTelemetry collector |
 
@@ -124,7 +124,38 @@ Ai__Endpoint=http://localhost:11434/v1/
 Ai__Model=qwen3
 ```
 
-Leave `Ai:Endpoint` empty for OpenAI itself. The model must support tool calls. Without `Ai:Model` the assistant is switched off; forecast and unusual transactions work without any model.
+Leave `Ai:Endpoint` empty for OpenAI itself. The model must support tool calls. Without a model the assistant is switched off; forecast and unusual transactions work without any model.
+
+### Several models
+
+`Ai:Models` lists the models users can choose from in the assistant. The first one is the default and also answers the other AI features (asking the documents, reading invoices, AI workflow steps). `Ai:Model` still works and becomes the first entry.
+
+```json
+"Ai": {
+  "Models": [
+    { "Key": "gpt", "Name": "GPT-5 mini", "Endpoint": "https://NAME.openai.azure.com/openai/v1/", "ApiKey": "...", "Model": "gpt-5-mini" },
+    { "Key": "claude", "Name": "Claude Sonnet 5.5", "Provider": "Anthropic", "ApiKey": "...", "Model": "claude-sonnet-5-5",
+      "Headers": { "anthropic-workspace-id": "..." } },
+    { "Key": "local", "Name": "Qwen3 (local)", "Endpoint": "http://localhost:11434/v1/", "Model": "qwen3", "Vision": false }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `Key` | Kept in each chat; defaults to `Model` |
+| `Name` | Shown in the model picker; defaults to `Model` |
+| `Provider` | `OpenAI` (default) for any OpenAI-compatible endpoint: OpenAI, Azure OpenAI (`/openai/v1/`), Ollama, DeepSeek, Gemini, OpenRouter, Hugging Face. `Anthropic` for Claude |
+| `Endpoint`, `ApiKey`, `Model` | As above; an entry needs a key or an endpoint |
+| `Vision` | `true` (default) when the model reads pictures. Pictures are refused for the others |
+| `MaxOutputTokens` | Upper limit of an answer; Anthropic uses 8192 when empty |
+| `Headers` | Extra request headers, such as `anthropic-workspace-id` |
+
+As environment variables: `Ai__Models__0__Model=gpt-5-mini`, `Ai__Models__1__Provider=Anthropic` and so on.
+
+### Files in the chat
+
+Users can attach up to 10 files of 20 MB each to a question: pictures (PNG, JPEG, GIF, WebP) and documents (PDF, Word, Excel, PowerPoint, text, Markdown, CSV, JSON, XML, HTML, RTF, EPUB, YAML). Documents are turned into Markdown with [MarkItDotNet](https://github.com/elbruno/ElBruno.MarkItDotNet) once, when they arrive, and kept with the chat. A short document goes to the model whole. Of a longer one only the pieces that best match the question go (BM25 over pieces of about 1,200 characters, 16,000 characters in all, with the opening of each file), so a long contract costs a few thousand tokens per question instead of all of it. The latest four pictures of a chat go along with each question, so follow-up questions about them work. Files are stored like attachments, checked by the antivirus when one is configured, and removed when the chat is cleared or deleted.
 
 Questions and the figures needed to answer them go to the service you configure. E-mail addresses, mobile numbers, NIK and NPWP are masked first. Names of customers and employees are not. Use a local model if these may not leave your network.
 

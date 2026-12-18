@@ -194,6 +194,13 @@ Scan a barcode or type a name, set the quantity, take the payment. One step crea
 
 Available when the administrator has configured a model. Ask in your own words. The assistant reads through the same permissions as you, names its sources, and never changes data by itself: it can propose a draft, which is saved only when you confirm.
 
+- **Chats** are kept on the left, newest first, and only you see them. **New chat** starts another one; the bin icon deletes one; **Clear** removes the messages and files of the open chat but keeps it.
+- **Model**: when several models are configured, pick one per chat. A model marked *text only* cannot read pictures.
+- **Files**: the paper clip attaches pictures and documents (PDF, Word, Excel, PowerPoint, CSV and more), up to 10 at a time. Ask about a receipt photo, a contract or a price list; later questions in the same chat can still use them.
+- **Examples** on an empty chat show what to ask; a click puts the question in the box.
+- Answers show tables, code, pictures, video and audio players and links. **Copy** copies an answer as text, and each code block has its own copy button.
+- **Enter** sends; **Shift+Enter** starts a new line.
+
 ## Shortcuts
 
 | Key | Action |

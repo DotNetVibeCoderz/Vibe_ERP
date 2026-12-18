@@ -1,6 +1,6 @@
 """Takes the screenshots of docs/images from a running demo host, in English and Indonesian.
 
-Usage: python tools/screenshots.py [base-url] [--out docs/images]   (needs: pip install playwright; python -m playwright install chromium)
+Usage: python tools/screenshots.py [base-url] [--only assistant,list] [--out docs/images]   (needs: pip install playwright; python -m playwright install chromium)
 
 Start a fresh demo first (Demo:Enabled, sample data). The assistant picture is taken only when the host has an AI model set up
 (Ai:Model and Ai:ApiKey or Ai:Endpoint); otherwise the old picture stays. The approvals picture is taken as the demo finance manager, who has a purchase order waiting.
@@ -10,16 +10,22 @@ from playwright.sync_api import sync_playwright
 
 ap = argparse.ArgumentParser()
 ap.add_argument("base", nargs="?", default="http://localhost:5080")
+ap.add_argument("--only", default="", help="comma-separated picture names to take, such as assistant,list (default: all)")
 ap.add_argument("--out", default=str(pathlib.Path(__file__).resolve().parent.parent / "docs" / "images"))
 args = ap.parse_args()
 BASE, OUT = args.base.rstrip("/"), pathlib.Path(args.out)
+ONLY = [n.strip() for n in args.only.split(",") if n.strip()]
+
+
+def wanted(name):
+    return not ONLY or any(name.startswith(n) for n in ONLY)
 OUT.mkdir(parents=True, exist_ok=True)
 PASSWORD = "Demo12345!"
 WORDS = {
     "en": {"filters": "Column filters", "group": "Group by", "category": "Category", "dark": "Dark mode", "add": "Add",
-           "question": "What were posted sales this year, and who are the top three customers?"},
+           "question": "Who were the top three customers this year? Show a table with their net sales and share of total sales."},
     "id": {"filters": "Filter kolom", "group": "Kelompokkan menurut", "category": "Kategori", "dark": "Mode gelap", "add": "Tambah",
-           "question": "Berapa penjualan terposting tahun ini, dan siapa tiga pelanggan teratas?"},
+           "question": "Siapa tiga pelanggan teratas tahun ini? Tampilkan tabel berisi penjualan bersih dan porsinya dari total penjualan."},
 }
 problems = []
 
@@ -43,6 +49,7 @@ def theme(page, dark, label):
 
 
 def save(page, name, wait=1200):
+    if not wanted(name): return
     page.wait_for_timeout(wait)
     page.screenshot(path=str(OUT / f"{name}.png"))
     print("  ", name)
@@ -99,11 +106,12 @@ with sync_playwright() as pw:
         items_list(page, w); save(page, f"list-{culture}")
         open_page(page, "/warehouse-3d"); save(page, f"warehouse-{culture}", 3000)
         page.goto(BASE + "/assistant"); page.wait_for_selector("h1"); page.wait_for_timeout(800)
-        box = page.locator(".chat-input input")
-        if box.count() and box.is_enabled():
-            box.fill(w["question"]); page.click(".chat-input button")
-            page.wait_for_function("document.querySelectorAll('.turn').length > 1 && !document.querySelector('.turn .mud-progress-circular')", timeout=180000)
-            save(page, f"assistant-{culture}", 600)
+        box = page.locator(".chat-input textarea")
+        if not wanted("assistant"): pass
+        elif box.count() and box.is_enabled():
+            box.fill(w["question"]); box.press("Enter")
+            page.wait_for_selector("article.turn:not(.mine) .md", timeout=180000)
+            save(page, f"assistant-{culture}", 800)
         else:
             print("   no AI model: assistant-%s.png kept" % culture)
         page.context.close()

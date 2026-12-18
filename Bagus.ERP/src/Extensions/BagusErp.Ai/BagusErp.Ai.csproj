@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><Description>Assistant, demand forecast and anomaly detection for Bagus ERP. Works with OpenAI-compatible models and obeys user permissions.</Description></PropertyGroup>
+  <PropertyGroup><Description>Assistant, demand forecast and anomaly detection for Bagus ERP. Works with OpenAI-compatible and Anthropic models and obeys user permissions.</Description></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Kernel/BagusErp.Kernel/BagusErp.Kernel.csproj" />
     <ProjectReference Include="../../Modules/Finance/BagusErp.Finance.Contracts/BagusErp.Finance.Contracts.csproj" />
@@ -8,5 +8,11 @@
     <PackageReference Include="Microsoft.Extensions.AI" />
     <PackageReference Include="PdfPig" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="ElBruno.MarkItDotNet" />
+    <PackageReference Include="ElBruno.MarkItDotNet.Excel" />
+    <PackageReference Include="ElBruno.MarkItDotNet.PowerPoint" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="HtmlSanitizer" />
   </ItemGroup>
 </Project>

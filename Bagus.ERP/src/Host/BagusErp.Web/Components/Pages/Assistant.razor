@@ -1,33 +1,272 @@
 @page "/assistant"
+@page "/assistant/{Id:guid}"
 @using BagusErp.Ai
+@using Microsoft.AspNetCore.Components.Forms
 @inherits ErpPage
+@inject IJSRuntime Js
 <PageTitle>@T("Assistant") · Bagus ERP</PageTitle>
-<div class="head"><h1>@T("Assistant")</h1></div>
+<div class="head"><h1>@T("Assistant")</h1><span class="grow"></span>
+    <button type="button" class="ghost-btn chat-list-toggle" @onclick="() => _list = !_list" aria-expanded="@(_list ? "true" : "false")"><MudIcon Icon="@Icons.Material.Outlined.Forum" Size="Size.Small" /> @T("Chats")</button>
+</div>
 @if (_ready && !_available) { <p class="form-error">@T("No model is configured. Set Ai:Model and Ai:ApiKey, or Ai:Endpoint for a local model.")</p> }
-<section class="card chat">
-    <div class="chat-log">
-        @if (_turns.Count == 0) { <div class="pad"><p>@T("Ask about your data. The assistant sees only what your role may see, and changes nothing without your confirmation.")</p><div class="chips">@foreach (var q in new[] { "How are sales this month compared with last month?", "Which items should be reordered?", "Which customers are overdue?" }) { <button @onclick="() => AskAsync(T(q))">@T(q)</button> }</div></div> }
-        @foreach (var t in _turns)
-        {
-            <div class="turn @(t.Mine ? "mine" : "")"><p>@t.Text</p>@if (t.Tools.Length > 0) { <small class="quiet">@T("Sources: {0}", string.Join(", ", t.Tools))</small> }
-            @if (t.Proposal is { } p) { <div class="proposal"><b>@T("Create a draft?")</b><p>@p.Summary</p>@if (t.Link is null) { <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => ConfirmAsync(t)">@T("Create draft")</MudButton> } else { <a href="@t.Link">@T("Open the draft")</a> }</div> }</div>
-        }
-        @if (_busy) { <div class="turn"><MudProgressCircular Indeterminate Size="Size.Small" /> @T("Reading the data…")</div> }
-    </div>
-    <form class="chat-input" @onsubmit="() => AskAsync(_text)"><input @bind="_text" @bind:event="oninput" placeholder="@T("Write a question")" aria-label="@T("Write a question")" disabled="@(_busy || !_available)" /><MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy || !_available || string.IsNullOrWhiteSpace(_text)">@T("Ask")</MudButton></form>
-</section>
+<div class="assistant @(_list ? "list-open" : "")">
+    <aside class="card chat-sessions" aria-label="@T("Chats")">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add" FullWidth OnClick="NewAsync" Disabled="!_available">@T("New chat")</MudButton>
+        <nav>
+            @foreach (var s in _sessions)
+            {
+                <div class="session @(s.Id == _session?.Id ? "on" : "")">
+                    <a href="/assistant/@s.Id" @onclick="() => _list = false"><span>@(s.Title.Length > 0 ? s.Title : T("New chat"))</span><small>@Ui.Time(s.UpdatedAt)</small></a>
+                    @if (_confirmDelete == s.Id) { <button type="button" class="danger" @onclick="() => DeleteAsync(s.Id)">@T("Delete?")</button> }
+                    else { <button type="button" class="icon" title="@T("Delete chat")" aria-label="@T("Delete chat")" @onclick="() => _confirmDelete = s.Id"><MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" /></button> }
+                </div>
+            }
+            @if (_ready && _sessions.Count == 0) { <p class="quiet pad-s">@T("Your chats appear here.")</p> }
+        </nav>
+    </aside>
+    <section class="card chat">
+        <header class="chat-head">
+            <b class="grow">@(_session is { Title.Length: > 0 } cur ? cur.Title : T("New chat"))</b>
+            @if (_models.Count > 0)
+            {
+                <label class="model-pick"><span>@T("Model")</span>
+                    <select value="@_model" @onchange="ModelAsync" aria-label="@T("Model")">
+                        @foreach (var m in _models) { <option value="@m.Key">@m.Name@(m.Vision ? "" : " · " + T("text only"))</option> }
+                    </select>
+                </label>
+            }
+            <button type="button" class="ghost-btn" @onclick="ClearAsync" disabled="@(_messages.Count == 0 || _busy)" title="@T("Remove the messages and files of this chat")"><MudIcon Icon="@Icons.Material.Outlined.CleaningServices" Size="Size.Small" /> @T("Clear")</button>
+        </header>
+        <div class="chat-log" @ref="_log">
+            @if (_messages.Count == 0 && !_busy)
+            {
+                <div class="chat-start">
+                    <p>@T("Ask about your data. The assistant sees only what your role may see, and changes nothing without your confirmation.")</p>
+                    <p class="quiet">@T("Attach pictures and documents (PDF, Word, Excel, PowerPoint, CSV and more) to ask about them.")</p>
+                    <div class="examples">
+                        @foreach (var (group, icon, prompts) in Examples)
+                        {
+                            <div class="example-group"><h3><MudIcon Icon="@icon" Size="Size.Small" /> @T(group)</h3>
+                                @foreach (var q in prompts) { <button type="button" @onclick="() => UseExample(q)">@T(q)</button> }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            @foreach (var m in _messages)
+            {
+                <article class="turn @(m.FromUser ? "mine" : "")">
+                    @if (m.Files.Count > 0)
+                    {
+                        <div class="turn-files">
+                            @foreach (var f in m.Files)
+                            {
+                                if (f.Kind == "image" && f.Id != Guid.Empty) { <a href="/api/v1/ai/files/@f.Id" target="_blank" class="thumb"><img src="/api/v1/ai/files/@f.Id" alt="@f.Name" loading="lazy" /></a> }
+                                else { <a href="/api/v1/ai/files/@f.Id" class="file-chip" title="@T("About {0} tokens of text", Tokens(f.Chars))"><MudIcon Icon="@Icons.Material.Outlined.Description" Size="Size.Small" />@f.Name</a> }
+                            }
+                        </div>
+                    }
+                    @if (m.FromUser) { <p>@m.Text</p> }
+                    else
+                    {
+                        <div class="md">@((MarkupString)Html(m))</div>
+                        <footer class="turn-foot">
+                            <button type="button" class="ghost-btn" @onclick="() => CopyAsync(m)"><MudIcon Icon="@(_copied == m.Id ? Icons.Material.Outlined.Check : Icons.Material.Outlined.ContentCopy)" Size="Size.Small" /> @(_copied == m.Id ? T("Copied") : T("Copy"))</button>
+                            @if (m.Model.Length > 0) { <small class="quiet">@m.Model</small> }
+                            @if (m.Tools.Length > 0) { <small class="quiet">@T("Sources: {0}", string.Join(", ", m.Tools))</small> }
+                        </footer>
+                        @if (m.Proposal is { } p)
+                        {
+                            <div class="proposal"><b>@T("Create a draft?")</b><p>@p.Summary</p>
+                                @if (m.Link is null) { <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => ConfirmAsync(m)">@T("Create draft")</MudButton> }
+                                else { <a href="@m.Link">@T("Open the draft")</a> }
+                            </div>
+                        }
+                    }
+                </article>
+            }
+            @if (_busy) { <div class="turn"><MudProgressCircular Indeterminate Size="Size.Small" /> @(_pending.Count > 0 ? T("Reading the files and the data…") : T("Reading the data…"))</div> }
+        </div>
+        <form class="chat-input" @onsubmit="SendAsync">
+            @if (_pending.Count > 0)
+            {
+                <div class="pending">
+                    @foreach (var f in _pending)
+                    {
+                        <span class="file-chip">@if (f.Preview is { } src) { <img src="@src" alt="" /> } else { <MudIcon Icon="@Icons.Material.Outlined.Description" Size="Size.Small" /> }@f.Upload.Name
+                            <button type="button" title="@T("Remove")" aria-label="@T("Remove {0}", f.Upload.Name)" @onclick="() => _pending.Remove(f)">×</button></span>
+                    }
+                </div>
+            }
+            <div class="chat-row">
+                <label class="attach" title="@T("Attach files")"><InputFile OnChange="AttachAsync" multiple accept="@ChatFileReader.Accept" disabled="@(_busy || !_available)" aria-label="@T("Attach files")" /><MudIcon Icon="@Icons.Material.Outlined.AttachFile" /></label>
+                <textarea @ref="_input" @bind="_text" @bind:event="oninput" rows="1" placeholder="@T("Write a question")" aria-label="@T("Write a question")" disabled="@(_busy || !_available)"></textarea>
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || !_available || (string.IsNullOrWhiteSpace(_text) && _pending.Count == 0))">@T("Ask")</MudButton>
+            </div>
+            <small class="quiet hint">@T("Enter sends, Shift+Enter starts a new line.")</small>
+        </form>
+    </section>
+</div>
 @code {
-    private sealed class Turn { public bool Mine; public string Text = ""; public string[] Tools = []; public Proposal? Proposal; public string? Link; }
-    private readonly List<Turn> _turns = []; private string _text = ""; private bool _busy, _available, _ready;
-    protected override async Task OnInitializedAsync() { await Ui.Try(sp => { _available = sp.GetRequiredService<AssistantService>().Available; return Task.CompletedTask; }); _ready = true; }
-    private async Task AskAsync(string q)
+    [Parameter] public Guid? Id { get; set; }
+    private sealed record Pending(ChatUpload Upload, string? Preview);
+    private static readonly (string Group, string Icon, string[] Prompts)[] Examples =
+    [
+        ("Sales", Icons.Material.Outlined.TrendingUp, ["How are sales this month compared with last month?", "Who are the five biggest customers this year? Show a table."]),
+        ("Finance", Icons.Material.Outlined.AccountBalance, ["What are the net profit and the cash balance this month?", "Which customers are overdue?"]),
+        ("Inventory", Icons.Material.Outlined.Inventory2, ["Which items should be reordered?", "How much stock of Lampu Meja LED is there per warehouse?"]),
+        ("Drafts", Icons.Material.Outlined.EditNote, ["Make a draft quotation for PT Nusantara Properti: 2 Meja Rapat 8 Orang."]),
+        ("Files", Icons.Material.Outlined.AttachFile, ["Summarise the attached document in five points.", "Read the attached picture and list the items and prices in a table."])
+    ];
+    private List<ChatSessionInfo> _sessions = [];
+    private List<ChatMessageInfo> _messages = [];
+    private readonly List<Pending> _pending = [];
+    private readonly Dictionary<Guid, string> _html = [];
+    private IReadOnlyList<AiModelInfo> _models = [];
+    private ChatSessionInfo? _session;
+    private string _text = "", _model = "";
+    private bool _busy, _available, _ready, _list, _scroll;
+    private Guid? _confirmDelete, _copied, _loaded;
+    private ElementReference _log, _input;
+
+    protected override async Task OnInitializedAsync()
     {
-        if (_busy || !_available || string.IsNullOrWhiteSpace(q)) return;
-        _turns.Add(new() { Mine = true, Text = q });
-        (_text, _busy) = ("", true);
-        StateHasChanged();
-        await Ui.Try(async sp => { var r = await sp.GetRequiredService<AssistantService>().AskAsync([.. _turns.Select(t => new ChatTurn(t.Mine, t.Text))]); _turns.Add(new() { Text = r.Text, Tools = r.ToolsUsed, Proposal = r.Proposal }); });
-        _busy = false;
+        await Ui.Try(async sp =>
+        {
+            var a = sp.GetRequiredService<AssistantService>();
+            (_available, _models) = (a.Available, a.Models);
+            _sessions = await sp.GetRequiredService<ChatService>().ListAsync();
+        });
+        _ready = true;
     }
-    private Task ConfirmAsync(Turn t) => Ui.Try(async sp => { var d = await sp.GetRequiredService<AssistantService>().ConfirmAsync(t.Proposal!); t.Link = $"/d/{t.Proposal!.Type}/{J.Id(d!["id"])}"; }, "Draft created");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id == _loaded && _loaded is not null) return;
+        _loaded = Id;
+        (_messages, _session, _confirmDelete) = ([], null, null);
+        _html.Clear();
+        if (Id is { } id)
+        {
+            if (await Get(sp => sp.GetRequiredService<ChatService>().GetAsync(id)) is { } d) Show(d);
+            else Nav.NavigateTo("/assistant");
+        }
+        _model = _session?.ModelKey is { } k && _models.Any(m => m.Key == k) ? k : _models.FirstOrDefault()?.Key ?? "";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (first) await Js.InvokeVoidAsync("bagus.chatInit", _log, _input, T("Copied"));
+        if (_scroll) { _scroll = false; await Js.InvokeVoidAsync("bagus.chatScroll", _log, _input); }
+    }
+
+    private void Show(ChatSessionDetail d)
+    {
+        (_session, _messages, _scroll) = (d.Session, [.. d.Messages], true);
+        var i = _sessions.FindIndex(s => s.Id == d.Session.Id);
+        if (i >= 0) _sessions.RemoveAt(i);
+        _sessions.Insert(0, d.Session);
+    }
+
+    private async Task<T?> Get<T>(Func<IServiceProvider, Task<T>> work) where T : class
+    {
+        T? result = null;
+        await Ui.Try(async sp => result = await work(sp));
+        return result;
+    }
+
+    private string Html(ChatMessageInfo m) => _html.TryGetValue(m.Id, out var h) ? h : _html[m.Id] = ChatMarkdown.ToHtml(m.Text, T("Copy"));
+    private static string Tokens(int chars) => chars < 4000 ? $"{chars / 4:N0}" : $"{chars / 4000.0:0.#}k";
+
+    private async Task NewAsync()
+    {
+        if (await Get(sp => sp.GetRequiredService<ChatService>().CreateAsync(_model)) is { } s)
+        {
+            _sessions.Insert(0, s);
+            _list = false;
+            Nav.NavigateTo($"/assistant/{s.Id}");
+        }
+    }
+
+    private void UseExample(string q) { _text = T(q); _ = Js.InvokeVoidAsync("bagus.focus", _input); }
+
+    private async Task AttachAsync(InputFileChangeEventArgs e)
+    {
+        foreach (var f in e.GetMultipleFiles(ChatFileReader.MaxFiles))
+        {
+            if (_pending.Count >= ChatFileReader.MaxFiles) { Ui.Notify(T("Send at most {0} files at a time.", ChatFileReader.MaxFiles), Severity.Warning); break; }
+            if (ChatFileReader.KindOf(f.Name).Length == 0) { Ui.Notify(T("Files of type '{0}' are not allowed.", Path.GetExtension(f.Name)), Severity.Warning); continue; }
+            if (f.Size > ChatFileReader.MaxSize) { Ui.Notify(T("{0} must be between 1 byte and 20 MB.", f.Name), Severity.Warning); continue; }
+            using var copy = new MemoryStream();
+            await f.OpenReadStream(ChatFileReader.MaxSize).CopyToAsync(copy);
+            var data = copy.ToArray();
+            var picture = ChatFileReader.KindOf(f.Name) == "image";
+            _pending.Add(new(new ChatUpload(f.Name, f.ContentType, data), picture && data.Length < 3_000_000 ? $"data:{ChatFileReader.PictureType(f.Name)};base64,{Convert.ToBase64String(data)}" : null));
+        }
+    }
+
+    private async Task SendAsync()
+    {
+        if (_busy || !_available || (string.IsNullOrWhiteSpace(_text) && _pending.Count == 0)) return;
+        var (question, files) = (_text, _pending.Select(p => p.Upload).ToList());
+        _busy = true;
+        // Shown at once; replaced by the saved thread when the answer comes.
+        _messages.Add(new(Guid.NewGuid(), true, question.Trim(), [], "", null, null, DateTime.UtcNow, [.. files.Select(f => new ChatFileInfo(Guid.Empty, f.Name, f.ContentType, f.Data.Length, ChatFileReader.KindOf(f.Name), 0))]));
+        _scroll = true;
+        StateHasChanged();
+        var ok = await Ui.Try(async sp =>
+        {
+            var chats = sp.GetRequiredService<ChatService>();
+            var id = _session?.Id ?? (await chats.CreateAsync(_model)).Id;
+            var d = await chats.AskAsync(id, question, files, _model);
+            Show(d);
+            if (Id != id) { _loaded = id; Nav.NavigateTo($"/assistant/{id}", replace: Id is not null); }
+        });
+        if (ok) { _text = ""; _pending.Clear(); }
+        else _messages.RemoveAt(_messages.Count - 1);
+        _busy = false;
+        _scroll = true;
+    }
+
+    private async Task ModelAsync(ChangeEventArgs e)
+    {
+        _model = e.Value?.ToString() ?? "";
+        if (_session is { } s && await Get(sp => sp.GetRequiredService<ChatService>().SetModelAsync(s.Id, _model)) is { } updated) _session = updated;
+    }
+
+    private async Task ClearAsync()
+    {
+        if (_session is not { } s) return;
+        if (await Ui.Try(sp => sp.GetRequiredService<ChatService>().ClearAsync(s.Id), "The chat was cleared"))
+        {
+            (_messages, _session) = ([], s with { Title = "" });
+            _html.Clear();
+            var i = _sessions.FindIndex(x => x.Id == s.Id);
+            if (i >= 0) _sessions[i] = _session;
+        }
+    }
+
+    private async Task DeleteAsync(Guid id)
+    {
+        if (!await Ui.Try(sp => sp.GetRequiredService<ChatService>().DeleteAsync(id), "The chat was deleted")) return;
+        _sessions.RemoveAll(s => s.Id == id);
+        _confirmDelete = null;
+        if (_session?.Id == id) Nav.NavigateTo("/assistant");
+    }
+
+    private async Task CopyAsync(ChatMessageInfo m)
+    {
+        await Js.InvokeVoidAsync("bagus.copy", m.Text);
+        _copied = m.Id;
+        StateHasChanged();
+        await Task.Delay(1500);
+        if (_copied == m.Id) { _copied = null; StateHasChanged(); }
+    }
+
+    private Task ConfirmAsync(ChatMessageInfo m) => Ui.Try(async sp =>
+    {
+        var link = await sp.GetRequiredService<ChatService>().ConfirmAsync(m.Id);
+        var i = _messages.IndexOf(m);
+        if (i >= 0) _messages[i] = m with { Link = link };
+    }, "Draft created");
 }
