@@ -4,7 +4,8 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json` and envi
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `Database:Provider` | `PostgreSql` | `PostgreSql`, `SqlServer` or `Sqlite` |
+| `Database:Provider` | `PostgreSql` | `PostgreSql`, `SqlServer`, `MySql` (also for MariaDB) or `Sqlite` |
+| `Database:ServerVersion` | | MySQL or MariaDB only, such as `8.4.0-mysql` or `11.4.0-mariadb`. Empty asks the server at start |
 | `ConnectionStrings:Default` | | Required, except for SQLite |
 | `Database:AutoMigrate` | `true` | Create and upgrade tables at start |
 | `Setup:CompanyName`, `Setup:AdminPassword` | | Used once, when the database is empty |
@@ -30,7 +31,7 @@ Settings come from `appsettings.json`, `appsettings.{Environment}.json` and envi
 
 ## Databases
 
-PostgreSQL is the recommended choice. SQL Server is supported and tested with the same test suite. SQLite is for demos and development: it allows one writer at a time, and the host refuses to start with it in production unless demo mode is on.
+PostgreSQL is the recommended choice. SQL Server, MySQL 8.0+ and MariaDB 10.11+ are supported and tested with the same test suite. SQLite is for demos and development: it allows one writer at a time, and the host refuses to start with it in production unless demo mode is on.
 
 Each provider has its own migrations. They run at start; EF Core takes a lock, so several nodes can start together. To run them yourself, set `Database:AutoMigrate` to `false` and create a script:
 
@@ -38,6 +39,18 @@ Each provider has its own migrations. They run at start; EF Core takes a lock, s
 dotnet tool restore
 dotnet ef migrations script --idempotent --project src/Providers/BagusErp.Data.PostgreSql -o upgrade.sql
 ```
+
+### MySQL and MariaDB
+
+Both use `Database:Provider=MySql` and the same migrations, through the MIT-licensed EF Core 10 provider [Microting.EntityFrameworkCore.MySql](https://github.com/microting/Pomelo.EntityFrameworkCore.MySql) (the continuation of Pomelo). Use InnoDB, which is the default. Tables are created in `utf8mb4`.
+
+```bash
+export Database__Provider=MySql
+export ConnectionStrings__Default="Server=db;Database=bagus;User ID=bagus;Password=..."
+export Database__ServerVersion=11.4.0-mariadb   # optional; saves one round trip at start
+```
+
+The user needs rights to create and change tables in that database. Bagus ERP starts every transaction in `READ COMMITTED`, as on PostgreSQL and SQL Server, and locks stock rows with `SELECT ... FOR UPDATE`, so two postings cannot both take the last stock. Back up with `mysqldump --single-transaction` or `mariadb-dump --single-transaction`.
 
 Times are stored in UTC and shown in the time zone of the company, `Asia/Jakarta` unless you change it under **Administration > Companies**. "Today" on a new document and in a report is the date in that zone.
 

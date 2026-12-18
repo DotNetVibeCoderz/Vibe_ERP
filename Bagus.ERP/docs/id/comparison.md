@@ -102,7 +102,8 @@ Ditulis 2026-12-17 untuk menentukan apa yang dibangun berikutnya. Yang dibanding
 | Passkey | ✅ | ? | ✅ | |
 | Bahasa kanan-ke-kiri | ✅ | ✅ | 🔶 | Tata letak siap; belum ada terjemahan kanan-ke-kiri |
 | Aplikasi desktop | ⬜ | ⬜ | 🔶 | Gudang dalam 3D; pekerjaan lain tetap di browser |
-| MySQL, Oracle | ⬜ | 🔶 | ⬜ | Tidak direncanakan: penyedia EF Core 10-nya tidak berlisensi permisif |
+| MySQL, MariaDB | ⬜ | ✅ | ✅ | Migrasi yang sama untuk keduanya, diuji di CI pada MySQL 8.4 dan MariaDB 11.4 |
+| Oracle | ⬜ | ⬜ | ⬜ | Tidak direncanakan: penyedia EF Core 10-nya tidak berlisensi permisif |
 | Paket negara | ✅ | ✅ | 🔶 | Hanya Indonesia |
 ## Sumber dan batasan
 

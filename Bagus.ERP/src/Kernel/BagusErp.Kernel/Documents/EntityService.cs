@@ -249,7 +249,8 @@ public sealed class EntityService(ErpDbContext db, ErpContext ctx, TypeRegistry 
     }
 
     private static bool IsUniqueViolation(Exception e) =>
-        e.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase);
+        e.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) || e.Message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase)
+        || e.Message.Contains("Duplicate entry", StringComparison.OrdinalIgnoreCase); // MySQL and MariaDB
 
     internal static void CheckVersion(AuditableEntity entity, int? version)
     {

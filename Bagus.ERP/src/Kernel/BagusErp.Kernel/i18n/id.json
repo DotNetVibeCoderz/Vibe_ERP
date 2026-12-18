@@ -1404,7 +1404,6 @@
   "Runs the published version for real, with your rights.": "Menjalankan versi terbit sungguhan, dengan hak Anda.",
   "Runs the published version for real. Without a record it runs for each record that matches the filter.": "Menjalankan versi terbit sungguhan. Tanpa memilih data, alur kerja berjalan untuk setiap data yang cocok dengan filter.",
   "Runs the saved workflow and rolls everything back. Functions that change data are not called.": "Menjalankan alur kerja yang tersimpan lalu membatalkan semuanya. Fungsi yang mengubah data tidak dipanggil.",
-  "SQLite is for development and demos only. Set Database:Provider to PostgreSql or SqlServer in production.": "SQLite hanya untuk pengembangan dan demo. Di produksi, isi Database:Provider dengan PostgreSql atau SqlServer.",
   "Salary cannot be negative.": "Gaji tidak boleh negatif.",
   "Sales": "Penjualan",
   "Sales Manager": "Manajer Penjualan",
@@ -1866,7 +1865,6 @@
   "Units": "Satuan",
   "Units of items": "Satuan barang",
   "Units per": "Isi per satuan",
-  "Unknown Database:Provider '{0}'. Use PostgreSql, SqlServer or Sqlite.": "Database:Provider '{0}' tidak dikenal. Gunakan PostgreSql, SqlServer, atau Sqlite.",
   "Unknown Storage:Provider '{0}'. Use File, S3 or Azure.": "Storage:Provider '{0}' tidak dikenal. Gunakan File, S3, atau Azure.",
   "Unknown action '{0}'.": "Aksi '{0}' tidak dikenal.",
   "Unknown barcode": "Barcode tidak dikenal",
@@ -2217,5 +2215,7 @@
   "How much stock of Lampu Meja LED is there per warehouse?": "Berapa stok Lampu Meja LED per gudang?",
   "Make a draft quotation for PT Nusantara Properti: 2 Meja Rapat 8 Orang.": "Buatkan draf penawaran untuk PT Nusantara Properti: 2 Meja Rapat 8 Orang.",
   "Summarise the attached document in five points.": "Ringkas dokumen terlampir dalam lima poin.",
-  "Read the attached picture and list the items and prices in a table.": "Baca gambar terlampir dan susun barang serta harganya dalam tabel."
+  "Read the attached picture and list the items and prices in a table.": "Baca gambar terlampir dan susun barang serta harganya dalam tabel.",
+  "SQLite is for development and demos only. Set Database:Provider to PostgreSql, SqlServer or MySql in production.": "SQLite hanya untuk pengembangan dan demo. Di produksi, isi Database:Provider dengan PostgreSql, SqlServer, atau MySql.",
+  "Unknown Database:Provider '{0}'. Use PostgreSql, SqlServer, MySql, MariaDb or Sqlite.": "Database:Provider '{0}' tidak dikenal. Gunakan PostgreSql, SqlServer, MySql, MariaDb, atau Sqlite."
 }

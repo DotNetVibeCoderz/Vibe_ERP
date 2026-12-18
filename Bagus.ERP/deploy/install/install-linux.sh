@@ -18,7 +18,7 @@ Usage: sudo bash install-linux.sh [options]
   --demo                 SQLite with sample data, to try it out
   --with-postgres        install PostgreSQL on this server and use it
   --database P --connection C
-                         use an existing database: P is PostgreSql or SqlServer, C its connection string
+                         use an existing database: P is PostgreSql, SqlServer or MySql (also for MariaDB), C its connection string
   --domain NAME          public name; Caddy is installed and serves HTTPS with Let's Encrypt
   --port N               port of the app on this server (default 5080)
   --company NAME         name of the first company
@@ -78,7 +78,7 @@ fi
 
 FIRST=true; [ -f "$ENV_FILE" ] && FIRST=false
 if $FIRST && ! $DEMO && ! $WITH_POSTGRES && [ -z "$CONNECTION" ]; then
-  die "Choose a database: --demo, --with-postgres, or --database PostgreSql|SqlServer --connection '...'"
+  die "Choose a database: --demo, --with-postgres, or --database PostgreSql|SqlServer|MySql --connection '...'"
 fi
 
 for tool in curl unzip; do command -v "$tool" >/dev/null || install_packages "$tool"; done

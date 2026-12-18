@@ -24,6 +24,7 @@ public static class Migration
         var work = o.WorkFolder ?? Directory.CreateTempSubdirectory("bagus-move-").FullName;
         if (from.Kind == InstallKind.Docker) throw new ToolboxException("Moving a Docker installation: run the Docker install script on the new server, then use Copy data.");
         if (from.Provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase) && o.Database != TargetDatabase.Existing) throw new ToolboxException("For SQL Server, give the connection of the database on the new side.");
+        if ((from.Provider.Equals("MySql", StringComparison.OrdinalIgnoreCase) || from.Provider.Equals("MariaDb", StringComparison.OrdinalIgnoreCase)) && o.Database != TargetDatabase.Existing) throw new ToolboxException("For MySQL or MariaDB, give the connection of the database on the new side.");
         if (o.Database == TargetDatabase.NewPostgreSql && target.Os == OsKind.Windows) throw new ToolboxException("PostgreSQL is installed by the toolbox on Linux and macOS only; on Windows give an existing database.");
 
         progress?.Report("Making a backup of the old server");

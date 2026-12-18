@@ -19,7 +19,7 @@ cd extensions/vscode && npm ci && npm test                         # real VS Cod
 dotnet pack Bagus.ERP.slnx -c Release -o artifacts
 ```
 
-- Other databases: set `BAGUS_TEST_DB` (`PostgreSql`, `SqlServer`) and `BAGUS_TEST_CONNECTION` containing `{db}`. Live AI tests need `BAGUS_AI_KEY`, `BAGUS_AI_MODEL` and optionally `BAGUS_AI_ENDPOINT`.
+- Other databases: set `BAGUS_TEST_DB` (`PostgreSql`, `SqlServer`, `MySql` for MySQL or MariaDB; `BAGUS_TEST_SERVER_VERSION` optional) and `BAGUS_TEST_CONNECTION` containing `{db}`. Live AI tests need `BAGUS_AI_KEY`, `BAGUS_AI_MODEL` and optionally `BAGUS_AI_ENDPOINT`.
 - Migrations: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/Providers/BagusErp.Data.<Provider>` for **all three** providers.
 - Demo data lives in `src/Host/BagusErp.Web/App_Data`; delete the folder to seed again. Stop the running host before building, or the DLLs are locked.
 - SDK tests (`sdk/js`, `sdk/python`, `sdk/go`, `sdk/java`) need `BAGUS_URL` pointing to a demo host; see each README.

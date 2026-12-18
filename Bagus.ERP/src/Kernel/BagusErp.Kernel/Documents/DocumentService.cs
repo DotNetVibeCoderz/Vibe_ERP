@@ -161,7 +161,9 @@ public sealed class DocumentService(ErpDbContext db, ErpContext ctx, TypeRegistr
                 RoleId = role.Id, RoleName = role.Name, RequestedBy = ctx.UserName, At = DateTime.UtcNow
             });
             var roleId = role.Id;
-            var approvers = await db.Set<User>().AsNoTracking().Where(u => u.Active && u.RoleIds.Contains(roleId) && u.Id != ctx.UserId).Select(u => u.Id).ToListAsync(ct);
+            // Roles are filtered here: MySQL can evaluate JSON_TABLE over an outer column in a subquery before the row is read.
+            var approvers = (await db.Set<User>().AsNoTracking().Where(u => u.Active && u.Id != ctx.UserId).Select(u => new { u.Id, u.RoleIds }).ToListAsync(ct))
+                .Where(u => u.RoleIds.Contains(roleId)).Select(u => u.Id).ToList();
             foreach (var u in approvers)
                 Notifications.Add(db, u, $"{doc.DocNo} · {amount:N0}", $"/d/{type.Key}/{doc.Id}");
         }

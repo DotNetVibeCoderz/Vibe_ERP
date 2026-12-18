@@ -72,7 +72,8 @@ Add a row to the log at the bottom when work lands, and move items between the t
 From `solution-design.md` or the brief · Dari desain atau brief:
 
 - Attribute-based rules beyond company, branch, field and amount
-- MySQL and Oracle: not planned, see [the decisions](docs/en/architecture.md#decisions)
+- MySQL and MariaDB: done in 1.2.0, through Microting.EntityFrameworkCore.MySql (MIT); tested in CI on MySQL 8.4 and MariaDB 11.4
+- Oracle: not planned, see [the decisions](docs/en/architecture.md#decisions)
 - Offline use beyond the till
 - Accounting dimensions beyond cost centers, bank-specific payment files, restaurant tables, loyalty in the core
 - Average rates and a translation reserve in consolidation; public holidays in the production schedule; PDF files from own print templates (they print through the browser)

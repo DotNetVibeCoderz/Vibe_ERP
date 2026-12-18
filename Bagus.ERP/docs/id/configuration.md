@@ -4,7 +4,8 @@ Pengaturan dibaca berurutan dari `appsettings.json`, `appsettings.{Environment}.
 
 | Pengaturan | Bawaan | Arti |
 | --- | --- | --- |
-| `Database:Provider` | `PostgreSql` | `PostgreSql`, `SqlServer`, atau `Sqlite` |
+| `Database:Provider` | `PostgreSql` | `PostgreSql`, `SqlServer`, `MySql` (juga untuk MariaDB), atau `Sqlite` |
+| `Database:ServerVersion` | | Khusus MySQL atau MariaDB, misalnya `8.4.0-mysql` atau `11.4.0-mariadb`. Kosong berarti server ditanya saat mulai |
 | `ConnectionStrings:Default` | | Wajib, kecuali untuk SQLite |
 | `Database:AutoMigrate` | `true` | Membuat dan memperbarui tabel saat mulai |
 | `Setup:CompanyName`, `Setup:AdminPassword` | | Dipakai sekali, saat basis data masih kosong |
@@ -30,7 +31,7 @@ Pengaturan dibaca berurutan dari `appsettings.json`, `appsettings.{Environment}.
 
 ## Basis data
 
-PostgreSQL adalah pilihan yang disarankan. SQL Server didukung dan diuji dengan rangkaian tes yang sama. SQLite hanya untuk demo dan pengembangan: hanya satu penulis pada satu waktu, dan program menolak berjalan dengannya di mode produksi kecuali mode demo aktif.
+PostgreSQL adalah pilihan yang disarankan. SQL Server, MySQL 8.0+, dan MariaDB 10.11+ didukung dan diuji dengan rangkaian tes yang sama. SQLite hanya untuk demo dan pengembangan: hanya satu penulis pada satu waktu, dan program menolak berjalan dengannya di mode produksi kecuali mode demo aktif.
 
 Setiap penyedia punya migrasi sendiri yang dijalankan saat mulai. EF Core memakai kunci, jadi beberapa node boleh mulai bersamaan. Untuk menjalankannya sendiri, atur `Database:AutoMigrate` ke `false` lalu buat skripnya:
 
@@ -38,6 +39,18 @@ Setiap penyedia punya migrasi sendiri yang dijalankan saat mulai. EF Core memaka
 dotnet tool restore
 dotnet ef migrations script --idempotent --project src/Providers/BagusErp.Data.PostgreSql -o upgrade.sql
 ```
+
+### MySQL dan MariaDB
+
+Keduanya memakai `Database:Provider=MySql` dan migrasi yang sama, melalui penyedia EF Core 10 berlisensi MIT [Microting.EntityFrameworkCore.MySql](https://github.com/microting/Pomelo.EntityFrameworkCore.MySql) (lanjutan Pomelo). Gunakan InnoDB, yang merupakan bawaan. Tabel dibuat dengan `utf8mb4`.
+
+```bash
+export Database__Provider=MySql
+export ConnectionStrings__Default="Server=db;Database=bagus;User ID=bagus;Password=..."
+export Database__ServerVersion=11.4.0-mariadb   # opsional; menghemat satu panggilan saat mulai
+```
+
+Pengguna basis data perlu hak membuat dan mengubah tabel di basis data tersebut. Bagus ERP memulai setiap transaksi dalam `READ COMMITTED`, sama seperti di PostgreSQL dan SQL Server, dan mengunci baris stok dengan `SELECT ... FOR UPDATE`, sehingga dua posting tidak bisa sama-sama mengambil stok terakhir. Cadangkan dengan `mysqldump --single-transaction` atau `mariadb-dump --single-transaction`.
 
 Waktu disimpan dalam UTC dan ditampilkan dalam zona waktu perusahaan, yaitu `Asia/Jakarta` kecuali Anda mengubahnya di **Administrasi > Perusahaan**. "Hari ini" pada dokumen baru dan laporan adalah tanggal di zona tersebut.
 

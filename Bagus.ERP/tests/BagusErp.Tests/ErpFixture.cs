@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using BagusErp.Abstractions;
 using BagusErp.Caching;
 using BagusErp.Composition;
+using BagusErp.Data.MySql;
 using BagusErp.Data.PostgreSql;
 using BagusErp.Data.Sqlite;
 using BagusErp.Data.SqlServer;
@@ -21,7 +22,7 @@ using Microsoft.Extensions.Logging;
 namespace BagusErp.Tests;
 
 /// <summary>
-/// A migrated database with reference data and a few masters. SQLite by default. Set BAGUS_TEST_DB to "PostgreSql" or "SqlServer" and
+/// A migrated database with reference data and a few masters. SQLite by default. Set BAGUS_TEST_DB to "PostgreSql", "SqlServer" or "MySql" (MariaDB too) and
 /// BAGUS_TEST_CONNECTION to a connection string containing {db} to run the same tests elsewhere.
 /// </summary>
 public class ErpFixture : IAsyncLifetime
@@ -43,6 +44,7 @@ public class ErpFixture : IAsyncLifetime
         {
             case "PostgreSql": PostgreSqlSetup.Configure(o, template.Replace("{db}", name)); break;
             case "SqlServer": SqlServerSetup.Configure(o, template.Replace("{db}", name)); break;
+            case "MySql": MySqlSetup.Configure(o, template.Replace("{db}", name), Environment.GetEnvironmentVariable("BAGUS_TEST_SERVER_VERSION")); break;
             default: SqliteSetup.Configure(o, $"Data Source={Path.Combine(Path.GetTempPath(), name)}.db"); break;
         }
     }

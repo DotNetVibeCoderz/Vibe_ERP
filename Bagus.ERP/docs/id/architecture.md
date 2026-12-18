@@ -84,7 +84,7 @@ Inilah alasan bila hasilnya berbeda dari [solution-design.md](https://github.com
 | Tanda tangan menyimpan hash dokumen seperti yang dilihat penanda tangan | Membuktikan apa yang ditandatangani tanpa menyimpan salinan; dokumen yang berubah tidak bisa ditandatangani dengan tautan lama |
 | Portal adalah layanan di lapisan komposisi | Portal membaca beberapa modul untuk satu mitra; modul tidak perlu tahu, dan kuerinya tidak pernah keluar dari mitra itu |
 | Halaman survei dan berhenti berlangganan publik dengan token | Orang luar menjawab tanpa akun; tautan berhenti berlangganan ditandatangani sehingga tak ada yang bisa mengeluarkan orang lain dari daftar |
-| Tanpa penyedia MySQL atau Oracle | Penyedia EF Core 10 yang ada berlisensi GPL-2.0 (MySQL) atau ketentuan Oracle sendiri; Pomelo (MIT) berhenti di EF Core 9. Bagus ERP hanya memakai lisensi permisif |
+| MySQL dan MariaDB lewat penyedia Microting; tanpa Oracle | Microting.EntityFrameworkCore.MySql (MIT), lanjutan Pomelo, mendukung EF Core 10 dan kedua server. Penyedia buatan Oracle berlisensi GPL-2.0 (MySQL) atau ketentuan Oracle sendiri; Bagus ERP hanya memakai lisensi permisif |
 | Titik pesan ulang tetap rumus | Di reorder lab (`tools/BagusErp.ReorderLab`) Q-learning tabular 43-72% lebih mahal daripada titik pesan ulang dengan stok pengaman di keempat pola permintaan, dengan tingkat layanan lebih rendah |
 | Riwayat sensor dirangkum per jam di basis data yang sama | Tabel tetap kecil dan berjalan di semua penyedia; TimescaleDB butuh waktu di primary key tabel bacaan |
 | Tanya dokumen mencari potongan menurut katanya (BM25) | Tidak perlu layanan embedding dan semua basis data bisa; model hanya menjawab dari potongan yang ditemukan, yang boleh dibaca pengguna |

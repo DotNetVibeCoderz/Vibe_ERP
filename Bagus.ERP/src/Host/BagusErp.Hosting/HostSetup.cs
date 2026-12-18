@@ -1,6 +1,7 @@
 using BagusErp.Abstractions;
 using BagusErp.Caching;
 using BagusErp.Composition;
+using BagusErp.Data.MySql;
 using BagusErp.Data.PostgreSql;
 using BagusErp.Data.Sqlite;
 using BagusErp.Data.SqlServer;
@@ -44,7 +45,7 @@ public static class HostSetup
         var connection = config.GetConnectionString("Default");
         if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
         {
-            if (env.IsProduction() && !config.GetValue("Demo:Enabled", false)) throw new InvalidOperationException("SQLite is for development and demos only. Set Database:Provider to PostgreSql or SqlServer in production.");
+            if (env.IsProduction() && !config.GetValue("Demo:Enabled", false)) throw new InvalidOperationException("SQLite is for development and demos only. Set Database:Provider to PostgreSql, SqlServer or MySql in production.");
             var file = connection ?? $"Data Source={Path.Combine(env.ContentRootPath, "App_Data", "bagus.db")}";
             Directory.CreateDirectory(Path.Combine(env.ContentRootPath, "App_Data"));
             return o => SqliteSetup.Configure(o, file);
@@ -54,7 +55,9 @@ public static class HostSetup
         {
             "postgresql" => o => PostgreSqlSetup.Configure(o, connection),
             "sqlserver" => o => SqlServerSetup.Configure(o, connection),
-            _ => throw new InvalidOperationException($"Unknown Database:Provider '{provider}'. Use PostgreSql, SqlServer or Sqlite.")
+            // MariaDB uses the same provider; Database:ServerVersion ("8.4.0-mysql", "11.4.0-mariadb") skips asking the server.
+            "mysql" or "mariadb" => o => MySqlSetup.Configure(o, connection, config["Database:ServerVersion"]),
+            _ => throw new InvalidOperationException($"Unknown Database:Provider '{provider}'. Use PostgreSql, SqlServer, MySql, MariaDb or Sqlite.")
         };
     }
 }

@@ -102,7 +102,8 @@ Written 2026-12-17 to decide what to build next. It compares whether a feature e
 | Passkeys | ✅ | ? | ✅ | |
 | Right-to-left languages | ✅ | ✅ | 🔶 | Layout ready; no right-to-left translation included |
 | Desktop application | ⬜ | ⬜ | 🔶 | The warehouse in 3D; the rest of the work stays in the browser |
-| MySQL, Oracle | ⬜ | 🔶 | ⬜ | Not planned: their EF Core 10 providers are not under a permissive licence |
+| MySQL, MariaDB | ⬜ | ✅ | ✅ | Same migrations for both, tested in CI on MySQL 8.4 and MariaDB 11.4 |
+| Oracle | ⬜ | ⬜ | ⬜ | Not planned: its EF Core 10 provider is not under a permissive licence |
 | Country packs | ✅ | ✅ | 🔶 | Indonesia only |
 ## Sources and limits
 

@@ -98,6 +98,8 @@ Bagus ERP uses these components. Each keeps its own licence.
 | Newtonsoft.Json | 13.0.4 | MIT |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | PostgreSQL |
 | Npgsql | 10.0.4 | PostgreSQL |
+| Microting.EntityFrameworkCore.MySql | 10.0.16 | MIT |
+| MySqlConnector | 2.6.2 | MIT |
 | OpenAI | 2.14.0 | MIT |
 | OpenTelemetry.Api.ProviderBuilderExtensions | 1.22.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.22.0 | Apache-2.0 |

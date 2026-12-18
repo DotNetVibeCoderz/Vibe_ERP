@@ -15,7 +15,7 @@ Dibuat oleh Gravicode Studios dipimpin oleh Kang Fadhil.
 [CmdletBinding()]
 param(
     [switch]$Demo,
-    [ValidateSet("PostgreSql", "SqlServer")][string]$Database,
+    [ValidateSet("PostgreSql", "SqlServer", "MySql")][string]$Database,
     [string]$Connection,
     [int]$Port = 5080,
     [string]$Company = "My Company",
@@ -49,7 +49,7 @@ if ($Uninstall) {
 
 $settingsFile = Join-Path $DataDir "settings.json"
 $first = -not (Test-Path $settingsFile)
-if ($first -and -not $Demo -and -not $Connection) { Fail "Choose a database: -Demo, or -Database PostgreSql|SqlServer -Connection '...'" }
+if ($first -and -not $Demo -and -not $Connection) { Fail "Choose a database: -Demo, or -Database PostgreSql|SqlServer|MySql -Connection '...'" }
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ("bagus-erp-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory $work | Out-Null

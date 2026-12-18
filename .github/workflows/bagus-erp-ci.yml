@@ -22,6 +22,8 @@ jobs:
           - { db: Sqlite, connection: "" }
           - { db: PostgreSql, connection: "Host=localhost;Username=postgres;Password=test_only;Database={db}" }
           - { db: SqlServer, connection: "Server=localhost;User Id=sa;Password=Test_only_1;Database={db};TrustServerCertificate=true" }
+          - { db: MySql, server: "mysql:8.4", connection: "Server=127.0.0.1;User ID=root;Password=test_only;Database={db}" }
+          - { db: MySql, server: "mariadb:11.4", connection: "Server=127.0.0.1;User ID=root;Password=test_only;Database={db}" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -30,6 +32,11 @@ jobs:
         run: docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=test_only postgres:17
       - if: matrix.db == 'SqlServer'
         run: docker run -d -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=Test_only_1 mcr.microsoft.com/mssql/server:2022-latest && sleep 30
+      - if: matrix.db == 'MySql'
+        run: |
+          docker run -d --name db -p 3306:3306 -e MYSQL_ROOT_PASSWORD=test_only -e MARIADB_ROOT_PASSWORD=test_only ${{ matrix.server }}
+          for i in $(seq 1 60); do docker exec db sh -c 'mysqladmin ping -h127.0.0.1 -ptest_only --silent 2>/dev/null || mariadb-admin ping -h127.0.0.1 -ptest_only --silent 2>/dev/null' && break; sleep 2; done
+          sleep 5
       - run: dotnet build tests/BagusErp.Tests
       - run: dotnet run --project tests/BagusErp.Tests --no-build
         env:

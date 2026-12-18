@@ -50,6 +50,7 @@
   </Folder>
   <Folder Name="/src/Providers/">
     <Project Path="src/Providers/BagusErp.Caching/BagusErp.Caching.csproj" />
+    <Project Path="src/Providers/BagusErp.Data.MySql/BagusErp.Data.MySql.csproj" />
     <Project Path="src/Providers/BagusErp.Data.PostgreSql/BagusErp.Data.PostgreSql.csproj" />
     <Project Path="src/Providers/BagusErp.Data.SqlServer/BagusErp.Data.SqlServer.csproj" />
     <Project Path="src/Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />

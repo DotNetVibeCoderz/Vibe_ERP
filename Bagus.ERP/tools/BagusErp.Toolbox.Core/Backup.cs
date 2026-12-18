@@ -135,8 +135,31 @@ public static class Backups
                 """, TimeSpan.FromHours(2), ct);
             return "mssql";
         }
+        if (IsMySql(i))
+        {
+            var (host, port, name, user, pass) = MySqlParts(i);
+            await t.MustAsync(t.Os == OsKind.Windows
+                ? $"$env:MYSQL_PWD={t.Quote(pass)}; {MySqlTool(t, "mysqldump", "mariadb-dump")}; & $tool -h {host} -P {port} -u {user} --single-transaction --routines --triggers --default-character-set=utf8mb4 --result-file={Join(t, work, "database.sql")} {name}"
+                : $"{MySqlTool(t, "mysqldump", "mariadb-dump")}; MYSQL_PWD={t.Quote(pass)} \"$tool\" -h {t.Quote(host)} -P {port} -u {t.Quote(user)} --single-transaction --routines --triggers --default-character-set=utf8mb4 --result-file={work}/database.sql {t.Quote(name)}",
+                TimeSpan.FromHours(2), ct);
+            return "mysqldump";
+        }
         throw new ToolboxException($"Backups of {i.Provider} are not supported.");
     }
+
+    private static bool IsMySql(Installation i) => i.Provider.Equals("MySql", StringComparison.OrdinalIgnoreCase) || i.Provider.Equals("MariaDb", StringComparison.OrdinalIgnoreCase);
+
+    private static (string Host, string Port, string Name, string User, string Pass) MySqlParts(Installation i)
+    {
+        var c = i.Connection ?? throw new ToolboxException("The settings have no connection string.");
+        return (Installation.ConnectionPart(c, "Server", "Host", "Data Source") ?? "localhost", Installation.ConnectionPart(c, "Port") ?? "3306",
+            Installation.ConnectionPart(c, "Database", "Initial Catalog") ?? "bagus", Installation.ConnectionPart(c, "User ID", "Username", "User", "Uid") ?? "bagus", Installation.ConnectionPart(c, "Password", "Pwd") ?? "");
+    }
+
+    /// <summary>Finds the MySQL or MariaDB client tool into $tool: either name on the path, else, on Windows, under Program Files.</summary>
+    private static string MySqlTool(ITarget t, string mysql, string mariadb) => t.Os == OsKind.Windows
+        ? $"$tool = (Get-Command {mysql},{mariadb} -ErrorAction SilentlyContinue | Select-Object -First 1).Source; if (-not $tool) {{ $tool = (Get-ChildItem \"$env:ProgramFiles\\MySQL\\*\\bin\\{mysql}.exe\",\"$env:ProgramFiles\\MariaDB*\\bin\\{mariadb}.exe\" -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName }}; if (-not $tool) {{ throw '{mysql} was not found; install the MySQL or MariaDB client tools.' }}"
+        : $"tool=$(command -v {mysql} || command -v {mariadb}) || {{ echo '{mysql} was not found; install the MySQL or MariaDB client (mysql-client or mariadb-client).' >&2; exit 1; }}";
 
     private static string DataPackCommand(ITarget t, Installation i, string work)
     {
@@ -233,7 +256,7 @@ public static class Backups
         {
             if (m.Database == "sqlite" && i.SqliteFile is null)
                 throw new ToolboxException($"The backup holds a SQLite database, but this installation uses {i.Provider}. Moving between kinds of database is not supported.");
-            if (m.Database == "pgdump" && !i.Provider.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase) || m.Database == "mssql" && !i.Provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+            if (m.Database == "pgdump" && !i.Provider.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase) || m.Database == "mssql" && !i.Provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase) || m.Database == "mysqldump" && !IsMySql(i))
                 throw new ToolboxException($"The backup holds a {m.Provider} database, but this installation uses {i.Provider}.");
             progress?.Report("Sending the backup to the server");
             await t.MustAsync(t.Os == OsKind.Windows ? $"New-Item -ItemType Directory -Force {work} | Out-Null" : $"mkdir -p {work} && chmod 700 {work}", ct: ct);
@@ -309,6 +332,12 @@ public static class Backups
                     $q.CommandText = "RESTORE DATABASE [{{target}}] FROM DISK = N'$file' WITH REPLACE"; [void]$q.ExecuteNonQuery()
                     $q.CommandText = "ALTER DATABASE [{{target}}] SET MULTI_USER"; [void]$q.ExecuteNonQuery(); $c.Close(); Remove-Item $file
                     """;
+            case "mysqldump":
+                var (mh, mp, mn, mu, mw) = MySqlParts(i);
+                // The dump holds DROP TABLE IF EXISTS before each table, so it replaces what is there.
+                return t.Os == OsKind.Windows
+                    ? $"$env:MYSQL_PWD={t.Quote(mw)}; {MySqlTool(t, "mysql", "mariadb")}; $dump = ({Join(t, work, "database.sql")}) -replace '\\\\','/'; & $tool -h {mh} -P {mp} -u {mu} --default-character-set=utf8mb4 {mn} -e \"source $dump\""
+                    : $"{MySqlTool(t, "mysql", "mariadb")}; MYSQL_PWD={t.Quote(mw)} \"$tool\" -h {t.Quote(mh)} -P {mp} -u {t.Quote(mu)} --default-character-set=utf8mb4 {t.Quote(mn)} < {work}/database.sql";
             default: throw new ToolboxException($"Unknown kind of database in the backup: {m.Database}.");
         }
     }

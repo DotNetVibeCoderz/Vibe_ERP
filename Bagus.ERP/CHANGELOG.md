@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), versions foll
 - Pictures and documents in the chat, up to 10 per question. Documents are read once into Markdown with MarkItDotNet; for long ones only the pieces that match the question go to the model, which saves tokens.
 - Answers render Markdown safely: tables, code with a copy button, pictures, video and audio players, links. Each answer has a Copy button; example prompts help on an empty chat; Enter sends and Shift+Enter starts a new line.
 - REST: `/ai/models`, `/ai/sessions` (list, create, read, rename, model, clear, delete, ask with files), `/ai/messages/{id}/confirm`, `/ai/files/{id}`.
+- MySQL 8.0+ and MariaDB 10.11+ as databases (`Database:Provider=MySql`), with their own migrations, through the MIT-licensed Microting.EntityFrameworkCore.MySql. CI runs the whole test suite on MySQL 8.4 and MariaDB 11.4.
+- Bagus Toolbox and `bagus backup` back up and restore MySQL and MariaDB with `mysqldump`/`mariadb-dump`; the install scripts accept `--database MySql`.
 
 ### Changed
 - The documentation screenshots are retaken by `tools/screenshots.py`; lists show sorting, grouping and column filters.

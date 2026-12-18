@@ -23,6 +23,7 @@
     <ProjectReference Include="../../src/Providers/BagusErp.Data.Sqlite/BagusErp.Data.Sqlite.csproj" />
     <ProjectReference Include="../../src/Providers/BagusErp.Data.PostgreSql/BagusErp.Data.PostgreSql.csproj" />
     <ProjectReference Include="../../src/Providers/BagusErp.Data.SqlServer/BagusErp.Data.SqlServer.csproj" />
+    <ProjectReference Include="../../src/Providers/BagusErp.Data.MySql/BagusErp.Data.MySql.csproj" />
     <ProjectReference Include="../../src/Providers/BagusErp.Caching/BagusErp.Caching.csproj" />
     <Using Include="Xunit" />
     <Using Include="Microsoft.Extensions.DependencyInjection" />

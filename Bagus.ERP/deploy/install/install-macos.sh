@@ -17,7 +17,7 @@ usage() {
 Usage: sudo bash install-macos.sh [options]
   --demo                 SQLite with sample data, to try it out
   --with-postgres        install PostgreSQL with Homebrew and use it
-  --database P --connection C   an existing database: P is PostgreSql or SqlServer
+  --database P --connection C   an existing database: P is PostgreSql, SqlServer or MySql (also for MariaDB)
   --port N               port (default 5080)
   --company NAME         name of the first company
   --admin-password P     password of 'admin' on a new installation (default: generated and shown once)
@@ -57,7 +57,7 @@ fi
 SETTINGS="$DATA/settings.env"
 FIRST=true; [ -f "$SETTINGS" ] && FIRST=false
 if $FIRST && ! $DEMO && ! $WITH_POSTGRES && [ -z "$CONNECTION" ]; then
-  die "Choose a database: --demo, --with-postgres, or --database PostgreSql|SqlServer --connection '...'"
+  die "Choose a database: --demo, --with-postgres, or --database PostgreSql|SqlServer|MySql --connection '...'"
 fi
 
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT

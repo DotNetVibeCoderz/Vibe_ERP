@@ -121,7 +121,8 @@ Not planned · Tidak direncanakan: website builder, blog, forum, e-learning, tel
 
 ## 1.0 Platform
 
-- ❌ MySQL and Oracle providers: not built, their EF Core 10 providers are GPL or Oracle terms · Penyedia MySQL dan Oracle: tidak dibuat, penyedia EF Core 10-nya GPL atau ketentuan Oracle
+- ✅ MySQL and MariaDB provider (Microting.EntityFrameworkCore.MySql, MIT) · Penyedia MySQL dan MariaDB
+- ❌ Oracle provider: not built, its EF Core 10 provider is under Oracle's terms · Penyedia Oracle: tidak dibuat, penyedia EF Core 10-nya memakai ketentuan Oracle
 - ✅ Plugin migrations and a plugin catalogue · Migrasi plugin dan katalog plugin
 - ✅ Document questions (RAG), reading purchase invoices · Tanya dokumen (RAG), membaca faktur pembelian
 - ✅ OData or read views for BI tools · OData atau view baca untuk alat BI

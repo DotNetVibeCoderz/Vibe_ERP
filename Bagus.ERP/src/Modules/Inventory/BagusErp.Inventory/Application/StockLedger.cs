@@ -73,8 +73,8 @@ public sealed class StockLedger(ErpDbContext db, ErpContext ctx) : IStockLedger
         await using var command = db.Database.GetDbConnection().CreateCommand();
         command.Transaction = db.Database.CurrentTransaction!.GetDbTransaction();
         command.CommandTimeout = db.Database.GetCommandTimeout() ?? command.CommandTimeout;
-        // PostgreSQL locks rows after sorting them. That is one statement, and leaves no dead rows behind as an UPDATE does.
-        var forUpdate = db.Database.ProviderName!.Contains("PostgreSQL");
+        // PostgreSQL, MySQL and MariaDB lock rows after sorting them: one statement, and no dead rows or row writes as an UPDATE leaves.
+        var forUpdate = db.Database.ProviderName!.Contains("PostgreSQL") || db.Database.ProviderName.Contains("MySql", StringComparison.OrdinalIgnoreCase);
         var text = new StringBuilder();
         for (var i = 0; i < ids.Length; i++)
         {
